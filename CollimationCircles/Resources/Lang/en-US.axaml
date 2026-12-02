@@ -188,6 +188,9 @@
     <system:String x:Key="Text.Collimation">Collimation</system:String>
     <system:String x:Key="Text.CheckForUpdate">Check for Update</system:String>
     <system:String x:Key="Text.AlpacaServerAddress">Alpaca Server Address and Port</system:String>
+    <system:String x:Key="Text.AlpacaServerNotificationTitle">Alpaca server</system:String>
+    <system:String x:Key="Text.AlpacaServerConnectionSuccess">Connected to the Alpaca server.</system:String>
+    <system:String x:Key="Text.AlpacaServerConnectionFailure">Could not connect to the Alpaca server. Check the address and port and try again.</system:String>
     <system:String x:Key="Text.TelescopeMount">Mount:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Tracking</system:String>
     <system:String x:Key="Text.TelescopeParked">Parked</system:String>

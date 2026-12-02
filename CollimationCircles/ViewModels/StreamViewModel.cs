@@ -475,6 +475,7 @@ namespace CollimationCircles.ViewModels
         [RelayCommand(CanExecute = nameof(CanExecuteToggleServer))]
         private async Task ToggleServerConnection()
         {
+            var connecting = !IsServerConnected;
             IsServerBusy = true;
             try
             {
@@ -526,6 +527,18 @@ namespace CollimationCircles.ViewModels
             finally
             {
                 IsServerBusy = false;
+            }
+
+            if (connecting)
+            {
+                if (IsServerConnected)
+                {
+                    notificationService.ShowSuccess(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("AlpacaServerConnectionSuccess"));
+                }
+                else
+                {
+                    notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("AlpacaServerConnectionFailure"));
+                }
             }
         }
 

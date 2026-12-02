@@ -89,18 +89,22 @@ namespace CollimationCircles.Services.Alpaca
 
         private static async Task<List<Camera>> DiscoverAsync(string address, int port, CancellationToken token = default)
         {
-            var cameras = await GetConfiguredCamerasAsync(address, port);
+            var (cameras, discoveryError) = await GetConfiguredCamerasAsync(address, port);
 
             if (cameras.Count == 0)
             {
                 logger.Warn($"Alpaca HTTP configureddevices discovery found no cameras for {address}:{port}. Trying direct camera endpoint probing.");
                 cameras = await ProbeCamerasByDeviceNumberAsync(address, port, MaxDirectProbeDeviceNumber, token);
+                if (cameras.Count == 0 && discoveryError is not null)
+                {
+                    throw new InvalidOperationException($"Alpaca discovery failed for {address}:{port}.", discoveryError);
+                }
             }
 
             return cameras;
         }
 
-        private static async Task<List<Camera>> GetConfiguredCamerasAsync(string address, int port)
+        private static async Task<(List<Camera> Cameras, Exception? Error)> GetConfiguredCamerasAsync(string address, int port)
         {
             var endpoint = BuildConfiguredDevicesEndpoint(address, port);
 
@@ -116,12 +120,12 @@ namespace CollimationCircles.Services.Alpaca
                 {
                     var message = TryReadString(json.RootElement, "ErrorMessage") ?? "Unknown error";
                     logger.Warn($"Alpaca configureddevices request failed for {address}:{port}. ErrorNumber={errorNumber}, ErrorMessage={message}");
-                    return new List<Camera>();
+                    return (new List<Camera>(), new InvalidOperationException($"Alpaca discovery error {errorNumber}: {message}"));
                 }
 
                 if (!TryGetDeviceArray(json.RootElement, out var devicesElement))
                 {
-                    return new List<Camera>();
+                    return (new List<Camera>(), new InvalidOperationException("Alpaca discovery response does not contain a device list."));
                 }
 
                 var cameras = new List<Camera>();
@@ -154,12 +158,12 @@ namespace CollimationCircles.Services.Alpaca
                 }
 
                 logger.Info($"Alpaca HTTP configureddevices discovery found {cameras.Count} camera(s) at {address}:{port}");
-                return cameras.OrderBy(c => c.Name ?? string.Empty).ToList();
+                return (cameras.OrderBy(c => c.Name ?? string.Empty).ToList(), null);
             }
             catch (Exception ex)
             {
                 logger.Debug(ex, $"Alpaca HTTP configureddevices discovery failed for {address}:{port}");
-                return new List<Camera>();
+                return (new List<Camera>(), ex);
             }
         }
 
@@ -315,7 +319,7 @@ namespace CollimationCircles.Services.Alpaca
             }
 
             // Alpaca servers
-            var current = await GetConfiguredCamerasAsync(camera.ServerAddress, camera.ServerPort);
+            var (current, _) = await GetConfiguredCamerasAsync(camera.ServerAddress, camera.ServerPort);
             var match = current.FirstOrDefault(c => c.Name == camera.Name);
             if (match is not null && match.DeviceNumber != camera.DeviceNumber)
             {
