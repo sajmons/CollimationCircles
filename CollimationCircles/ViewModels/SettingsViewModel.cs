@@ -86,7 +86,7 @@ namespace CollimationCircles.ViewModels
         [ObservableProperty]
         [Range(Constraints.RotationAngleMin, Constraints.RotationAngleMax)]
         [NotifyDataErrorInfo]
-        private double rotationAngle = 0;        
+        private double rotationAngle = 0;
 
         [JsonProperty]
         [ObservableProperty]
@@ -155,27 +155,7 @@ namespace CollimationCircles.ViewModels
 
         [JsonProperty]
         [ObservableProperty]
-        private bool settingsExpanded = true;
-
-        [JsonProperty]
-        [ObservableProperty]
         private bool showKeyboardShortcuts = true;
-
-        [JsonProperty]
-        [ObservableProperty]
-        private bool cameraVideoStreamExpanded = true;
-
-        [JsonProperty]
-        [ObservableProperty]
-        private bool telescopeControlExpanded = true;
-
-        [JsonProperty]
-        [ObservableProperty]
-        private bool profileManagerExpanded = true;
-
-        [JsonProperty]
-        [ObservableProperty]
-        private bool liveAnalysisResultsExpanded = true;
 
         [JsonProperty]
         [ObservableProperty]
@@ -183,11 +163,7 @@ namespace CollimationCircles.ViewModels
 
         [JsonProperty]
         [ObservableProperty]
-        private bool showApplicationLog = false;
-
-        [JsonProperty]
-        [ObservableProperty]
-        private bool globalPropertiesExpanded = true;
+        private bool showApplicationLog = false;        
 
         [ObservableProperty]
         private Dictionary<string, string> globalShortcuts = [];
@@ -205,23 +181,15 @@ namespace CollimationCircles.ViewModels
 
         [JsonProperty]
         [ObservableProperty]
-        private int alpacaServerPort = 11111;        
+        private int alpacaServerPort = 11111;
 
         [JsonProperty]
         [ObservableProperty]
-        private ObservableCollection<Profile> profiles = [];
+        private ObservableCollection<Profile> profiles = [];        
 
         [JsonProperty]
         [ObservableProperty]
-        private bool shapeListExpanded = true;
-
-        [JsonProperty]
-        [ObservableProperty]
-        private bool shapePropertiesExpanded = true;
-
-        [JsonProperty]
-        [ObservableProperty]
-        private bool compactThemeDensity = true;        
+        private bool compactThemeDensity = true;
 
         protected override void Initialize()
         {
@@ -348,9 +316,9 @@ namespace CollimationCircles.ViewModels
             SelectedIndex = 0;
 
             RotationAngle = 0;
-            Scale = 1;            
+            Scale = 1;
             CheckForNewVersionOnStartup = true;
-            AlwaysOnTop = true;            
+            AlwaysOnTop = true;
             ShowMarkAtSelectedItem = true;
             ShowApplicationLog = false;
 
@@ -511,7 +479,7 @@ namespace CollimationCircles.ViewModels
         public void OnClosed()
         {
             SettingsDialogViewModel = null;
-        }        
+        }
 
         internal void SaveState()
         {
@@ -558,21 +526,12 @@ namespace CollimationCircles.ViewModels
                     SettingsWindowWidth = vm.SettingsWindowWidth;
                     SettingsWindowHeight = vm.SettingsWindowHeight;
                     ShowKeyboardShortcuts = vm.ShowKeyboardShortcuts;
-                    SettingsExpanded = vm.SettingsExpanded;
-                    CameraVideoStreamExpanded = vm.CameraVideoStreamExpanded;
-                    TelescopeControlExpanded = vm.TelescopeControlExpanded;
-                    ProfileManagerExpanded = vm.ProfileManagerExpanded;
                     PinVideoWindowToMainWindow = vm.PinVideoWindowToMainWindow;
                     ShowApplicationLog = vm.ShowApplicationLog;
-                    GlobalPropertiesExpanded = vm.GlobalPropertiesExpanded;
-                    ShapeListExpanded = vm.ShapeListExpanded;
-                    ShapePropertiesExpanded = vm.ShapePropertiesExpanded;
-                    LiveAnalysisResultsExpanded = vm.LiveAnalysisResultsExpanded;
                     CompactThemeDensity = vm.CompactThemeDensity;
-
                     LastSelectedCamera = vm.LastSelectedCamera;
                     AlpacaServerAddress = vm.AlpacaServerAddress;
-                    AlpacaServerPort = vm.AlpacaServerPort;                    
+                    AlpacaServerPort = vm.AlpacaServerPort;
                     Profiles = vm.Profiles;
 
                     if (!DockInMainWindow)
