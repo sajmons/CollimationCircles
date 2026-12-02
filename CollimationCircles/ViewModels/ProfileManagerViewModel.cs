@@ -57,8 +57,13 @@ namespace CollimationCircles.ViewModels
         {
             if (newValue != null)
             {
+                settingsViewModel.SelectedIndex = -1;
                 settingsViewModel.Items.Clear();
                 settingsViewModel.Items.AddRange(newValue.Shapes);
+                if (settingsViewModel.Items.Count > 0)
+                {
+                    settingsViewModel.SelectedIndex = 0;
+                }
 
                 ProfileName = newValue.Name;
 

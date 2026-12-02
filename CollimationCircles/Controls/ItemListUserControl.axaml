@@ -79,6 +79,8 @@
 
                           <ToggleButton
                             Theme="{DynamicResource ToolbarButton}"
+                            Command="{ReflectionBinding $parent[ListBox].DataContext.SelectItemCommand}"
+                            CommandParameter="{Binding .}"
                             IsChecked="{Binding IsVisible}"
                             ToolTip.Tip="{DynamicResource Text.ItemVisibility}">
                             <ToggleButton.Styles>

@@ -413,6 +413,12 @@ namespace CollimationCircles.ViewModels
             SelectedIndex = Items.Count - 1;
         }
 
+        [RelayCommand]
+        internal void SelectItem(CollimationHelper item)
+        {
+            SelectedItem = item;
+        }
+
         private void AddItem(CollimationHelper item)
         {
             Items.Add(item);

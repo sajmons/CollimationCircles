@@ -34,7 +34,7 @@
     <system:String x:Key="Text.IncreaseItemThichness">Dicke erhöhen</system:String>
     <system:String x:Key="Text.Inner">Innere</system:String>
     <system:String x:Key="Text.ItemType">Formtyp</system:String>
-    <system:String x:Key="Text.ItemVisibility">Formsichtbarkeit</system:String>
+    <system:String x:Key="Text.ItemVisibility">Sichtbarkeit ein- oder ausschalten</system:String>
     <system:String x:Key="Text.JSONDocuments">JSON-Dokumente</system:String>
     <system:String x:Key="Text.Label">Etikett</system:String>
     <system:String x:Key="Text.LabelSize">Textgröße</system:String>

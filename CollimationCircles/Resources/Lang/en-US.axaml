@@ -34,7 +34,7 @@
     <system:String x:Key="Text.IncreaseItemThichness">Increase thichness</system:String>
     <system:String x:Key="Text.Inner">Inner</system:String>
     <system:String x:Key="Text.ItemType">Shape type</system:String>
-    <system:String x:Key="Text.ItemVisibility">Shape visibility</system:String>
+    <system:String x:Key="Text.ItemVisibility">Toggle visibility on or off</system:String>
     <system:String x:Key="Text.JSONDocuments">JSON Documents</system:String>
     <system:String x:Key="Text.Label">Label</system:String>
     <system:String x:Key="Text.LabelSize">Label size</system:String>

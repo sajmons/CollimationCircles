@@ -34,7 +34,7 @@
     <system:String x:Key="Text.IncreaseItemThichness">Augmenter l'épaisseur</system:String>
     <system:String x:Key="Text.Inner">Intérieur</system:String>
     <system:String x:Key="Text.ItemType">Type de forme</system:String>
-    <system:String x:Key="Text.ItemVisibility">Visibilité de la forme</system:String>
+    <system:String x:Key="Text.ItemVisibility">Activer ou désactiver la visibilité</system:String>
     <system:String x:Key="Text.JSONDocuments">Documents JSON</system:String>
     <system:String x:Key="Text.Label">Label</system:String>
     <system:String x:Key="Text.LabelSize">Taille du Label</system:String>
