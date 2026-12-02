@@ -9,6 +9,7 @@ Instructions for AI coding agents working in this repository.
 - Image analysis uses OpenCvSharp. Cameras are ASCOM Alpaca cameras or a screen-capture "camera" (a background window capturing an external video program).
 - Logging uses NLog.
 - Other projects in the repo (`LicenceManager`, `CollimationCirclesFeatures`, ...) are separate tools.
+- Always use MVVM and DI; do not add code-behind logic to XAML views.
 
 ## Localization: never hardcode UI text
 
