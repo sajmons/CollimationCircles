@@ -400,6 +400,7 @@ namespace CollimationCircles.ViewModels
             else
             {
                 await cameraService.Stop(SelectedCamera);
+                notificationService.ShowInfo(ResSvc.TryGetString("ImageSource"), ResSvc.TryGetString("VideoSourceStopped"));
             }
         }
 

@@ -113,7 +113,8 @@
     <system:String x:Key="Text.DecreaseInclination">Diminuer l'inclinaison</system:String>
     <system:String x:Key="Text.Donation">Donation</system:String>
     <system:String x:Key="Text.CameraStreamTimeout">Délai d'attente du flux vidéo</system:String>
-    <system:String x:Key="Text.PlayStopCameraVideoStream">Démarrer ou arrêter le flux vidéo de la caméra</system:String>
+    <system:String x:Key="Text.PlayStopCameraVideoStream">Démarrer ou arrêter la source vidéo</system:String>
+    <system:String x:Key="Text.VideoSourceStopped">Source vidéo arrêtée.</system:String>
     <system:String x:Key="Text.CameraType">Sélectionnez la caméra</system:String>
     <system:String x:Key="Text.CameraSettings">Paramètres de la caméra</system:String>
     <system:String x:Key="Text.Brightness">Luminosité</system:String>
