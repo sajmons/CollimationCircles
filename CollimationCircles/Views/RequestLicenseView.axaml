@@ -10,6 +10,8 @@
 		xmlns:vm="using:CollimationCircles.ViewModels"
 		x:DataType="vm:RequestLicenseViewModel"
 		Width="550" Height="170"
+		CanResize="False"
+		CanMinimize="False"
 		Icon="/Resources/Images/icon_256px.ico"
 		WindowStartupLocation="CenterScreen">
 	<StackPanel

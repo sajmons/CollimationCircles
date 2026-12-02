@@ -84,7 +84,7 @@ namespace CollimationCircles.Views
         {
             if (vm?.CheckForNewVersionOnStartup is true)
             {
-                vm.CheckForUpdateCommand.ExecuteAsync(null);
+                vm.CheckForUpdateCommand.ExecuteAsync(true);
             }
         }
 

@@ -42,6 +42,7 @@
     <system:String x:Key="Text.LoadList">Naloži seznam iz JSON datoteke</system:String>
     <system:String x:Key="Text.NewVersion">Nova verzija</system:String>
     <system:String x:Key="Text.NewVersionDownload">Na voljo je nova verzija {0}! Jo želite prenesti?</system:String>
+    <system:String x:Key="Text.NoUpdateAvailable">Za to platformo ni na voljo posodobitve.</system:String>
     <system:String x:Key="Text.OpenFile">Odpri datoteko</system:String>
     <system:String x:Key="Text.OpenWebSite">Spletna stran aplikacije</system:String>
     <system:String x:Key="Text.PrimaryCenter">Center primarnega</system:String>
@@ -166,7 +167,6 @@
     <system:String x:Key="Text.DefocusedStarAnalysis">Analiza defokusirane zvezde</system:String>
     <system:String x:Key="Text.TipDefocusedStarAnalysis">Preklop analize defokusirane zvezde v realnem času</system:String>
     <system:String x:Key="Text.OpticalTubeAnalysis">Analiza optične cevi</system:String>
-    <system:String x:Key="Text.FocusSide">Stran fokusa</system:String>
     <system:String x:Key="Text.InsideFocus">Znotraj fokusa</system:String>
     <system:String x:Key="Text.OutsideFocus">Zunaj fokusa</system:String>
     <system:String x:Key="Text.TipFocusSide">Izberite, ali je razmazana zvezda znotraj fokusa (izvlek fokuserja navznoter) ali zunaj fokusa (navzven). Smeri nasvetov za kolimacijo se pri znotraj fokusa obrnejo.</system:String>

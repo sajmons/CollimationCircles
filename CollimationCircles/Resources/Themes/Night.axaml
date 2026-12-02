@@ -6,18 +6,20 @@
 
 		<ResourceDictionary x:Key="{x:Static themes:Custom.Night}">
 
-			<Color x:Key="Color1">#FF5C5C</Color>
-			<Color x:Key="Color2">#F0D8D8</Color>
-			<Color x:Key="Color3">#491212</Color>
-			<Color x:Key="Color4">#1e0909</Color>
-			<Color x:Key="Color5">#491212</Color>
+			<Color x:Key="Color1">#E83C3C</Color>
+			<Color x:Key="Color2">#EE7070</Color>
+			<Color x:Key="Color3">#400707</Color>
+			<Color x:Key="Color4">#210303</Color>
+			<Color x:Key="Color5">#400707</Color>
 
-			<Color x:Key="BackgroundColor">#190808</Color>
+			<Color x:Key="BackgroundColor">#120202</Color>
 
 			<SolidColorBrush x:Key="ThemeBackgroundBrush" Color="{StaticResource BackgroundColor}" />
 			<SolidColorBrush x:Key="ThemeAccentBrush" Color="{StaticResource Color1}" />
 			<SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="{StaticResource Color1}" />
 			<SolidColorBrush x:Key="ThemeBorderHighBrush" Color="{StaticResource Color2}" />
+			<SolidColorBrush x:Key="GroupBoxHeaderForeground" Color="{StaticResource Color1}" />
+			<SolidColorBrush x:Key="NotificationCardInformationBackgroundBrush" Color="{StaticResource Color1}" />
 
 			<!-- TextControl colors -->
 			<SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource Color2}"/>
@@ -35,7 +37,7 @@
 			<!-- ComboBox Item -->
 			<SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="{StaticResource Color3}" />
 			<SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="{StaticResource Color2}" />
-			<SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="{StaticResource Color1}" />
+			<SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="{StaticResource Color4}" />
 			<SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="{StaticResource Color1}" />
 
 			<!-- Validation error -->

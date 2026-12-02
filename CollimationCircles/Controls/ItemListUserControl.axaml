@@ -93,11 +93,13 @@
                                                             <PathIcon
                                                                 Width="{DynamicResource PathIconWidth}"
                                                                 Height="{DynamicResource PathIconHeight}"
+                                                                Foreground="{DynamicResource Color2}"
                                                                 Classes="visibility-on"
                                                                 Data="{StaticResource IconData.Visible}" />
                                                             <PathIcon
                                                                 Width="{DynamicResource PathIconWidth}"
                                                                 Height="{DynamicResource PathIconHeight}"
+                                                                Foreground="{DynamicResource Color2}"
                                                                 Classes="visibility-off"
                                                                 Data="{StaticResource IconData.Hidden}" />
                                                         </Panel>

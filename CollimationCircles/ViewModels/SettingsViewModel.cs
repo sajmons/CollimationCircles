@@ -114,6 +114,7 @@ namespace CollimationCircles.ViewModels
         private ObservableCollection<ThemeVariant> themeList = [];
 
         [JsonProperty]
+        [JsonConverter(typeof(Themes.ThemeVariantJsonConverter))]
         [ObservableProperty]
         private ThemeVariant selectedTheme = ThemeVariant.Default;
 
@@ -547,8 +548,9 @@ namespace CollimationCircles.ViewModels
 
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                logger.Error(ex, "Unable to load application state");
                 InitializeDefaults();
                 return false;
             }

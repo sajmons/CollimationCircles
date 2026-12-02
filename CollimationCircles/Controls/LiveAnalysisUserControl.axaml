@@ -11,15 +11,15 @@
 		<Grid
 			ColumnSpacing="{DynamicResource ControlSpacing}"
 			RowSpacing="{DynamicResource ControlSpacing}"
-			ColumnDefinitions="*,Auto,Auto"
+			ColumnDefinitions="*,Auto"
 			RowDefinitions="Auto,Auto,Auto">
 
 			<TextBlock
-				Grid.ColumnSpan="2"
 				Text="{DynamicResource Text.DefocusedStarAnalysis}"
+				TextWrapping="Wrap"
 				VerticalAlignment="Center"/>
 			<ToggleSwitch
-				Grid.Column="2"
+				Grid.Column="1"
 				IsChecked="{Binding IsLiveAnalysisActive}"
 				IsEnabled="{Binding IsStreaming}"
 				ToolTip.Tip="{DynamicResource Text.TipDefocusedStarAnalysis}"
@@ -28,26 +28,33 @@
 
 			<TextBlock
 				Grid.Row="1"
-				Text="{DynamicResource Text.FocusSide}"
+				Text="{DynamicResource Text.InsideFocus}"
+				IsVisible="{Binding IsInsideFocus}"
+				TextWrapping="Wrap"
+				VerticalAlignment="Center"/>
+			<TextBlock
+				Grid.Row="1"
+				Text="{DynamicResource Text.OutsideFocus}"
+				IsVisible="{Binding !IsInsideFocus}"
+				TextWrapping="Wrap"
 				VerticalAlignment="Center"/>
 			<ToggleSwitch
 				Grid.Row="1"
 				Grid.Column="1"
 				IsChecked="{Binding IsInsideFocus}"
-				IsEnabled="{Binding IsStreaming}"
-				OnContent="{DynamicResource Text.InsideFocus}"
-				OffContent="{DynamicResource Text.OutsideFocus}"
-				ToolTip.Tip="{DynamicResource Text.TipFocusSide}">
+				IsEnabled="{Binding IsLiveAnalysisActive}"
+				ToolTip.Tip="{DynamicResource Text.TipFocusSide}"
+				OnContent="" OffContent="">
 			</ToggleSwitch>
 
 			<TextBlock
 				Grid.Row="2"
-				Grid.ColumnSpan="2"
 				Text="{DynamicResource Text.OpticalTubeAnalysis}"
+				TextWrapping="Wrap"
 				VerticalAlignment="Center"/>
 			<ToggleSwitch
 				Grid.Row="2"
-				Grid.Column="2"
+				Grid.Column="1"
 				IsChecked="{Binding IsLiveRmseActive}"
 				IsEnabled="{Binding IsStreaming}"
 				HorizontalAlignment="Stretch"

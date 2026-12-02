@@ -42,6 +42,7 @@
     <system:String x:Key="Text.LoadList">Load list from JSON file</system:String>
     <system:String x:Key="Text.NewVersion">New Version</system:String>
     <system:String x:Key="Text.NewVersionDownload">New version {0} available! Would you like to download it?</system:String>
+    <system:String x:Key="Text.NoUpdateAvailable">No update is available for this platform.</system:String>
     <system:String x:Key="Text.OpenFile">Open file</system:String>
     <system:String x:Key="Text.OpenWebSite">Open application website</system:String>
     <system:String x:Key="Text.PrimaryCenter">Primary Center</system:String>
@@ -179,7 +180,6 @@
     <system:String x:Key="Text.DefocusedStarAnalysis">Defocused star analysis</system:String>
     <system:String x:Key="Text.TipDefocusedStarAnalysis">Toggle Real-time defocused star analysis</system:String>
     <system:String x:Key="Text.OpticalTubeAnalysis">Optical tube analysis</system:String>
-    <system:String x:Key="Text.FocusSide">Focus side</system:String>
     <system:String x:Key="Text.InsideFocus">Inside focus</system:String>
     <system:String x:Key="Text.OutsideFocus">Outside focus</system:String>
     <system:String x:Key="Text.TipFocusSide">Select whether the defocused star is inside focus (focuser racked in) or outside focus (racked out). Collimation direction hints are flipped for inside focus.</system:String>

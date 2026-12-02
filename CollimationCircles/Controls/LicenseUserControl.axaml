@@ -19,7 +19,11 @@
         <Button
             Grid.Column="1"
             Content="{DynamicResource Text.CheckForUpdate}"
-            Command="{Binding CheckForUpdateCommand}"/>
+            Command="{Binding CheckForUpdateCommand}">
+            <Button.CommandParameter>
+                <x:Boolean>False</x:Boolean>
+            </Button.CommandParameter>
+        </Button>
     </Grid>
 
 </UserControl>

@@ -42,6 +42,7 @@
     <system:String x:Key="Text.LoadList">Liste aus JSON-Datei laden</system:String>
     <system:String x:Key="Text.NewVersion">Neue Version</system:String>
     <system:String x:Key="Text.NewVersionDownload">Neue Version {0} verfügbar! Möchtest du es herunterladen?</system:String>
+    <system:String x:Key="Text.NoUpdateAvailable">Für diese Plattform ist kein Update verfügbar.</system:String>
     <system:String x:Key="Text.OpenFile">Datei öffnen</system:String>
     <system:String x:Key="Text.OpenWebSite">Öffnen Sie die Anwendungswebsite</system:String>
     <system:String x:Key="Text.PrimaryCenter">Primäres Zentrum</system:String>
@@ -166,7 +167,6 @@
     <system:String x:Key="Text.DefocusedStarAnalysis">Defokussierte Sternanalyse</system:String>
     <system:String x:Key="Text.TipDefocusedStarAnalysis">Echtzeit-Analyse defokussierter Sterne umschalten</system:String>
     <system:String x:Key="Text.OpticalTubeAnalysis">Optische Tubusanalyse</system:String>
-    <system:String x:Key="Text.FocusSide">Fokusseite</system:String>
     <system:String x:Key="Text.InsideFocus">Innerhalb des Fokus</system:String>
     <system:String x:Key="Text.OutsideFocus">Außerhalb des Fokus</system:String>
     <system:String x:Key="Text.TipFocusSide">Wählen Sie, ob der defokussierte Stern innerhalb des Fokus (Okularauszug eingefahren) oder außerhalb des Fokus (ausgefahren) liegt. Die Richtungshinweise werden für innerhalb des Fokus umgekehrt.</system:String>

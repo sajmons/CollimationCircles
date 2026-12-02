@@ -197,7 +197,7 @@ namespace CollimationCircles.ViewModels
         }
 
         [RelayCommand]
-        internal async Task CheckForUpdate()
+        internal async Task CheckForUpdate(bool isAutomatic)
         {
             logger.Info($"Checking for application update");
 
@@ -220,6 +220,11 @@ namespace CollimationCircles.ViewModels
             else if (!success)
             {
                 await DialogService.ShowMessageBoxAsync(null, result, ResSvc.TryGetString("Error"));
+            }
+            else if (!isAutomatic)
+            {
+                Ioc.Default.GetRequiredService<INotificationService>().ShowInfo(
+                    ResSvc.TryGetString("CheckForUpdate"), ResSvc.TryGetString("NoUpdateAvailable"));
             }
         }
     }

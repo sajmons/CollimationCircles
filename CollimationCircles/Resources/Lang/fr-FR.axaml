@@ -42,6 +42,7 @@
     <system:String x:Key="Text.LoadList">Charger une liste à partir d'un fichier JSON</system:String>
     <system:String x:Key="Text.NewVersion">Nouvelle version</system:String>
     <system:String x:Key="Text.NewVersionDownload">Nouvelle version {0} disponible ! Souhaitez-vous la télécharger ?</system:String>
+    <system:String x:Key="Text.NoUpdateAvailable">Aucune mise à jour n'est disponible pour cette plateforme.</system:String>
     <system:String x:Key="Text.OpenFile">Ouvrir fichier</system:String>
     <system:String x:Key="Text.OpenWebSite">Ouvrir le site Web de l'application</system:String>
     <system:String x:Key="Text.PrimaryCenter">Centre du primaire</system:String>
@@ -166,7 +167,6 @@
     <system:String x:Key="Text.DefocusedStarAnalysis">Analyse d'étoile défocalisée</system:String>
     <system:String x:Key="Text.TipDefocusedStarAnalysis">Basculer l'analyse d'étoile défocalisée en temps réel</system:String>
     <system:String x:Key="Text.OpticalTubeAnalysis">Analyse du tube optique</system:String>
-    <system:String x:Key="Text.FocusSide">Côté de la mise au point</system:String>
     <system:String x:Key="Text.InsideFocus">Intrafocal</system:String>
     <system:String x:Key="Text.OutsideFocus">Extrafocal</system:String>
     <system:String x:Key="Text.TipFocusSide">Indiquez si l'étoile défocalisée est intrafocale (porte-oculaire rentré) ou extrafocale (sorti). Les indications de direction sont inversées en intrafocal.</system:String>
