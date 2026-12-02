@@ -9,7 +9,6 @@ Instructions for AI coding agents working in this repository.
 - Image analysis uses OpenCvSharp. Cameras are ASCOM Alpaca cameras or a screen-capture "camera" (a background window capturing an external video program).
 - Logging uses NLog.
 - Other projects in the repo (`LicenceManager`, `CollimationCirclesFeatures`, ...) are separate tools.
-- Always use MVVM and DI; do not add code-behind logic to XAML views.
 
 ## Localization: never hardcode UI text
 
@@ -58,6 +57,10 @@ All user-visible text must come from language resources. Do not add literal UI s
 - Comment only code that needs clarification.
 - Keep changes surgical; do not fix unrelated issues.
 - Documentation (`README.md`) must not mention VLC or UVC cameras; those are no longer supported. Keep the Features list and platform install instructions accurate when behavior changes.
+- Always use MVVM and DI; do not add code-behind logic to XAML views.
+- Follow Avalonia UI standard, best practices and conventions: use `Styles` and `DynamicResource` for themeable resources, avoid hardcoded colors and dimensions, and use `StackPanel`/`Grid`/`ItemsControl` for layout instead of absolute positioning.
+- Always check if there is unused resource key in the four language files and remove it if it is not used in code or XAML.
+- When property in view model is no longer used in XAML, remove it from the view model and the resource files.
 
 ## Build and verification
 

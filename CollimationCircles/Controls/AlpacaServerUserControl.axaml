@@ -28,7 +28,6 @@
 
     <GroupBox
         IsVisible="{Binding ShowAlpacaServer}"
-        Background="{DynamicResource ExpanderContentBackground}"
         Header="{DynamicResource Text.AlpacaServerAddress}" >
         <Grid
             RowDefinitions="Auto,Auto,Auto"

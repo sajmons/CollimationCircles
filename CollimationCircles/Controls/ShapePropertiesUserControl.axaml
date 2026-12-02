@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:CollimationCircles.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="450"
+             x:Class="CollimationCircles.Controls.ShapePropertiesUserControl"
+             x:DataType="vm:SettingsViewModel">
+    <GroupBox Header="{DynamicResource Text.ShapeProperties}">
+        <StackPanel Spacing="{DynamicResource ControlSpacing}">
+            <UniformGrid Columns="2">
+                <TextBlock VerticalAlignment="Bottom" Text="{DynamicResource Text.Color}" />
+                <ComboBox
+                    HorizontalAlignment="Right"
+                    SelectedItem="{Binding SelectedItem.ItemColor}"
+                    ItemsSource="{Binding ColorList}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="Color">
+                            <Border HorizontalAlignment="Left" CornerRadius="4" Width="16" Height="16" BorderThickness="1">
+                                <Border.Background>
+                                    <SolidColorBrush Color="{Binding}" />
+                                </Border.Background>
+                            </Border>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </UniformGrid>
+
+            <UniformGrid Columns="2">
+                <TextBlock VerticalAlignment="Bottom" Text="{DynamicResource Text.Radius}"/>
+                <NumericUpDown Increment="1" Value="{Binding SelectedItem.Radius}"
+                               Minimum="{Binding RadiusMin}" Maximum="{Binding RadiusMax}"/>
+            </UniformGrid>
+
+            <UniformGrid Columns="2">
+                <TextBlock VerticalAlignment="Bottom" Text="{DynamicResource Text.Thickness}" />
+                <NumericUpDown Increment="1" Value="{Binding SelectedItem.Thickness}"
+                               Minimum="{Binding ThicknessMin}" Maximum="{Binding ThicknessMax}"/>
+            </UniformGrid>
+
+            <UniformGrid Columns="2" IsVisible="{Binding SelectedItem.IsRotatable}">
+                <TextBlock VerticalAlignment="Bottom" Text="{DynamicResource Text.Rotation}"/>
+                <NumericUpDown Increment="{Binding SelectedItem.RotationIncrement}" Value="{Binding SelectedItem.RotationAngle}"
+                               Minimum="{Binding RotationAngleMin}" Maximum="{Binding RotationAngleMax}"/>
+            </UniformGrid>
+
+            <UniformGrid Columns="2" IsVisible="{Binding SelectedItem.IsInclinatable}">
+                <TextBlock VerticalAlignment="Bottom" Text="{DynamicResource Text.InclinationAngle}"/>
+                <NumericUpDown Increment="{Binding SelectedItem.InclinationIncrement}" Value="{Binding SelectedItem.InclinationAngle}"
+                               Minimum="{Binding InclinationAngleMin}" Maximum="{Binding InclinationAngleMax}"/>
+            </UniformGrid>
+
+            <UniformGrid Columns="2" IsVisible="{Binding SelectedItem.IsSizeable}">
+                <TextBlock VerticalAlignment="Bottom" Text="{DynamicResource Text.Spacing}"/>
+                <NumericUpDown Increment="1" Value="{Binding SelectedItem.Size}"
+                               Minimum="{Binding SpacingMin}" Maximum="{Binding SpacingMax}" />
+            </UniformGrid>
+
+            <UniformGrid Columns="2" IsVisible="{Binding SelectedItem.IsCountable}">
+                <TextBlock VerticalAlignment="Bottom" Text="{DynamicResource Text.Count}"/>
+                <NumericUpDown Increment="1" Value="{Binding SelectedItem.Count}"
+                               Minimum="{Binding CountMin}" Maximum="{Binding SelectedItem.MaxCount}" />
+            </UniformGrid>
+
+            <UniformGrid Columns="2">
+                <TextBlock VerticalAlignment="Bottom" Text="{DynamicResource Text.SelectedOpacity}"/>
+                <NumericUpDown Increment="0.1" Value="{Binding SelectedItem.Opacity}"
+                               Minimum="{Binding OpacityMin}" Maximum="{Binding OpacityMax}" />
+            </UniformGrid>
+
+            <Grid ColumnDefinitions="25*,25*,50*" IsVisible="{Binding SelectedItem.IsEditable}">
+                <TextBlock VerticalAlignment="Bottom" Text="{DynamicResource Text.Label}"/>
+                <CheckBox HorizontalAlignment="Right" Grid.Column="1"
+                          ToolTip.Tip="{DynamicResource Text.ShowLabel}"
+                          IsChecked="{Binding SelectedItem.IsLabelVisible}"/>
+                <TextBox Grid.Column="2" TextWrapping="Wrap" MaxLength="20"
+                         PlaceholderText="{DynamicResource Text.HelperName}"
+                         Text="{Binding SelectedItem.Label}" />
+            </Grid>
+        </StackPanel>
+    </GroupBox>
+</UserControl>

@@ -6,15 +6,8 @@
 
 		<ResourceDictionary x:Key="{x:Static themes:Custom.Night}">
 
-			<Thickness x:Key="ExpanderContentPadding">8</Thickness>
-			<Thickness x:Key="ListBoxItemPadding">6</Thickness>
-			<Thickness x:Key="TextControlThemePadding">2</Thickness>
-			<x:Double x:Key="TextControlThemeMinHeight">16</x:Double>
-			<Thickness x:Key="ComboBoxPadding">2</Thickness>
-			<x:Double x:Key="ComboBoxMinHeight">16</x:Double>
-
-			<Color x:Key="Color1">#de2626</Color>
-			<Color x:Key="Color2">#922323</Color>
+			<Color x:Key="Color1">#FF5C5C</Color>
+			<Color x:Key="Color2">#F0D8D8</Color>
 			<Color x:Key="Color3">#491212</Color>
 			<Color x:Key="Color4">#1e0909</Color>
 			<Color x:Key="Color5">#491212</Color>
@@ -22,6 +15,8 @@
 			<Color x:Key="BackgroundColor">#190808</Color>
 
 			<SolidColorBrush x:Key="ThemeBackgroundBrush" Color="{StaticResource BackgroundColor}" />
+			<SolidColorBrush x:Key="ThemeAccentBrush" Color="{StaticResource Color1}" />
+			<SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="{StaticResource Color1}" />
 			<SolidColorBrush x:Key="ThemeBorderHighBrush" Color="{StaticResource Color2}" />
 
 			<!-- TextControl colors -->
@@ -34,12 +29,12 @@
 
 			<!-- ComboBox -->
 			<SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource Color2}" />
-			<SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource Color2}" />
+			<SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource Color1}" />
 			<SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{StaticResource Color1}" />
 
 			<!-- ComboBox Item -->
-			<SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="{StaticResource Color4}" />
-			<SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="{StaticResource Color3}" />
+			<SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="{StaticResource Color3}" />
+			<SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="{StaticResource Color2}" />
 			<SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="{StaticResource Color1}" />
 			<SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="{StaticResource Color1}" />
 
@@ -61,7 +56,7 @@
 			<SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="{StaticResource Color1}"/>
 			<SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="{StaticResource Color1}"/>
 			<SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="{StaticResource Color1}"/>
-			<SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="{StaticResource Color2}"/>
+			<SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="{StaticResource Color3}"/>
 			<SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="{StaticResource Color1}"/>
 			<SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="{StaticResource Color2}"/>
 			<SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="{StaticResource Color1}"/>
@@ -93,7 +88,7 @@
 			<SolidColorBrush x:Key="ToggleButtonBackground" Color="{StaticResource Color4}"/>
 			<SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{StaticResource Color3}"/>
 			<SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="{StaticResource Color4}"/>
-			<SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{StaticResource Color4}"/>
+			<SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{StaticResource Color3}"/>
 
 		</ResourceDictionary>
 

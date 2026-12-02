@@ -21,7 +21,14 @@
                         Data="{StaticResource IconData.Layers}"
                         ToolTip.Tip="{DynamicResource Text.Layers}" />
                 </TabItem.Header>
-                <controls:ItemListUserControl/>
+                <ScrollViewer AllowAutoHide="False">
+                    <StackPanel Spacing="{DynamicResource ControlSpacing}">
+                        <controls:ItemListUserControl/>
+                        <controls:ShapePropertiesUserControl/>                        
+                        <controls:GlobalPropertiesUserControl />
+                        <controls:ProfileManagerUserControl/>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
             <TabItem Margin="-5 0 -5 0">
                 <TabItem.Header>
@@ -32,18 +39,15 @@
                         Data="{StaticResource IconData.Circles}"
                         ToolTip.Tip="{DynamicResource Text.Collimation}" />
                 </TabItem.Header>
-                <StackPanel>
-                    <ScrollViewer>
-                        <StackPanel Spacing="{DynamicResource ControlSpacing}">
-                            <controls:AlpacaCameraUserControl />
-                            <controls:LiveAnalysisUserControl/>
-                            <controls:AlpacaServerUserControl />                            
-                            <controls:AlpacaTelescopeUserControl />
-                            <controls:AlpacaFocuserUserControl />
-                        </StackPanel>
-                    </ScrollViewer>
-
-                </StackPanel>
+                <ScrollViewer AllowAutoHide="False">
+                    <StackPanel Spacing="{DynamicResource ControlSpacing}">
+                        <controls:AlpacaCameraUserControl />
+                        <controls:LiveAnalysisUserControl/>
+                        <controls:AlpacaServerUserControl />
+                        <controls:AlpacaTelescopeUserControl />
+                        <controls:AlpacaFocuserUserControl />
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
             <TabItem Margin="-5 0 -5 0">
                 <TabItem.Header>
@@ -54,8 +58,11 @@
                         Data="{StaticResource IconData.Settings}"
                         ToolTip.Tip="{DynamicResource Text.Settings}" />
                 </TabItem.Header>
-                <ScrollViewer>
-                    <controls:SettingsTabUserControl />
+                <ScrollViewer AllowAutoHide="False">
+                    <StackPanel Spacing="{DynamicResource ControlSpacing}">
+                        <controls:SettingsTabUserControl />
+                        <controls:OpticsUserControl />
+                    </StackPanel>
                 </ScrollViewer>
             </TabItem>
             <TabItem Margin="-5 0 -5 0">
@@ -67,7 +74,7 @@
                         Data="{StaticResource IconData.Info}"
                         ToolTip.Tip="{DynamicResource Text.About}" />
                 </TabItem.Header>
-                <ScrollViewer>
+                <ScrollViewer AllowAutoHide="False">
                     <StackPanel>
                         <controls:AboutTabUserControl />
                     </StackPanel>

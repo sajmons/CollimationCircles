@@ -645,6 +645,9 @@ namespace CollimationCircles.ViewModels
         {
             switch (e.PropertyName)
             {
+                case nameof(SelectedItem):
+                    base.OnPropertyChanged(e);
+                    break;
                 case nameof(RotationAngle):
                 case nameof(Scale):
                 case nameof(LabelSize):

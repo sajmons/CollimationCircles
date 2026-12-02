@@ -7,72 +7,86 @@
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="450"
              x:Class="CollimationCircles.Controls.ProfileManagerUserControl"
              x:DataType="vm:ProfileManagerViewModel">
-  <StackPanel Spacing="{DynamicResource ControlSpacing}">
-    <Border Height="160" BorderBrush="Red">
-      <ScrollViewer>
-        <ListBox
-            SelectedItem="{ReflectionBinding SelectedProfile}"
-            SelectionMode="Single"
-            ItemsSource="{ReflectionBinding Profiles}">
-          <ListBox.Template>
-            <ControlTemplate>
-              <DockPanel LastChildFill="True">
-                <Grid 
-                  DockPanel.Dock="Top"
-                  ColumnDefinitions="*,Auto,Auto,Auto">
-                  <TextBox
-                    Text="{ReflectionBinding ProfileName}"
-                    PlaceholderText="{DynamicResource Text.EnterProfileName}"/>
-                  <Border
-                    Grid.Column="1"
-                    Width="{DynamicResource ControlSpacing}"/>
-                  <Button
-                    Grid.Column="2"
-                    HorizontalAlignment="Right"
-                    Theme="{DynamicResource ToolbarButton}"
-                    Command="{ReflectionBinding AddCurrentProfileCommand}"
-                    ToolTip.Tip="{DynamicResource Text.AddCurrentProfile}">
-                    <PathIcon
-                      Width="{DynamicResource PathIconWidth}"
-                      Height="{DynamicResource PathIconHeight}"
-                      Foreground="{DynamicResource Color2}"
-                      Data="{StaticResource IconData.Add}" />
-                  </Button>
-                  <Border
-                    Grid.Column="3"
-                    Width="{DynamicResource ControlSpacing}"/>
-                </Grid>
-                <ItemsPresenter></ItemsPresenter>
-              </DockPanel>
-            </ControlTemplate>
-          </ListBox.Template>
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <Grid
-                ColumnDefinitions="*,Auto">
-                <TextBlock 
-                  Text="{ReflectionBinding Name}"
-                  VerticalAlignment="Center"/>
+  <GroupBox Header="{DynamicResource Text.ProfileManagerTitle}">
+  <ListBox
+    MaxHeight="115"
+    SelectedItem="{Binding SelectedProfile}"
+    SelectionMode="Single"
+    ItemsSource="{Binding Profiles}"
+    ScrollViewer.AllowAutoHide="False">
+    <ListBox.Template>
+      <ControlTemplate>
+        <Border
+          ClipToBounds="{TemplateBinding ClipToBounds}"
+          Background="{TemplateBinding Background}"
+          BorderBrush="{TemplateBinding BorderBrush}"
+          BorderThickness="{TemplateBinding BorderThickness}"
+          CornerRadius="{TemplateBinding CornerRadius}">
+          <DockPanel LastChildFill="True">
+            <Border
+              DockPanel.Dock="Top"
+              HorizontalAlignment="Left"
+              Width="{ReflectionBinding #PART_ScrollViewer.Viewport.Width}"
+              Padding="{DynamicResource ListBoxItemPadding}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource ControlSpacing}">
+                <TextBox
+                  Text="{ReflectionBinding ProfileName}"
+                  PlaceholderText="{DynamicResource Text.EnterProfileName}"/>
                 <Button
-                  Theme="{DynamicResource ToolbarButton}"
                   Grid.Column="1"
-                  Command="{ReflectionBinding $parent[ListBox].DataContext.RemoveProfileCommand}"
-                  CommandParameter="{ReflectionBinding .}"
-                  ToolTip.Tip="{DynamicResource Text.RemoveItem}">
-                  <Viewbox Margin="7">
-                    <PathIcon
-                      Width="{DynamicResource PathIconWidth}"
-                      Height="{DynamicResource PathIconHeight}"
-                      Foreground="{DynamicResource Color2}"
-                      Data="{StaticResource IconData.Remove}" />
-                  </Viewbox>
+                  Theme="{DynamicResource ToolbarButton}"
+                  Command="{ReflectionBinding AddCurrentProfileCommand}"
+                  ToolTip.Tip="{DynamicResource Text.AddCurrentProfile}">
+                  <PathIcon
+                    Width="{DynamicResource PathIconWidth}"
+                    Height="{DynamicResource PathIconHeight}"
+                    Foreground="{DynamicResource Color2}"
+                    Data="{StaticResource IconData.Add}" />
                 </Button>
               </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </ScrollViewer>
-    </Border>
-  </StackPanel>
+            </Border>
+            <ScrollViewer
+              Name="PART_ScrollViewer"
+              HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+              VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}"
+              IsScrollChainingEnabled="{TemplateBinding (ScrollViewer.IsScrollChainingEnabled)}"
+              IsScrollInertiaEnabled="{TemplateBinding (ScrollViewer.IsScrollInertiaEnabled)}"
+              IsDeferredScrollingEnabled="{TemplateBinding (ScrollViewer.IsDeferredScrollingEnabled)}"
+              AllowAutoHide="{TemplateBinding (ScrollViewer.AllowAutoHide)}"
+              BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}">
+              <ItemsPresenter
+                Name="PART_ItemsPresenter"
+                ItemsPanel="{TemplateBinding ItemsPanel}"
+                Margin="{TemplateBinding Padding}"/>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </ListBox.Template>
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <Grid
+            ColumnDefinitions="*,Auto"
+            ColumnSpacing="{DynamicResource ControlSpacing}">
+            <TextBlock
+              Text="{ReflectionBinding Name}"
+              VerticalAlignment="Center"/>
+            <Button
+              Theme="{DynamicResource ToolbarButton}"
+              Grid.Column="1"
+              Command="{ReflectionBinding $parent[ListBox].DataContext.RemoveProfileCommand}"
+              CommandParameter="{ReflectionBinding .}"
+              ToolTip.Tip="{DynamicResource Text.RemoveItem}">
+              <PathIcon
+                Width="{DynamicResource PathIconWidth}"
+                Height="{DynamicResource PathIconHeight}"
+                Foreground="{DynamicResource Color2}"
+                Data="{StaticResource IconData.Remove}" />
+            </Button>
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+  </ListBox>
+  </GroupBox>
 
 </UserControl>

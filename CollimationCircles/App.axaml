@@ -19,37 +19,21 @@
       </ResourceDictionary.MergedDictionaries>
     
 
-        <Thickness x:Key="ExpanderContentPadding">8</Thickness>
-        <Thickness x:Key="ToolbarButtonPadding">0</Thickness>
         <Thickness x:Key="ToolbarButtonMargin">0</Thickness>
-
-        <Thickness x:Key="TextControlThemePadding">4</Thickness>
-        <Thickness x:Key="ComboBoxPadding">4</Thickness>
-        <Thickness x:Key="ListBoxItemPadding">4</Thickness>
-
-        <x:Double x:Key="TextControlThemeMinHeight">30</x:Double>
-        <x:Double x:Key="ComboBoxMinHeight">30</x:Double>
-        <x:Double x:Key="ToolbarButtonWidth">30</x:Double>
-        <x:Double x:Key="ToolbarButtonHeight">30</x:Double>
-        <x:Double x:Key="ControlHeight">30</x:Double>
-        <x:Double x:Key="SplitButtonMinHeight">30</x:Double>
 
         <x:Double x:Key="PathIconWidth">16</x:Double>
         <x:Double x:Key="PathIconHeight">16</x:Double>
 
         <Thickness x:Key="TabIconMargin">15 0 15 0</Thickness>
 
-        <x:Double x:Key="ControlSpacing">4</x:Double>
+        <x:Double x:Key="ControlSpacing">2</x:Double>
 
         <ControlTheme x:Key="ToolbarToggleButton" TargetType="ToggleButton">
           <Setter Property="Background" Value="{DynamicResource ButtonBackground}"/>
           <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
           <Setter Property="Margin" Value="{DynamicResource ToolbarButtonMargin}"/>
-          <Setter Property="Padding" Value="{DynamicResource ToolbarButtonPadding}"/>
-          <Setter Property="Width" Value="{DynamicResource ToolbarButtonWidth}"/>
-          <Setter Property="Height" Value="{DynamicResource ToolbarButtonHeight}"/>
           <Style Selector="^:pointerover">
-            <Setter Property="Background" Value="{DynamicResource Color2}"/>
+            <Setter Property="Background" Value="{DynamicResource Color3}"/>
           </Style>
           <Style Selector="^:checked">
             <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}"/>
@@ -60,11 +44,10 @@
           <Setter Property="Background" Value="{DynamicResource ButtonBackground}"/>
           <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
           <Setter Property="Margin" Value="{DynamicResource ToolbarButtonMargin}"/>
-          <Setter Property="Padding" Value="{DynamicResource ToolbarButtonPadding}"/>
-          <Setter Property="Width" Value="{DynamicResource ToolbarButtonWidth}"/>
-          <Setter Property="Height" Value="{DynamicResource ToolbarButtonHeight}"/>
+          <Setter Property="MinWidth" Value="{DynamicResource ComboBoxMinHeight}"/>
+          <Setter Property="MinHeight" Value="{DynamicResource ComboBoxMinHeight}"/>
           <Style Selector="^:pointerover">
-            <Setter Property="Background" Value="{DynamicResource Color2}"/>
+            <Setter Property="Background" Value="{DynamicResource Color3}"/>
           </Style>
         </ControlTheme>
 
