@@ -49,6 +49,12 @@ namespace CollimationCircles.ViewModels
         }
 
         [RelayCommand]
+        internal static void OpenInstagram()
+        {
+            AppService.OpenUrl(AppService.InstagramPage);
+        }
+
+        [RelayCommand]
         internal static void OpenYouTubeChannel()
         {
             AppService.OpenUrl(AppService.YouTubeChannel);

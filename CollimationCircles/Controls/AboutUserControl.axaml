@@ -11,118 +11,169 @@
              x:DataType="vm:AboutViewModel">
 
     <GroupBox Header="{DynamicResource Text.About}">
-    <StackPanel>
-
-        <TextBlock
-            TextWrapping="WrapWithOverflow"
-            VerticalAlignment="Center"
-            Text="{DynamicResource Text.AppDescription}">
-        </TextBlock>
-
-        <TextBlock
-            HorizontalAlignment="Stretch"
-            TextWrapping="WrapWithOverflow"
-            VerticalAlignment="Center"
-            Text="{DynamicResource Text.PatreonDesc}" />
-
         <StackPanel>
-            <WrapPanel IsVisible="{Binding ValidLicense}">
-                <TextBlock
-                    Margin="0 0 8 0"
-                    Text="{DynamicResource Text.License}"/>
-                <TextBlock
-                    TextWrapping="WrapWithOverflow"
-                    Text="{ReflectionBinding License}"/>
-            </WrapPanel>
 
-            <StackPanel
-                Orientation="Vertical"
-                Spacing="{DynamicResource ControlSpacing}">
+            <TextBlock
+                TextWrapping="WrapWithOverflow"
+                VerticalAlignment="Center"
+                Text="{DynamicResource Text.AppDescription}">
+            </TextBlock>
 
-                <StackPanel
-                    Orientation="Horizontal"
-                    Spacing="{DynamicResource ControlSpacing}">
+            <Separator Height="10" Background="Transparent" />
 
-                    <Button
-                        Width="110"
-                        HorizontalContentAlignment="Center"
-                        Command="{Binding DonateCommand}"
-                        Content="{DynamicResource Text.Donation}"/>
+            <TextBlock
+                HorizontalAlignment="Stretch"
+                TextWrapping="WrapWithOverflow"
+                VerticalAlignment="Center"
+                Text="{DynamicResource Text.PatreonDesc}" />
 
-                    <Button
-                        Width="110"
-                        HorizontalContentAlignment="Center"
-                        Command="{Binding OpenPatreonWebSiteCommand}"
-                        ToolTip.Tip="{DynamicResource Text.PatreonWebSite}"
-                        Content="{DynamicResource Text.Patreon}"/>
+            <StackPanel>
+                <WrapPanel IsVisible="{Binding ValidLicense}">
+                    <TextBlock
+                        Text="{DynamicResource Text.License}"/>                    
+                    <TextBlock
+                        TextWrapping="WrapWithOverflow"
+                        Text="{ReflectionBinding License}"/>
+                </WrapPanel>
 
-                </StackPanel>
+                <Separator Height="10" Background="Transparent" />
 
                 <StackPanel
-                    Orientation="Horizontal"
+                    Orientation="Vertical"
                     Spacing="{DynamicResource ControlSpacing}">
 
-                    <Button
-                        Theme="{DynamicResource ToolbarButton}"
-                        Command="{Binding OpenContactWebPageCommand}"
-                        ToolTip.Tip="{DynamicResource Text.OpenWebSiteContactForm}">
-                        <PathIcon
-                            Width="{DynamicResource PathIconWidth}"
-                            Height="{DynamicResource PathIconHeight}"
-                            Foreground="{DynamicResource Color2}"
-                            Data="{StaticResource IconData.Email}" />
-                    </Button>
+                    <Grid
+                        HorizontalAlignment="Stretch"
+                        ColumnSpacing="{DynamicResource ControlSpacing}"
+                        ColumnDefinitions="*,*">
+
+                        <Button
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Command="{Binding DonateCommand}"
+                            Content="{DynamicResource Text.Donation}"/>
+
+                        <Button
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Command="{Binding OpenPatreonWebSiteCommand}"
+                            ToolTip.Tip="{DynamicResource Text.PatreonWebSite}"
+                            Content="{DynamicResource Text.Patreon}"/>
+
+                    </Grid>
+
+                    <Grid
+                        HorizontalAlignment="Stretch"
+                        ColumnSpacing="{DynamicResource ControlSpacing}"
+                        ColumnDefinitions="*,*,*,*,*,*">
+                        <Grid.Styles>
+                            <Style Selector="Button">
+                                <Setter Property="VerticalAlignment" Value="Stretch" />
+                            </Style>
+                        </Grid.Styles>
+
+                        <Button
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Theme="{DynamicResource ToolbarButton}"
+                            Command="{Binding OpenContactWebPageCommand}"
+                            ToolTip.Tip="{DynamicResource Text.OpenWebSiteContactForm}">
+                            <PathIcon
+                                Width="{DynamicResource PathIconWidth}"
+                                Height="{DynamicResource PathIconHeight}"
+                                Foreground="{DynamicResource Color2}"
+                                Data="{StaticResource IconData.Email}" />
+                        </Button>
+
+                        <Button
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Theme="{DynamicResource ToolbarButton}"
+                            Command="{Binding OpenGitHubPageCommand}"
+                            ToolTip.Tip="{DynamicResource Text.GitHubWebSite}">
+                            <PathIcon
+                                Width="{DynamicResource PathIconWidth}"
+                                Height="{DynamicResource PathIconHeight}"
+                                Foreground="{DynamicResource Color2}"
+                                Data="{StaticResource IconData.GitHub}" />
+                        </Button>
+
+                        <Button
+                            Grid.Column="2"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Theme="{DynamicResource ToolbarButton}"
+                            Command="{Binding OpenTwitterCommand}"
+                            ToolTip.Tip="{DynamicResource Text.XWebSite}">
+                            <PathIcon
+                                Width="{DynamicResource PathIconWidth}"
+                                Height="{DynamicResource PathIconHeight}"
+                                Foreground="{DynamicResource Color2}"
+                                Data="{StaticResource IconData.X}" />
+                        </Button>
+
+                        <Button
+                            Grid.Column="3"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Theme="{DynamicResource ToolbarButton}"
+                            Command="{Binding OpenInstagramCommand}"
+                            ToolTip.Tip="{DynamicResource Text.InstagramProfile}">
+                            <PathIcon
+                                Width="{DynamicResource PathIconWidth}"
+                                Height="{DynamicResource PathIconHeight}"
+                                Foreground="{DynamicResource Color2}"
+                                Data="{StaticResource IconData.Instagram}" />
+                        </Button>
+
+                        <Button
+                            Grid.Column="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Theme="{DynamicResource ToolbarButton}"
+                            Command="{Binding OpenYouTubeChannelCommand}"
+                            ToolTip.Tip="{DynamicResource Text.YouTubeChannel}">
+                            <PathIcon
+                                Width="{DynamicResource PathIconWidth}"
+                                Height="{DynamicResource PathIconHeight}"
+                                Foreground="{DynamicResource Color2}"
+                                Data="{StaticResource IconData.YouTube}" />
+                        </Button>
+
+                        <Button
+                            Grid.Column="5"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Theme="{DynamicResource ToolbarButton}"
+                            Command="{Binding GitHubIssueCommand}"
+                            ToolTip.Tip="{DynamicResource Text.OpenGitHubIssue}">
+                            <PathIcon
+                                Width="{DynamicResource PathIconWidth}"
+                                Height="{DynamicResource PathIconHeight}"
+                                Foreground="{DynamicResource Color2}"
+                                Data="{StaticResource IconData.Bug}" />
+                        </Button>
+                    </Grid>
 
                     <Button
-                        Theme="{DynamicResource ToolbarButton}"
-                        Command="{Binding OpenGitHubPageCommand}"
-                        ToolTip.Tip="{DynamicResource Text.GitHubWebSite}">
-                        <PathIcon
-                            Width="{DynamicResource PathIconWidth}"
-                            Height="{DynamicResource PathIconHeight}"
-                            Foreground="{DynamicResource Color2}"
-                            Data="{StaticResource IconData.GitHub}" />
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Content="{DynamicResource Text.CheckForUpdate}"
+                        Command="{Binding CheckForUpdateCommand}">
+                        <Button.CommandParameter>
+                            <x:Boolean>False</x:Boolean>
+                        </Button.CommandParameter>
                     </Button>
 
-                    <Button
-                        Theme="{DynamicResource ToolbarButton}"
-                        Command="{Binding OpenTwitterCommand}"
-                        ToolTip.Tip="{DynamicResource Text.TwitterWebSite}">
-                        <PathIcon
-                            Width="{DynamicResource PathIconWidth}"
-                            Height="{DynamicResource PathIconHeight}"
-                            Foreground="{DynamicResource Color2}"
-                            Data="{StaticResource IconData.Twetter}" />
-                    </Button>
-
-                    <Button
-                        Theme="{DynamicResource ToolbarButton}"
-                        Command="{Binding OpenYouTubeChannelCommand}"
-                        ToolTip.Tip="{DynamicResource Text.YouTubeChannel}">
-                        <PathIcon
-                            Width="{DynamicResource PathIconWidth}"
-                            Height="{DynamicResource PathIconHeight}"
-                            Foreground="{DynamicResource Color2}"
-                            Data="{StaticResource IconData.YouTube}" />
-                    </Button>
-
-                    <Button
-                        Theme="{DynamicResource ToolbarButton}"
-                        Command="{Binding GitHubIssueCommand}"
-                        ToolTip.Tip="{DynamicResource Text.OpenGitHubIssue}">
-                        <PathIcon
-                            Width="{DynamicResource PathIconWidth}"
-                            Height="{DynamicResource PathIconHeight}"
-                            Foreground="{DynamicResource Color2}"
-                            Data="{StaticResource IconData.Bug}" />
-                    </Button>
                 </StackPanel>
 
             </StackPanel>
 
         </StackPanel>
-
-    </StackPanel>
     </GroupBox>
 
 </UserControl>

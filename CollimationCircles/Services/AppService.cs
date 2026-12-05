@@ -29,6 +29,7 @@ public class AppService
     public const string ContactPage = $"{BasePage}/about";
     public const string GitHubPage = "https://github.com/sajmons/CollimationCircles";
     public const string TwitterPage = "https://twitter.com/saimons_art";
+    public const string InstagramPage = "https://www.instagram.com/sajmonsan/";
     public const string YouTubeChannel = "https://www.youtube.com/channel/UCz6iFL9ziUcWgs_n6n2gwZw";
     public const string GitHubIssue = "https://github.com/sajmons/CollimationCircles/issues/new";
     public const string PatreonWebPage = "https://www.patreon.com/SaimonsAstronomy";

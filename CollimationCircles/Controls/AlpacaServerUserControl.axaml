@@ -27,7 +27,6 @@
     </UserControl.Styles>
 
     <GroupBox
-        IsVisible="{Binding ShowAlpacaServer}"
         Header="{DynamicResource Text.AlpacaServerAddress}" >
         <Grid
             RowDefinitions="Auto,Auto,Auto"

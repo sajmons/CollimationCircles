@@ -83,7 +83,8 @@
     <system:String x:Key="Text.GitHub">GitHub</system:String>
     <system:String x:Key="Text.UserInterfaceTheme">Theme</system:String>
     <system:String x:Key="Text.ShowKeyboardShortcuts">Show keyboard shortcuts</system:String>
-    <system:String x:Key="Text.TwitterWebSite">Open author Twitter website</system:String>
+    <system:String x:Key="Text.XWebSite">Open author's X profile</system:String>
+    <system:String x:Key="Text.InstagramProfile">Open author's Instagram profile (@sajmonsan)</system:String>
     <system:String x:Key="Text.YouTubeChannel">Open author YouTube channel</system:String>
     <system:String x:Key="Text.AppWebSite">Website</system:String>
     <system:String x:Key="Text.OpenWebSiteContactForm">Open online contact form</system:String>
@@ -100,7 +101,7 @@
     <system:String x:Key="Text.PinCameraWindowToMainWindow">Pin to main window</system:String>
     <system:String x:Key="Text.CameraStreamWindowTitle">Camera video stream</system:String>
     <system:String x:Key="Text.Fans">Fans</system:String>
-    <system:String x:Key="Text.PatreonDesc">The development of this application requires a lot of effort, free time and commitment. If you appreciate that and want to show some support, please visit my Patreon website and subscribe to the membership levels or buy some assets. Thank you for all your support!</system:String>
+    <system:String x:Key="Text.PatreonDesc">Developing and maintaining this application demands considerable time, effort, and dedication. If you find it valuable and would like to support its continued development, you can purchase a license using the Request License button or become a supporter through one of the membership tiers on my Patreon page. Please note that a license is not required to use the application. Thank you for your support!</system:String>
     <system:String x:Key="Text.PatreonWebSite">Visit Patreon website</system:String>
     <system:String x:Key="Text.Patreon">Patreon</system:String>
     <system:String x:Key="Text.AppLog">Application Log</system:String>
@@ -192,6 +193,7 @@
     <system:String x:Key="Text.AlpacaServerAddress">Alpaca Server Address and Port</system:String>
     <system:String x:Key="Text.AlpacaServerNotificationTitle">Alpaca server</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionSuccess">Connected to the Alpaca server.</system:String>
+    <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Disconnected from the Alpaca server.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Could not connect to the Alpaca server. Check the address and port and try again.</system:String>
     <system:String x:Key="Text.TelescopeMount">Mount:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Tracking</system:String>

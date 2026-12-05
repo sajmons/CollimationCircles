@@ -83,7 +83,8 @@
     <system:String x:Key="Text.GitHub">GitHub</system:String>
     <system:String x:Key="Text.UserInterfaceTheme">Tema</system:String>
     <system:String x:Key="Text.ShowKeyboardShortcuts">Prikaži bližnjice na tipkovnici</system:String>
-    <system:String x:Key="Text.TwitterWebSite">Avtorjeva Twitter spletna stran</system:String>
+    <system:String x:Key="Text.XWebSite">Avtorjev profil na X</system:String>
+    <system:String x:Key="Text.InstagramProfile">Avtorjev profil na Instagramu (@sajmonsan)</system:String>
     <system:String x:Key="Text.YouTubeChannel">Avtorjev YouTube kanal</system:String>
     <system:String x:Key="Text.AppWebSite">Spletna stran</system:String>
     <system:String x:Key="Text.OpenWebSiteContactForm">Odpri spletni kontaktni obrazec</system:String>
@@ -100,7 +101,7 @@
     <system:String x:Key="Text.PinCameraWindowToMainWindow">Pripni na glavno okno</system:String>
     <system:String x:Key="Text.CameraStreamWindowTitle">Video iz kamere</system:String>
     <system:String x:Key="Text.Fans">Oboževalci</system:String>
-    <system:String x:Key="Text.PatreonDesc">Razvoj te aplikacije zahteva veliko truda, prostega časa in angažiranosti. V kolikor to cenite in me želite podpreti, vas prosim, da obiščete mojo Patreon spletno stran in se naroči na članske ugodnosti ali kupite katerega od izdelkov. Hvala za vso vašo podporo!</system:String>
+    <system:String x:Key="Text.PatreonDesc">Razvoj in vzdrževanje te aplikacije zahtevata veliko časa, truda in predanosti. Če se vam zdi uporabna in želite podpreti njen nadaljnji razvoj, lahko kupite licenco z gumbom Zahtevaj licenco ali postanete podpornik z izbiro ene od ravni članstva na moji strani Patreon. Za uporabo aplikacije licenca ni potrebna. Hvala za vašo podporo!</system:String>
     <system:String x:Key="Text.PatreonWebSite">Obiščite Patreon spletno stran</system:String>
     <system:String x:Key="Text.Patreon">Patreon</system:String>
     <system:String x:Key="Text.AppLog">Dnevnik aplikacije</system:String>
@@ -178,6 +179,7 @@
     <system:String x:Key="Text.AlpacaServerAddress">Naslov Alpaca strežnika in vrata</system:String>
     <system:String x:Key="Text.AlpacaServerNotificationTitle">Strežnik Alpaca</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionSuccess">Povezava s strežnikom Alpaca je vzpostavljena.</system:String>
+    <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Povezava s strežnikom Alpaca je prekinjena.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Povezava s strežnikom Alpaca ni uspela. Preverite naslov in vrata ter poskusite znova.</system:String>
     <system:String x:Key="Text.TelescopeMount">Mount:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Tracking</system:String>

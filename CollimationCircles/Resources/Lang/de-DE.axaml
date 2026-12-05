@@ -83,7 +83,8 @@
     <system:String x:Key="Text.GitHub">GitHub</system:String>
     <system:String x:Key="Text.UserInterfaceTheme">Theme</system:String>
     <system:String x:Key="Text.ShowKeyboardShortcuts">Tastaturkürzel anzeigen</system:String>
-    <system:String x:Key="Text.TwitterWebSite">Öffnen Sie die Twitter-Website des Autors</system:String>
+    <system:String x:Key="Text.XWebSite">X-Profil des Autors öffnen</system:String>
+    <system:String x:Key="Text.InstagramProfile">Instagram-Profil des Autors öffnen (@sajmonsan)</system:String>
     <system:String x:Key="Text.YouTubeChannel">Öffnen Sie den YouTube-Kanal des Autors</system:String>
     <system:String x:Key="Text.AppWebSite">Webseite</system:String>
     <system:String x:Key="Text.OpenWebSiteContactForm">Online-Kontaktformular öffnen</system:String>
@@ -100,7 +101,7 @@
     <system:String x:Key="Text.PinCameraWindowToMainWindow">An Hauptfenster anheften</system:String>
     <system:String x:Key="Text.CameraStreamWindowTitle">Kamera-Videostream</system:String>
     <system:String x:Key="Text.Fans">Fans</system:String>
-    <system:String x:Key="Text.PatreonDesc">Die Entwicklung dieser Anwendung erfordert viel Aufwand, Freizeit und Engagement. Wenn Sie das zu schätzen wissen und etwas Unterstützung zeigen möchten, besuchen Sie bitte meine Patreon-Website und abonnieren Sie die Mitgliedschaftsstufen oder kaufen Sie einige Assets. Vielen Dank für all Ihre Unterstützung!</system:String>
+    <system:String x:Key="Text.PatreonDesc">Die Entwicklung und Wartung dieser Anwendung erfordern viel Zeit, Mühe und Engagement. Wenn Sie die Anwendung schätzen und ihre weitere Entwicklung unterstützen möchten, können Sie über die Schaltfläche „Lizenz anfordern“ eine Lizenz erwerben oder über eine der Mitgliedschaftsstufen auf meiner Patreon-Seite zum Unterstützer werden. Bitte beachten Sie, dass für die Nutzung der Anwendung keine Lizenz erforderlich ist. Vielen Dank für Ihre Unterstützung!</system:String>
     <system:String x:Key="Text.PatreonWebSite">Besuchen Sie die Patreon-Website</system:String>
     <system:String x:Key="Text.Patreon">Patreon</system:String>
     <system:String x:Key="Text.AppLog">Anwendungsprotokoll</system:String>
@@ -178,6 +179,7 @@
     <system:String x:Key="Text.AlpacaServerAddress">Alpaca Server Adresse und Port</system:String>
     <system:String x:Key="Text.AlpacaServerNotificationTitle">Alpaca-Server</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionSuccess">Verbindung zum Alpaca-Server hergestellt.</system:String>
+    <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Verbindung zum Alpaca-Server getrennt.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Verbindung zum Alpaca-Server fehlgeschlagen. Prüfen Sie Adresse und Port und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.TelescopeMount">Mount:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Tracking</system:String>

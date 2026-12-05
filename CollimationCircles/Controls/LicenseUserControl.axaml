@@ -8,22 +8,18 @@
              x:Class="CollimationCircles.Controls.LicenseUserControl"
              x:DataType="vm:RequestLicenseViewModel">
 
-    <Grid        
+    <Grid
+        HorizontalAlignment="Stretch"
         ColumnSpacing="{DynamicResource ControlSpacing}"
         ColumnDefinitions="*,*">
         <Button
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            HorizontalContentAlignment="Center"
             IsVisible="{Binding InvalidLicense}"
             Background="{DynamicResource Color5}"
             Content="{DynamicResource Text.RequestLicense}"
             Command="{ReflectionBinding RequestLicense}"/>
-        <Button
-            Grid.Column="1"
-            Content="{DynamicResource Text.CheckForUpdate}"
-            Command="{Binding CheckForUpdateCommand}">
-            <Button.CommandParameter>
-                <x:Boolean>False</x:Boolean>
-            </Button.CommandParameter>
-        </Button>
     </Grid>
 
 </UserControl>

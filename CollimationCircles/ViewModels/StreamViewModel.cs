@@ -68,18 +68,11 @@ namespace CollimationCircles.ViewModels
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(PlayPauseCommand))]
         [NotifyPropertyChangedFor(nameof(IsAlpacaCameraSelected))]
-        [NotifyPropertyChangedFor(nameof(ShowAlpacaServer))]
         private Camera? selectedCamera;
 
         private readonly Camera? screenCaptureCamera;
 
         public bool IsAlpacaCameraSelected => SelectedCamera?.APIType is APIType.Alpaca;
-
-        /// <summary>
-        /// Server controls remain available when there is no camera to select or no server connection.
-        /// </summary>
-        public bool ShowAlpacaServer =>
-            IsAlpacaCameraSelected || SelectedCamera is null || !IsServerConnected;
 
         [ObservableProperty]
         string alpacaServerAddress = "127.0.0.1";
@@ -93,7 +86,6 @@ namespace CollimationCircles.ViewModels
         [NotifyPropertyChangedFor(nameof(CanControlTelescope))]
         [NotifyPropertyChangedFor(nameof(CanControlFocuser))]
         [NotifyPropertyChangedFor(nameof(CanMoveFocuser))]
-        [NotifyPropertyChangedFor(nameof(ShowAlpacaServer))]
         private bool isServerConnected;
 
         [ObservableProperty]
@@ -494,6 +486,7 @@ namespace CollimationCircles.ViewModels
                     await ResetTelescopeStateAsync();
                     ResetFocuserState();
                     IsServerConnected = false;
+                    notificationService.ShowSuccess(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("AlpacaServerDisconnectionSuccess"));
                     return;
                 }
 

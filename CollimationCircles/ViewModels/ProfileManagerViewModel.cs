@@ -33,6 +33,7 @@ namespace CollimationCircles.ViewModels
         }
 
         [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(SaveProfileCommand))]
         private Profile? selectedProfile;
 
         [ObservableProperty]
@@ -66,9 +67,12 @@ namespace CollimationCircles.ViewModels
             settingsViewModel.Profiles.Remove(profile);
         }
 
-        [RelayCommand]
-        internal async Task SaveProfile(Profile profile)
+        private bool CanExecuteSaveProfile => SelectedProfile is not null;
+
+        [RelayCommand(CanExecute = nameof(CanExecuteSaveProfile))]
+        internal async Task SaveProfile()
         {
+            var profile = SelectedProfile ?? throw new InvalidOperationException("A profile must be selected to save it.");
             string fileName = string.Join("_", (profile.Name ?? string.Empty).Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries)).Trim().TrimEnd('.');
             if (string.IsNullOrWhiteSpace(fileName))
             {

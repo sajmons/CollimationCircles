@@ -2,14 +2,14 @@
 		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-		mc:Ignorable="d" d:DesignWidth="550"
-		d:DesignHeight="170"
+		mc:Ignorable="d" d:DesignWidth="530"
+		d:DesignHeight="155"
 		x:Class="CollimationCircles.Views.RequestLicenseView"
 		xmlns:controls="clr-namespace:CollimationCircles.Controls"
 		Title="{Binding Title}"
 		xmlns:vm="using:CollimationCircles.ViewModels"
 		x:DataType="vm:RequestLicenseViewModel"
-		Width="550" Height="170"
+		Width="530" Height="155"
 		CanResize="False"
 		CanMinimize="False"
 		Icon="/Resources/Images/icon_256px.ico"
@@ -30,10 +30,22 @@
 		FontWeight="Bold"
 		Foreground="IndianRed"
 		Text="{DynamicResource Text.BuyLicenseInstructions}"/>
-		<StackPanel Orientation="Horizontal" Spacing="{DynamicResource ControlSpacing}">
+		<Grid HorizontalAlignment="Left" ColumnSpacing="{DynamicResource ControlSpacing}" Grid.IsSharedSizeScope="True">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="Auto" SharedSizeGroup="LicenseButtons"/>
+				<ColumnDefinition Width="Auto" SharedSizeGroup="LicenseButtons"/>
+			</Grid.ColumnDefinitions>
 			<Button
+			HorizontalAlignment="Stretch"
+			HorizontalContentAlignment="Center"
 			Content="{DynamicResource Text.BuyLicense}"
-			Command="{ReflectionBinding BuyLicense}"/>			
-		</StackPanel>
+			Command="{ReflectionBinding BuyLicense}"/>
+			<Button
+			Grid.Column="1"
+			HorizontalAlignment="Stretch"
+			HorizontalContentAlignment="Center"
+			Content="{DynamicResource Text.Cancel}"
+			Command="{Binding CloseDialogCommand}"/>
+		</Grid>
 	</StackPanel>
 </Window>
