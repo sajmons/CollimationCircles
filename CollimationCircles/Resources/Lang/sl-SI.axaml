@@ -39,7 +39,7 @@
     <system:String x:Key="Text.Label">Opis</system:String>
     <system:String x:Key="Text.LabelSize">Velikost nazivov</system:String>
     <system:String x:Key="Text.ListOfItems">Seznam oblik</system:String>
-    <system:String x:Key="Text.LoadList">Naloži seznam iz JSON datoteke</system:String>
+    <system:String x:Key="Text.LoadProfile">Naloži profil iz datoteke JSON</system:String>
     <system:String x:Key="Text.NewVersion">Nova verzija</system:String>
     <system:String x:Key="Text.NewVersionDownload">Na voljo je nova verzija {0}! Jo želite prenesti?</system:String>
     <system:String x:Key="Text.NoUpdateAvailable">Za to platformo ni na voljo posodobitve.</system:String>
@@ -57,7 +57,7 @@
     <system:String x:Key="Text.RotateHelperCW">Zavrti desno</system:String>
     <system:String x:Key="Text.Rotation">Vrtenje</system:String>
     <system:String x:Key="Text.SaveFile">Shrani datoteko</system:String>
-    <system:String x:Key="Text.SaveList">Shrani seznam v JSON datoteko</system:String>
+    <system:String x:Key="Text.SaveProfile">Shrani profil v datoteko JSON</system:String>
     <system:String x:Key="Text.Scale">Povečava</system:String>
     <system:String x:Key="Text.Screw">Vijak</system:String>
     <system:String x:Key="Text.SelectedItemProperties">Lastnosti izbranega</system:String>
@@ -70,6 +70,7 @@
     <system:String x:Key="Text.Thickness">Debelina</system:String>
     <system:String x:Key="Text.UnableToOpenFile">Odpiranje datoteke ni uspelo</system:String>
     <system:String x:Key="Text.UnableToParseJsonFile">Branje JSON datoteke ni uspelo</system:String>
+    <system:String x:Key="Text.UnableToSaveFile">Shranjevanje datoteke ni uspelo</system:String>
     <system:String x:Key="Text.UserInterfaceLanguage">Jezik uporabniškega vmesnika</system:String>
     <system:String x:Key="Text.Version">Verzija</system:String>
     <system:String x:Key="Text.ItemColor">Barva</system:String>

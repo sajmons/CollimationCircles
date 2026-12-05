@@ -39,7 +39,7 @@
     <system:String x:Key="Text.Label">Label</system:String>
     <system:String x:Key="Text.LabelSize">Taille du Label</system:String>
     <system:String x:Key="Text.ListOfItems">Liste des formes</system:String>
-    <system:String x:Key="Text.LoadList">Charger une liste à partir d'un fichier JSON</system:String>
+    <system:String x:Key="Text.LoadProfile">Charger un profil depuis un fichier JSON</system:String>
     <system:String x:Key="Text.NewVersion">Nouvelle version</system:String>
     <system:String x:Key="Text.NewVersionDownload">Nouvelle version {0} disponible ! Souhaitez-vous la télécharger ?</system:String>
     <system:String x:Key="Text.NoUpdateAvailable">Aucune mise à jour n'est disponible pour cette plateforme.</system:String>
@@ -57,7 +57,7 @@
     <system:String x:Key="Text.RotateHelperCW">Rotation sens horaire</system:String>
     <system:String x:Key="Text.Rotation">Rotation</system:String>
     <system:String x:Key="Text.SaveFile">Enregistrer le fichier</system:String>
-    <system:String x:Key="Text.SaveList">Enregistrer la liste dans fichier JSON</system:String>
+    <system:String x:Key="Text.SaveProfile">Enregistrer le profil dans un fichier JSON</system:String>
     <system:String x:Key="Text.Scale">échelle</system:String>
     <system:String x:Key="Text.Screw">Vis</system:String>
     <system:String x:Key="Text.SelectedItemProperties">Propriétés de la forme sélectionnée</system:String>
@@ -70,6 +70,7 @@
     <system:String x:Key="Text.Thickness">Épaisseur</system:String>
     <system:String x:Key="Text.UnableToOpenFile">Impossible d'ouvrir le fichier</system:String>
     <system:String x:Key="Text.UnableToParseJsonFile">Impossible d'analyser le fichier JSON</system:String>
+    <system:String x:Key="Text.UnableToSaveFile">Impossible d'enregistrer le fichier</system:String>
     <system:String x:Key="Text.UserInterfaceLanguage">Langue d'interface utilisateur</system:String>
     <system:String x:Key="Text.Version">Version</system:String>
     <system:String x:Key="Text.ItemColor">Couleur</system:String>

@@ -87,28 +87,6 @@
 
       <Button
         Theme="{DynamicResource ToolbarButton}"
-        Command="{Binding SaveListCommand}"
-        ToolTip.Tip="{DynamicResource Text.SaveList}">
-        <PathIcon
-          Width="{DynamicResource PathIconWidth}"
-          Height="{DynamicResource PathIconHeight}"
-          Foreground="{DynamicResource Color2}"
-          Data="{StaticResource IconData.Save}"/>
-      </Button>
-
-      <Button
-        Theme="{DynamicResource ToolbarButton}"
-        Command="{Binding LoadListCommand}"
-        ToolTip.Tip="{DynamicResource Text.LoadList}">
-        <PathIcon
-          Width="{DynamicResource PathIconWidth}"
-          Height="{DynamicResource PathIconHeight}"
-          Foreground="{DynamicResource Color2}"
-          Data="{StaticResource IconData.Load}"/>
-      </Button>
-
-      <Button
-        Theme="{DynamicResource ToolbarButton}"
         Command="{Binding DuplicateCommand}"
         ToolTip.Tip="{DynamicResource Text.Duplicate}"
         CommandParameter="{Binding SelectedIndex}">

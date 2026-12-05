@@ -39,7 +39,7 @@
     <system:String x:Key="Text.Label">Label</system:String>
     <system:String x:Key="Text.LabelSize">Label size</system:String>
     <system:String x:Key="Text.ListOfItems">List of shapes</system:String>
-    <system:String x:Key="Text.LoadList">Load list from JSON file</system:String>
+    <system:String x:Key="Text.LoadProfile">Load profile from JSON file</system:String>
     <system:String x:Key="Text.NewVersion">New Version</system:String>
     <system:String x:Key="Text.NewVersionDownload">New version {0} available! Would you like to download it?</system:String>
     <system:String x:Key="Text.NoUpdateAvailable">No update is available for this platform.</system:String>
@@ -57,7 +57,7 @@
     <system:String x:Key="Text.RotateHelperCW">Rotate clockwise</system:String>
     <system:String x:Key="Text.Rotation">Rotation</system:String>
     <system:String x:Key="Text.SaveFile">Save file</system:String>
-    <system:String x:Key="Text.SaveList">Save list to JSON file</system:String>
+    <system:String x:Key="Text.SaveProfile">Save profile to JSON file</system:String>
     <system:String x:Key="Text.Scale">Scale</system:String>
     <system:String x:Key="Text.Screw">Screw</system:String>
     <system:String x:Key="Text.SelectedItemProperties">Selected shape properties</system:String>
@@ -70,6 +70,7 @@
     <system:String x:Key="Text.Thickness">Thickness</system:String>
     <system:String x:Key="Text.UnableToOpenFile">Unable to open file</system:String>
     <system:String x:Key="Text.UnableToParseJsonFile">Unable to parse JSON file</system:String>
+    <system:String x:Key="Text.UnableToSaveFile">Unable to save file</system:String>
     <system:String x:Key="Text.UserInterfaceLanguage">User interface language</system:String>
     <system:String x:Key="Text.Version">Version</system:String>
     <system:String x:Key="Text.ItemColor">Color</system:String>

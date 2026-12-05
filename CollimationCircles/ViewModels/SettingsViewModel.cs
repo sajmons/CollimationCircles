@@ -12,7 +12,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using HanumanInstitute.MvvmDialogs;
-using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -400,50 +399,6 @@ namespace CollimationCircles.ViewModels
         internal void ResetList()
         {
             InitializeDefaults();
-        }
-
-        [RelayCommand]
-        internal async Task SaveList()
-        {
-            var settings = new SaveFileDialogSettings
-            {
-                Title = ResSvc.TryGetString("SaveFile"),
-                Filters =
-                [
-                    new("JSON", "json")
-                ],
-                DefaultExtension = "json"
-            };
-
-            var path = await DialogService.ShowSaveFileDialogAsync(this, settings);
-
-            if (!string.IsNullOrWhiteSpace(path?.Path?.LocalPath))
-            {
-                AppService.SaveState(this, path?.Path?.LocalPath);
-            }
-        }
-
-        [RelayCommand]
-        internal async Task LoadList()
-        {
-            var settings = new OpenFileDialogSettings
-            {
-                Title = ResSvc.TryGetString("OpenFile"),
-                Filters =
-                [
-                    new("JSON", "json"),
-                ]
-            };
-
-            var path = await DialogService.ShowOpenFileDialogAsync(this, settings);
-
-            if (!string.IsNullOrWhiteSpace(path?.Path?.LocalPath))
-            {
-                if (!LoadState(path: path?.Path?.LocalPath))
-                {
-                    await DialogService.ShowMessageBoxAsync(this, ResSvc.TryGetString("UnableToOpenFile"), ResSvc.TryGetString("Error"));
-                }
-            }
         }
 
         [RelayCommand]

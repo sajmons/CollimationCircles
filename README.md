@@ -24,7 +24,7 @@ https://saimons-astronomy.webador.com/software/collimation-circles
 - fully customizable shapes: radius, thickness, color, spacing, count, rotation, inclination, label and opacity
 - scaling, rotation and offset of the whole setup
 - transparent, always on top overlay window with optional docked or undocked settings
-- profile management and saving/loading of shape lists for each telescope
+- profile management for each telescope; switching profiles restores their shapes and retains edits, and JSON import/export supports older shape-list exports and names imports after the file
 - precise position and parameter control with keyboard shortcuts (`Ctrl` + keys, press the shortcuts button to see the list)
 - light, dark and night (red) themes, optional system theme following and compact theme density
 - multilanguage (English, Slovenian, German, French)

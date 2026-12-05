@@ -39,7 +39,7 @@
     <system:String x:Key="Text.Label">Etikett</system:String>
     <system:String x:Key="Text.LabelSize">Textgröße</system:String>
     <system:String x:Key="Text.ListOfItems">Liste der Formen</system:String>
-    <system:String x:Key="Text.LoadList">Liste aus JSON-Datei laden</system:String>
+    <system:String x:Key="Text.LoadProfile">Profil aus JSON-Datei laden</system:String>
     <system:String x:Key="Text.NewVersion">Neue Version</system:String>
     <system:String x:Key="Text.NewVersionDownload">Neue Version {0} verfügbar! Möchtest du es herunterladen?</system:String>
     <system:String x:Key="Text.NoUpdateAvailable">Für diese Plattform ist kein Update verfügbar.</system:String>
@@ -57,7 +57,7 @@
     <system:String x:Key="Text.RotateHelperCW">Im Uhrzeiger sinn drehen</system:String>
     <system:String x:Key="Text.Rotation">Drehung</system:String>
     <system:String x:Key="Text.SaveFile">Datei speichern</system:String>
-    <system:String x:Key="Text.SaveList">Liste in JSON-Datei speichern</system:String>
+    <system:String x:Key="Text.SaveProfile">Profil in JSON-Datei speichern</system:String>
     <system:String x:Key="Text.Scale">Skala</system:String>
     <system:String x:Key="Text.Screw">Schraube</system:String>
     <system:String x:Key="Text.SelectedItemProperties">Ausgewählte Formeigenschaften</system:String>
@@ -70,6 +70,7 @@
     <system:String x:Key="Text.Thickness">Dicke</system:String>
     <system:String x:Key="Text.UnableToOpenFile">Datei kann nicht geöffnet werden</system:String>
     <system:String x:Key="Text.UnableToParseJsonFile">Die JSON-Datei kann nicht analysiert werden</system:String>
+    <system:String x:Key="Text.UnableToSaveFile">Datei kann nicht gespeichert werden</system:String>
     <system:String x:Key="Text.UserInterfaceLanguage">Sprache der Benutzeroberfläche</system:String>
     <system:String x:Key="Text.Version">Ausführung</system:String>
     <system:String x:Key="Text.ItemColor">Farbe</system:String>
