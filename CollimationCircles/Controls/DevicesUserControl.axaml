@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CollimationCircles.ViewModels"
+             xmlns:models="using:CollimationCircles.Models"
+             x:Class="CollimationCircles.Controls.DevicesUserControl"
+             x:DataType="vm:StreamViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="DeviceTemplate" x:DataType="models:DiscoveredDevice">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource ControlSpacing}">
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource ControlSpacing}">
+                    <TextBlock Text="{DynamicResource Text.DeviceConnected}" IsVisible="{Binding IsConnected}" />
+                    <TextBlock Text="{DynamicResource Text.DeviceDisconnected}" IsVisible="{Binding IsDisconnected}" />
+                    <TextBlock Text="{DynamicResource Text.DeviceConnectionUnknown}" IsVisible="{Binding IsConnectionUnknown}" />
+                    <Ellipse Width="10" Height="10" Fill="{DynamicResource DeviceStatusOkBrush}" IsVisible="{Binding IsDeviceOk}" />
+                    <Ellipse Width="10" Height="10" Fill="{DynamicResource DeviceStatusBusyBrush}" IsVisible="{Binding IsDeviceBusy}" />
+                    <Ellipse Width="10" Height="10" Fill="{DynamicResource DeviceStatusAlertBrush}" IsVisible="{Binding IsDeviceAlert}" />
+                    <Ellipse Width="10" Height="10" Fill="{DynamicResource DeviceStatusIdleBrush}" IsVisible="{Binding IsDeviceIdle}" />
+                    <TextBlock Text="{DynamicResource Text.DeviceStatusOk}" IsVisible="{Binding IsDeviceOk}" />
+                    <TextBlock Text="{DynamicResource Text.DeviceStatusBusy}" IsVisible="{Binding IsDeviceBusy}" />
+                    <TextBlock Text="{DynamicResource Text.DeviceStatusAlert}" IsVisible="{Binding IsDeviceAlert}" />
+                    <TextBlock Text="{DynamicResource Text.DeviceStatusIdle}" IsVisible="{Binding IsDeviceIdle}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+    <GroupBox Header="{DynamicResource Text.DiscoveredDevices}">
+        <StackPanel Spacing="{DynamicResource ControlSpacing}">
+            <TextBlock Text="{DynamicResource Text.DeviceTelescopes}" />
+            <ItemsControl ItemsSource="{Binding TelescopeMounts}" ItemTemplate="{StaticResource DeviceTemplate}" />
+            <TextBlock Text="{DynamicResource Text.DeviceCameras}" />
+            <ItemsControl ItemsSource="{Binding AlpacaCameras}" ItemTemplate="{StaticResource DeviceTemplate}" />
+            <TextBlock Text="{DynamicResource Text.DeviceFocusers}" />
+            <ItemsControl ItemsSource="{Binding Focusers}" ItemTemplate="{StaticResource DeviceTemplate}" />
+        </StackPanel>
+    </GroupBox>
+</UserControl>

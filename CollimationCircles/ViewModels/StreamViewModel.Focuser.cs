@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -46,29 +47,66 @@ namespace CollimationCircles.ViewModels
 
         public string FocuserPositionText => FocuserPosition?.ToString() ?? "-";
 
+        public bool HasFocusers => Focusers.Count > 0;
+
         public bool CanControlFocuser =>
             IsServerConnected
             && !IsServerBusy
             && !IsFocuserBusy
             && SelectedFocuser is not null
-            && Focusers.Count > 0;
+            && HasFocusers;
 
         public bool CanMoveFocuser => CanControlFocuser && !IsFocuserMoving;
 
-        partial void OnSelectedFocuserChanged(Focuser? value)
+        partial void OnFocusersChanged(ObservableCollection<Focuser>? oldValue, ObservableCollection<Focuser> newValue)
         {
+            if (oldValue is not null)
+            {
+                oldValue.CollectionChanged -= Focusers_CollectionChanged;
+            }
+
+            newValue.CollectionChanged += Focusers_CollectionChanged;
+            OnPropertyChanged(nameof(HasFocusers));
+        }
+
+        private void Focusers_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            OnPropertyChanged(nameof(HasFocusers));
+            OnPropertyChanged(nameof(CanControlFocuser));
+            OnPropertyChanged(nameof(CanMoveFocuser));
+        }
+
+        partial void OnSelectedFocuserChanged(Focuser? oldValue, Focuser? newValue)
+        {
+            if (oldValue is not null)
+            {
+                oldValue.LocalOperationInProgress = false;
+            }
             FocuserPosition = null;
 
-            if (value is null)
+            if (newValue is null)
             {
                 return;
             }
 
-            _ = SelectFocuserAsync(value);
+            _ = SelectFocuserAsync(newValue);
+        }
+
+        partial void OnIsFocuserBusyChanged(bool value) => UpdateFocuserOperationStatus();
+
+        partial void OnIsFocuserMovingChanged(bool value) => UpdateFocuserOperationStatus();
+
+        private void UpdateFocuserOperationStatus()
+        {
+            if (SelectedFocuser is not null)
+            {
+                SelectedFocuser.LocalOperationInProgress = IsFocuserBusy || IsFocuserMoving;
+            }
         }
 
         private async Task SelectFocuserAsync(Focuser focuser)
         {
+            focuser.OperationError = false;
             IsFocuserBusy = true;
             try
             {
@@ -76,6 +114,7 @@ namespace CollimationCircles.ViewModels
             }
             catch (Exception ex)
             {
+                focuser.OperationError = true;
                 logger.Error(ex, "Failed to select focuser");
             }
             finally
@@ -97,7 +136,12 @@ namespace CollimationCircles.ViewModels
                 return;
             }
 
+            var focuser = SelectedFocuser;
             var steps = direction * SelectedFocuserStep * (InvertFocuserDirection ? -1 : 1);
+            if (focuser is not null)
+            {
+                focuser.OperationError = false;
+            }
             IsFocuserMoving = true;
             try
             {
@@ -105,6 +149,10 @@ namespace CollimationCircles.ViewModels
             }
             catch (Exception ex)
             {
+                if (focuser is not null)
+                {
+                    focuser.OperationError = true;
+                }
                 logger.Error(ex, $"Failed to move focuser by {steps} steps.");
             }
             finally

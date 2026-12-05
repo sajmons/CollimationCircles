@@ -9,7 +9,7 @@
              xmlns:vm="using:CollimationCircles.ViewModels"
              x:DataType="vm:StreamViewModel">
     <GroupBox
-        IsVisible="{Binding IsAlpacaCameraSelected}"
+        IsVisible="{Binding HasTelescopeMounts}"
         Header="{DynamicResource Text.TelescopeControls}">
         <Grid
             RowDefinitions="Auto,Auto"

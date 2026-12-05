@@ -8,10 +8,7 @@
              x:Class="CollimationCircles.Controls.LicenseUserControl"
              x:DataType="vm:RequestLicenseViewModel">
 
-    <Grid
-        HorizontalAlignment="Stretch"
-        ColumnSpacing="{DynamicResource ControlSpacing}"
-        ColumnDefinitions="*,*">
+    <Grid HorizontalAlignment="Stretch">
         <Button
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"

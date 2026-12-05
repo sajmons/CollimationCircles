@@ -91,14 +91,21 @@ namespace CollimationCircles.Services.Alpaca
         {
             var (cameras, discoveryError) = await GetConfiguredCamerasAsync(address, port);
 
+            if (discoveryError is null)
+            {
+                return cameras;
+            }
+
+            if (discoveryError is HttpRequestException { StatusCode: null } or OperationCanceledException)
+            {
+                throw new InvalidOperationException($"Alpaca discovery failed for {address}:{port}.", discoveryError);
+            }
+
+            logger.Warn($"Alpaca HTTP configureddevices discovery failed for {address}:{port}. Trying direct camera endpoint probing.");
+            cameras = await ProbeCamerasByDeviceNumberAsync(address, port, MaxDirectProbeDeviceNumber, token);
             if (cameras.Count == 0)
             {
-                logger.Warn($"Alpaca HTTP configureddevices discovery found no cameras for {address}:{port}. Trying direct camera endpoint probing.");
-                cameras = await ProbeCamerasByDeviceNumberAsync(address, port, MaxDirectProbeDeviceNumber, token);
-                if (cameras.Count == 0 && discoveryError is not null)
-                {
-                    throw new InvalidOperationException($"Alpaca discovery failed for {address}:{port}.", discoveryError);
-                }
+                throw new InvalidOperationException($"Alpaca discovery failed for {address}:{port}.", discoveryError);
             }
 
             return cameras;

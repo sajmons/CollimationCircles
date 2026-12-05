@@ -43,9 +43,24 @@
                     <StackPanel Spacing="{DynamicResource ControlSpacing}">
                         <controls:AlpacaCameraUserControl />
                         <controls:LiveAnalysisUserControl/>
-                        <controls:AlpacaServerUserControl />
                         <controls:AlpacaTelescopeUserControl />
                         <controls:AlpacaFocuserUserControl />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Margin="-5 0 -5 0">
+                <TabItem.Header>
+                    <PathIcon
+                        Margin="{DynamicResource TabIconMargin}"
+                        Height="{DynamicResource PathIconHeight}"
+                        Foreground="{DynamicResource Color2}"
+                        Data="{StaticResource IconData.Connectors}"
+                        ToolTip.Tip="{DynamicResource Text.Connectors}" />
+                </TabItem.Header>
+                <ScrollViewer AllowAutoHide="False">
+                    <StackPanel Spacing="{DynamicResource ControlSpacing}">
+                        <controls:AlpacaServerUserControl x:Name="AlpacaServer" />
+                        <controls:DevicesUserControl DataContext="{ReflectionBinding #AlpacaServer.DataContext}" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

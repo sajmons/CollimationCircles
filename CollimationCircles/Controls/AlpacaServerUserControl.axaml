@@ -27,7 +27,7 @@
     </UserControl.Styles>
 
     <GroupBox
-        Header="{DynamicResource Text.AlpacaServerAddress}" >
+        Header="{DynamicResource Text.AlpacaServerNotificationTitle}" >
         <Grid
             RowDefinitions="Auto,Auto,Auto"
             RowSpacing="{DynamicResource ControlSpacing}"

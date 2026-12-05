@@ -65,14 +65,13 @@ namespace CollimationCircles.ViewModels
 
         public bool HasCameras => CameraList.Count > 0;
 
+        public IEnumerable<Camera> AlpacaCameras => CameraList.Where(camera => camera.APIType is APIType.Alpaca);
+
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(PlayPauseCommand))]
-        [NotifyPropertyChangedFor(nameof(IsAlpacaCameraSelected))]
         private Camera? selectedCamera;
 
         private readonly Camera? screenCaptureCamera;
-
-        public bool IsAlpacaCameraSelected => SelectedCamera?.APIType is APIType.Alpaca;
 
         [ObservableProperty]
         string alpacaServerAddress = "127.0.0.1";
@@ -176,12 +175,24 @@ namespace CollimationCircles.ViewModels
                 switch (m.Value)
                 {
                     case CameraState.Opening:
+                        if (SelectedCamera?.APIType is APIType.Alpaca)
+                        {
+                            SelectedCamera.LocalOperationInProgress = true;
+                        }
                         MediaPlayer_Opening();
                         break;
                     case CameraState.Stopped:
+                        if (SelectedCamera is not null)
+                        {
+                            SelectedCamera.LocalOperationInProgress = false;
+                        }
                         MediaPlayer_Closed();
                         break;
                     case CameraState.Playing:
+                        if (SelectedCamera is not null)
+                        {
+                            SelectedCamera.LocalOperationInProgress = false;
+                        }
                         MediaPlayer_Playing();
                         break;
                 }
@@ -216,6 +227,7 @@ namespace CollimationCircles.ViewModels
             selectedCamera = screenCaptureCamera;
             CameraList = BuildCameraList([]);
             TelescopeMounts.CollectionChanged += TelescopeMounts_CollectionChanged;
+            Focusers.CollectionChanged += Focusers_CollectionChanged;
         }
 
         private ObservableCollection<Camera> BuildCameraList(IEnumerable<Camera> alpacaCameras)
@@ -252,6 +264,7 @@ namespace CollimationCircles.ViewModels
             }
 
             OnPropertyChanged(nameof(HasCameras));
+            OnPropertyChanged(nameof(AlpacaCameras));
         }
 
         partial void OnTelescopeMountsChanged(ObservableCollection<TelescopeMount> value)
@@ -275,6 +288,7 @@ namespace CollimationCircles.ViewModels
         private void CameraList_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
             OnPropertyChanged(nameof(HasCameras));
+            OnPropertyChanged(nameof(AlpacaCameras));
         }
 
         private void TelescopeMounts_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -283,13 +297,17 @@ namespace CollimationCircles.ViewModels
             OnPropertyChanged(nameof(CanControlTelescope));
         }
 
-        partial void OnSelectedTelescopeMountChanged(TelescopeMount? value)
+        partial void OnSelectedTelescopeMountChanged(TelescopeMount? oldValue, TelescopeMount? newValue)
         {
+            if (oldValue is not null)
+            {
+                oldValue.LocalOperationInProgress = false;
+            }
             OnPropertyChanged(nameof(CanControlTelescope));
             StartTelescopeMotionCommand.NotifyCanExecuteChanged();
             StopTelescopeMotionCommand.NotifyCanExecuteChanged();
 
-            if (value is null)
+            if (newValue is null)
             {
                 suppressTelescopeStateDispatch = true;
                 TelescopeTracking = false;
@@ -298,7 +316,7 @@ namespace CollimationCircles.ViewModels
                 return;
             }
 
-            _ = SelectTelescopeMountAsync(value);
+            _ = SelectTelescopeMountAsync(newValue);
         }
 
         partial void OnTelescopeParkedChanged(bool value)
@@ -325,9 +343,20 @@ namespace CollimationCircles.ViewModels
 
         partial void OnIsTelescopeBusyChanged(bool value)
         {
+            UpdateTelescopeOperationStatus();
             OnPropertyChanged(nameof(CanControlTelescope));
             StartTelescopeMotionCommand.NotifyCanExecuteChanged();
             StopTelescopeMotionCommand.NotifyCanExecuteChanged();
+        }
+
+        partial void OnIsTelescopeMovingChanged(bool value) => UpdateTelescopeOperationStatus();
+
+        private void UpdateTelescopeOperationStatus()
+        {
+            if (SelectedTelescopeMount is not null)
+            {
+                SelectedTelescopeMount.LocalOperationInProgress = IsTelescopeBusy || IsTelescopeMoving;
+            }
         }
 
         partial void OnIsServerConnectedChanged(bool value)
@@ -335,6 +364,7 @@ namespace CollimationCircles.ViewModels
             OnPropertyChanged(nameof(CanControlTelescope));
             StartTelescopeMotionCommand.NotifyCanExecuteChanged();
             StopTelescopeMotionCommand.NotifyCanExecuteChanged();
+            UpdateDeviceStatusMonitoring(value);
         }
 
         private void MediaPlayer_Opening()
@@ -556,7 +586,9 @@ namespace CollimationCircles.ViewModels
                 return;
             }
 
+            var mount = SelectedTelescopeMount;
             var mappedDirection = MapDirection(direction);
+            mount.OperationError = false;
             IsTelescopeBusy = true;
             try
             {
@@ -565,6 +597,7 @@ namespace CollimationCircles.ViewModels
             }
             catch (Exception ex)
             {
+                mount.OperationError = true;
                 IsTelescopeMoving = false;
                 logger.Error(ex, $"Failed to start telescope motion for direction '{mappedDirection}'.");
             }
@@ -603,6 +636,7 @@ namespace CollimationCircles.ViewModels
 
         private async Task SelectTelescopeMountAsync(TelescopeMount mount)
         {
+            mount.OperationError = false;
             IsTelescopeBusy = true;
             try
             {
@@ -627,6 +661,7 @@ namespace CollimationCircles.ViewModels
             }
             catch (Exception ex)
             {
+                mount.OperationError = true;
                 logger.Error(ex, "Failed to select telescope mount");
             }
             finally
