@@ -110,6 +110,16 @@
 
   <Application.Styles>
     <FluentTheme DensityStyle="Compact" />
+    <Style Selector="Button.deviceStop:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource TelescopeStopBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TelescopeStopForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.deviceStop:not(:disabled):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource TelescopeStopPointerOverBrush}" />
+    </Style>
+    <Style Selector="Button.deviceStop:not(:disabled):pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource TelescopeStopPressedBrush}" />
+    </Style>
   </Application.Styles>
 
 </Application>

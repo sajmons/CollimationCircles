@@ -31,7 +31,7 @@ namespace CollimationCircles.Services.Alpaca
         private const int DiscoveryTimeoutSeconds = 5;
         private const short MaxFallbackProbeBin = 4;
 
-        private static readonly HttpClient httpClient = new() { Timeout = TimeSpan.FromSeconds(DiscoveryTimeoutSeconds) };
+        private static readonly HttpClient httpClient = AlpacaHttpClientFactory.Create(TimeSpan.FromSeconds(DiscoveryTimeoutSeconds));
 
         private readonly object sync = new();
 
@@ -975,7 +975,7 @@ namespace CollimationCircles.Services.Alpaca
                 logger.Error(ex, "Alpaca capture loop failed");
                 PublishCaptureProgress(CameraCaptureStage.Idle, 0, Res("CaptureFailed"), false);
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                    WeakReferenceMessenger.Default.Send(new CameraStateMessage(CameraState.Stopped)));
+                    WeakReferenceMessenger.Default.Send(new CameraStateMessage(CameraState.Stopped, failed: true)));
             }
         }
 

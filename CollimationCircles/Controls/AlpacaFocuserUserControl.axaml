@@ -7,7 +7,6 @@
              xmlns:vm="using:CollimationCircles.ViewModels"
              x:DataType="vm:StreamViewModel">
     <GroupBox
-        IsVisible="{Binding HasFocusers}"
         Header="{DynamicResource Text.FocuserControls}">
         <StackPanel Spacing="{DynamicResource ControlSpacing}">
             <DockPanel LastChildFill="True">
@@ -16,36 +15,32 @@
                     VerticalAlignment="Center"
                     Margin="0,0,8,0"
                     Text="{DynamicResource Text.FocuserDevice}" />
-                <ComboBox
-                    HorizontalAlignment="Stretch"
-                    IsEnabled="{Binding IsServerConnected}"
-                    ItemsSource="{Binding Focusers}"
-                    SelectedItem="{Binding SelectedFocuser}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                <TextBlock VerticalAlignment="Center" Text="{Binding SelectedFocuser.Name}" TextWrapping="Wrap" />
             </DockPanel>
 
             <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="8">
+                <Grid.Styles>
+                    <Style Selector="Button">
+                        <Setter Property="MinHeight" Value="48" />
+                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                    </Style>
+                </Grid.Styles>
                 <Button
                     Grid.Column="0"
                     HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center"
                     Content="{DynamicResource Text.FocuserIn}"
                     Command="{Binding MoveFocuserInCommand}"
                     IsEnabled="{Binding CanMoveFocuser}" />
                 <Button
                     Grid.Column="1"
+                    Classes="deviceStop"
                     Content="{DynamicResource Text.FocuserHalt}"
                     Command="{Binding HaltFocuserCommand}"
-                    IsEnabled="{Binding IsFocuserMoving}" />
+                    IsEnabled="{Binding CanHaltFocuser}" />
                 <Button
                     Grid.Column="2"
                     HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center"
                     Content="{DynamicResource Text.FocuserOut}"
                     Command="{Binding MoveFocuserOutCommand}"
                     IsEnabled="{Binding CanMoveFocuser}" />

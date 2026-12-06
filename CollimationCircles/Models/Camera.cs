@@ -17,6 +17,7 @@ namespace CollimationCircles.Models
         public List<ICameraControl> controls = [];
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanChangeConnection))]
         private bool isPlaying = false;        
 
         public void SetDefaultControls()

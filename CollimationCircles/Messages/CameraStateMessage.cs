@@ -10,7 +10,8 @@ namespace CollimationCircles.Messages
         Stopped
     }
 
-    public class CameraStateMessage(CameraState cameraState) : ValueChangedMessage<CameraState>(cameraState)
+    public class CameraStateMessage(CameraState cameraState, bool failed = false) : ValueChangedMessage<CameraState>(cameraState)
     {
+        public bool Failed { get; } = failed;
     }
 }

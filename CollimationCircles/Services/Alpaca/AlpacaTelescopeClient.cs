@@ -16,7 +16,7 @@ namespace CollimationCircles.Services.Alpaca
     internal class AlpacaTelescopeClient
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private static readonly HttpClient httpClient = new(new SocketsHttpHandler { MaxConnectionsPerServer = 1 }) { Timeout = TimeSpan.FromSeconds(5) };
+        private static readonly HttpClient httpClient = AlpacaHttpClientFactory.Create(TimeSpan.FromSeconds(5), 1);
 
         private const int ClientId = 7342;
 
@@ -89,18 +89,20 @@ namespace CollimationCircles.Services.Alpaca
             selectedMount = null;
         }
 
-        public async Task StartMotion(TelescopeDirection direction, double speed)
+        public async Task StartMotion(TelescopeDirection direction, double speed, CancellationToken token)
         {
             EnsureMountSelected();
 
             CancelPulseGuideMotion();
 
             await EnsureConnectedAsync().ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
 
             if (await GetParkedAsync().ConfigureAwait(false))
             {
                 throw new InvalidOperationException("Cannot start motion while the mount is parked.");
             }
+            token.ThrowIfCancellationRequested();
 
             var moveRate = Math.Abs(speed);
 
@@ -120,14 +122,17 @@ namespace CollimationCircles.Services.Alpaca
 
             if (eastWestRate != 0d && northSouthRate != 0d)
             {
-                if (await TryStartDiagonalMoveAxisMotionAsync(eastWestRate, northSouthRate).ConfigureAwait(false))
+                if (await TryStartDiagonalMoveAxisMotionAsync(eastWestRate, northSouthRate, token).ConfigureAwait(false))
                 {
                     return;
                 }
 
-                if (await CanPulseGuideAsync().ConfigureAwait(false))
+                token.ThrowIfCancellationRequested();
+                bool canPulseGuide = await CanPulseGuideAsync().ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                if (canPulseGuide)
                 {
-                    StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate);
+                    StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate, token);
                     return;
                 }
 
@@ -136,14 +141,17 @@ namespace CollimationCircles.Services.Alpaca
 
             if (eastWestRate != 0d)
             {
-                if (await TryStartSingleAxisMoveAxisMotionAsync(eastWestRate, preferredAxis: 0).ConfigureAwait(false))
+                if (await TryStartSingleAxisMoveAxisMotionAsync(eastWestRate, preferredAxis: 0, token).ConfigureAwait(false))
                 {
                     return;
                 }
 
-                if (await CanPulseGuideAsync().ConfigureAwait(false))
+                token.ThrowIfCancellationRequested();
+                bool canPulseGuide = await CanPulseGuideAsync().ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                if (canPulseGuide)
                 {
-                    StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate);
+                    StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate, token);
                     return;
                 }
 
@@ -152,14 +160,17 @@ namespace CollimationCircles.Services.Alpaca
 
             if (northSouthRate != 0d)
             {
-                if (await TryStartSingleAxisMoveAxisMotionAsync(northSouthRate, preferredAxis: 1).ConfigureAwait(false))
+                if (await TryStartSingleAxisMoveAxisMotionAsync(northSouthRate, preferredAxis: 1, token).ConfigureAwait(false))
                 {
                     return;
                 }
 
-                if (await CanPulseGuideAsync().ConfigureAwait(false))
+                token.ThrowIfCancellationRequested();
+                bool canPulseGuide = await CanPulseGuideAsync().ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                if (canPulseGuide)
                 {
-                    StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate);
+                    StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate, token);
                     return;
                 }
 
@@ -199,9 +210,10 @@ namespace CollimationCircles.Services.Alpaca
             }
         }
 
-        private void StartPulseGuideMotion(double eastWestRate, double northSouthRate, double speed)
+        private void StartPulseGuideMotion(double eastWestRate, double northSouthRate, double speed, CancellationToken startToken)
         {
             CancelPulseGuideMotion();
+            startToken.ThrowIfCancellationRequested();
 
             var directions = GetPulseGuideDirections(eastWestRate, northSouthRate);
             if (directions.Count == 0)
@@ -210,7 +222,7 @@ namespace CollimationCircles.Services.Alpaca
             }
 
             var pulseDurationMs = GetPulseDurationMilliseconds(speed);
-            var cancellationTokenSource = new CancellationTokenSource();
+            var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(startToken);
             pulseGuideCancellationTokenSource = cancellationTokenSource;
             var token = cancellationTokenSource.Token;
 
@@ -541,13 +553,15 @@ namespace CollimationCircles.Services.Alpaca
             }
         }
 
-        private async Task<bool> TryStartSingleAxisMoveAxisMotionAsync(double rate, int preferredAxis)
+        private async Task<bool> TryStartSingleAxisMoveAxisMotionAsync(double rate, int preferredAxis, CancellationToken token)
         {
+            token.ThrowIfCancellationRequested();
             if (await TryMoveAxisAsync(preferredAxis, rate).ConfigureAwait(false))
             {
                 return true;
             }
 
+            token.ThrowIfCancellationRequested();
             var fallbackAxis = preferredAxis == 0 ? 1 : 0;
             if (await TryMoveAxisAsync(fallbackAxis, rate).ConfigureAwait(false))
             {
@@ -558,10 +572,12 @@ namespace CollimationCircles.Services.Alpaca
             return false;
         }
 
-        private async Task<bool> TryStartDiagonalMoveAxisMotionAsync(double eastWestRate, double northSouthRate)
+        private async Task<bool> TryStartDiagonalMoveAxisMotionAsync(double eastWestRate, double northSouthRate, CancellationToken token)
         {
+            token.ThrowIfCancellationRequested();
             if (await TryMoveAxisAsync(0, eastWestRate).ConfigureAwait(false))
             {
+                token.ThrowIfCancellationRequested();
                 if (await TryMoveAxisAsync(1, northSouthRate).ConfigureAwait(false))
                 {
                     return true;
@@ -570,8 +586,10 @@ namespace CollimationCircles.Services.Alpaca
                 await TryStopAxisAsync(0).ConfigureAwait(false);
             }
 
+            token.ThrowIfCancellationRequested();
             if (await TryMoveAxisAsync(1, eastWestRate).ConfigureAwait(false))
             {
+                token.ThrowIfCancellationRequested();
                 if (await TryMoveAxisAsync(0, northSouthRate).ConfigureAwait(false))
                 {
                     return true;

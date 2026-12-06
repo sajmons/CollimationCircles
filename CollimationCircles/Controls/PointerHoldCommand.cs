@@ -28,6 +28,7 @@ namespace CollimationCircles.Controls
         static PointerHoldCommand()
         {
             IsEnabledProperty.Changed.AddClassHandler<Control>(OnIsEnabledChanged);
+            InputElement.IsEnabledProperty.Changed.AddClassHandler<Control>(OnControlEnabledChanged);
         }
 
         public static bool GetIsEnabled(Control element) => element.GetValue(IsEnabledProperty);
@@ -65,9 +66,21 @@ namespace CollimationCircles.Controls
             }
             else
             {
+                if (TryEndHold(control))
+                {
+                    ExecuteRelease(control);
+                }
                 control.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressed);
                 control.RemoveHandler(InputElement.PointerReleasedEvent, OnPointerReleased);
                 control.RemoveHandler(InputElement.PointerCaptureLostEvent, OnPointerCaptureLost);
+            }
+        }
+
+        private static void OnControlEnabledChanged(Control control, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (GetIsEnabled(control) && !control.IsEnabled && TryEndHold(control))
+            {
+                ExecuteRelease(control);
             }
         }
 
@@ -84,15 +97,12 @@ namespace CollimationCircles.Controls
                 return;
             }
 
-            control.SetValue(IsPointerDownProperty, true);
-
-            e.Pointer.Capture(control);
-
             var command = GetPressedCommand(control);
             var parameter = GetPressedCommandParameter(control);
-
             if (command?.CanExecute(parameter) == true)
             {
+                control.SetValue(IsPointerDownProperty, true);
+                e.Pointer.Capture(control);
                 command.Execute(parameter);
             }
 

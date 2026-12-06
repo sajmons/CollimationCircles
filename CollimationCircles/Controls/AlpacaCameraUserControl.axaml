@@ -52,21 +52,7 @@
                             </Style>
                         </ToggleButton.Styles>
                     </ToggleButton>
-                    <ComboBox
-                        HorizontalAlignment="Stretch"
-                        IsEnabled="{Binding HasCameras}"
-                        ItemsSource="{Binding CameraList}"
-                        SelectedItem="{Binding SelectedCamera}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding APIType}" />
-                                    <TextBlock Text=" " />
-                                    <TextBlock Text="{Binding Name}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <TextBlock Text="{Binding SelectedCamera.Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </DockPanel>
             </StackPanel>
 

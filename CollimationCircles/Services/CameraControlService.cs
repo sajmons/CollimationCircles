@@ -14,7 +14,7 @@ namespace CollimationCircles.Services
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
         private readonly AlpacaCameraClient alpacaCamera = new();
-        private readonly ScreenCaptureCameraClient screenCapture = new();
+        private readonly ScreenCaptureCameraClient? screenCapture = ScreenCaptureBackendFactory.IsSupported ? new() : null;
 
         public void Set(ControlType controlName, double value, Camera camera)
         {
@@ -45,6 +45,10 @@ namespace CollimationCircles.Services
         {
             if (camera.APIType is APIType.ScreenCapture)
             {
+                if (screenCapture is null)
+                {
+                    throw new InvalidOperationException("Screen capture is not supported on this platform.");
+                }
                 await alpacaCamera.Stop(camera);
                 await screenCapture.Start(camera);
                 return;
@@ -52,7 +56,10 @@ namespace CollimationCircles.Services
 
             if (camera.APIType is APIType.Alpaca)
             {
-                await screenCapture.Stop();
+                if (screenCapture is not null)
+                {
+                    await screenCapture.Stop();
+                }
 
                 try
                 {
@@ -104,7 +111,10 @@ namespace CollimationCircles.Services
         public async Task StopCamera(Camera camera)
         {
             // Whichever source is running must stop, even if the selection changed while playing.
-            await screenCapture.Stop();
+            if (screenCapture is not null)
+            {
+                await screenCapture.Stop();
+            }
             await alpacaCamera.Stop(camera);
         }
 

@@ -19,10 +19,13 @@ namespace CollimationCircles.ViewModels
         private Camera camera = new();        
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanEditCameraControls))]
         private bool isPlaying;
 
         [ObservableProperty]
         private bool hasCameraControls;
+
+        public bool CanEditCameraControls => IsPlaying && streamViewModel.CanControlCamera;
 
         public CameraControlsViewModel()
         {
@@ -48,6 +51,10 @@ namespace CollimationCircles.ViewModels
                 e.PropertyName == nameof(StreamViewModel.IsPlaying))
             {
                 RefreshCameraContext();
+            }
+            if (e.PropertyName == nameof(StreamViewModel.CanControlCamera))
+            {
+                OnPropertyChanged(nameof(CanEditCameraControls));
             }
         }
 

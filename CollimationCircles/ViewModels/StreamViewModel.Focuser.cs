@@ -43,6 +43,7 @@ namespace CollimationCircles.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanMoveFocuser))]
+        [NotifyPropertyChangedFor(nameof(CanHaltFocuser))]
         private bool isFocuserMoving;
 
         public string FocuserPositionText => FocuserPosition?.ToString() ?? "-";
@@ -53,10 +54,11 @@ namespace CollimationCircles.ViewModels
             IsServerConnected
             && !IsServerBusy
             && !IsFocuserBusy
-            && SelectedFocuser is not null
+            && SelectedFocuser?.CanOperate is true
             && HasFocusers;
 
         public bool CanMoveFocuser => CanControlFocuser && !IsFocuserMoving;
+        public bool CanHaltFocuser => IsServerConnected && SelectedFocuser?.CanOperate is true && IsFocuserMoving;
 
         partial void OnFocusersChanged(ObservableCollection<Focuser>? oldValue, ObservableCollection<Focuser> newValue)
         {
@@ -80,8 +82,14 @@ namespace CollimationCircles.ViewModels
         {
             if (oldValue is not null)
             {
+                oldValue.PropertyChanged -= SelectedDevice_PropertyChanged;
                 oldValue.LocalOperationInProgress = false;
             }
+            if (newValue is not null)
+            {
+                newValue.PropertyChanged += SelectedDevice_PropertyChanged;
+            }
+            OnPropertyChanged(nameof(CanHaltFocuser));
             FocuserPosition = null;
 
             if (newValue is null)
@@ -180,7 +188,6 @@ namespace CollimationCircles.ViewModels
             {
                 var found = await Task.Run(() => alpacaFocuserClient.DiscoverFocusersAsync(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
                 Focusers = new ObservableCollection<Focuser>(found);
-                SelectedFocuser = Focusers.FirstOrDefault();
             }
             catch (TimeoutException ex)
             {

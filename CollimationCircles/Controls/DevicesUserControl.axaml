@@ -4,34 +4,76 @@
              xmlns:models="using:CollimationCircles.Models"
              x:Class="CollimationCircles.Controls.DevicesUserControl"
              x:DataType="vm:StreamViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.deviceGroupHeader">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="ItemsControl.deviceGroup">
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="4" />
+                </ItemsPanelTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
     <UserControl.Resources>
         <DataTemplate x:Key="DeviceTemplate" x:DataType="models:DiscoveredDevice">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource ControlSpacing}">
-                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource ControlSpacing}">
-                    <TextBlock Text="{DynamicResource Text.DeviceConnected}" IsVisible="{Binding IsConnected}" />
-                    <TextBlock Text="{DynamicResource Text.DeviceDisconnected}" IsVisible="{Binding IsDisconnected}" />
-                    <TextBlock Text="{DynamicResource Text.DeviceConnectionUnknown}" IsVisible="{Binding IsConnectionUnknown}" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource ControlSpacing}">
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Grid Grid.Column="1">
+                    <Button Content="{DynamicResource Text.Connect}" Opacity="0" IsHitTestVisible="False" Focusable="False" />
+                    <Button Content="{DynamicResource Text.Disconnect}" Opacity="0" IsHitTestVisible="False" Focusable="False" />
+                    <Button HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Content="{DynamicResource Text.Connect}"
+                            Command="{ReflectionBinding $parent[UserControl].DataContext.ConnectDeviceCommand}"
+                            CommandParameter="{Binding .}"
+                            IsEnabled="{Binding CanChangeConnection}"
+                            IsVisible="{Binding !IsConnected}" />
+                    <Button HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Content="{DynamicResource Text.Disconnect}"
+                            Command="{ReflectionBinding $parent[UserControl].DataContext.DisconnectDeviceCommand}"
+                            CommandParameter="{Binding .}"
+                            IsEnabled="{Binding CanDisconnect}"
+                            IsVisible="{Binding IsConnected}" />
+                </Grid>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ToolTip.Tip>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource ControlSpacing}">
+                            <TextBlock Text="{DynamicResource Text.DeviceConnected}" IsVisible="{Binding IsConnected}" />
+                            <TextBlock Text="{DynamicResource Text.DeviceDisconnected}" IsVisible="{Binding IsDisconnected}" />
+                            <TextBlock Text="{DynamicResource Text.DeviceConnectionUnknown}" IsVisible="{Binding IsConnectionUnknown}" />
+                            <TextBlock Text="{DynamicResource Text.DeviceStatusOk}" IsVisible="{Binding IsDeviceOk}" />
+                            <TextBlock Text="{DynamicResource Text.DeviceStatusBusy}" IsVisible="{Binding IsDeviceBusy}" />
+                            <TextBlock Text="{DynamicResource Text.DeviceStatusAlert}" IsVisible="{Binding IsDeviceAlert}" />
+                            <TextBlock Text="{DynamicResource Text.DeviceStatusIdle}" IsVisible="{Binding IsDeviceIdle}" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <Ellipse Width="10" Height="10" Fill="{DynamicResource DeviceStatusOkBrush}" IsVisible="{Binding IsDeviceOk}" />
                     <Ellipse Width="10" Height="10" Fill="{DynamicResource DeviceStatusBusyBrush}" IsVisible="{Binding IsDeviceBusy}" />
                     <Ellipse Width="10" Height="10" Fill="{DynamicResource DeviceStatusAlertBrush}" IsVisible="{Binding IsDeviceAlert}" />
                     <Ellipse Width="10" Height="10" Fill="{DynamicResource DeviceStatusIdleBrush}" IsVisible="{Binding IsDeviceIdle}" />
-                    <TextBlock Text="{DynamicResource Text.DeviceStatusOk}" IsVisible="{Binding IsDeviceOk}" />
-                    <TextBlock Text="{DynamicResource Text.DeviceStatusBusy}" IsVisible="{Binding IsDeviceBusy}" />
-                    <TextBlock Text="{DynamicResource Text.DeviceStatusAlert}" IsVisible="{Binding IsDeviceAlert}" />
-                    <TextBlock Text="{DynamicResource Text.DeviceStatusIdle}" IsVisible="{Binding IsDeviceIdle}" />
                 </StackPanel>
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
     <GroupBox Header="{DynamicResource Text.DiscoveredDevices}">
-        <StackPanel Spacing="{DynamicResource ControlSpacing}">
-            <TextBlock Text="{DynamicResource Text.DeviceTelescopes}" />
-            <ItemsControl ItemsSource="{Binding TelescopeMounts}" ItemTemplate="{StaticResource DeviceTemplate}" />
-            <TextBlock Text="{DynamicResource Text.DeviceCameras}" />
-            <ItemsControl ItemsSource="{Binding AlpacaCameras}" ItemTemplate="{StaticResource DeviceTemplate}" />
-            <TextBlock Text="{DynamicResource Text.DeviceFocusers}" />
-            <ItemsControl ItemsSource="{Binding Focusers}" ItemTemplate="{StaticResource DeviceTemplate}" />
+        <StackPanel Spacing="8">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="deviceGroupHeader" Text="{DynamicResource Text.DeviceTelescopes}" />
+                <ItemsControl Classes="deviceGroup" ItemsSource="{Binding TelescopeMounts}" ItemTemplate="{StaticResource DeviceTemplate}" />
+            </StackPanel>
+            <Separator />
+            <StackPanel Spacing="4">
+                <TextBlock Classes="deviceGroupHeader" Text="{DynamicResource Text.DeviceCameras}" />
+                <ItemsControl Classes="deviceGroup" ItemsSource="{Binding CameraList}" ItemTemplate="{StaticResource DeviceTemplate}" />
+            </StackPanel>
+            <Separator />
+            <StackPanel Spacing="4">
+                <TextBlock Classes="deviceGroupHeader" Text="{DynamicResource Text.DeviceFocusers}" />
+                <ItemsControl Classes="deviceGroup" ItemsSource="{Binding Focusers}" ItemTemplate="{StaticResource DeviceTemplate}" />
+            </StackPanel>
         </StackPanel>
     </GroupBox>
 </UserControl>

@@ -17,7 +17,7 @@
     Orientation="Vertical"
     Spacing="20">
     <ItemsControl
-      IsEnabled="{Binding IsPlaying}"
+      IsEnabled="{Binding CanEditCameraControls}"
       ItemsSource="{Binding Camera.Controls}" >
       <ItemsControl.ItemTemplate>
         <DataTemplate>

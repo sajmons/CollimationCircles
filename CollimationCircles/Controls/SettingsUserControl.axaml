@@ -18,15 +18,13 @@
                         Margin="{DynamicResource TabIconMargin}"
                         Height="{DynamicResource PathIconHeight}"
                         Foreground="{DynamicResource Color2}"
-                        Data="{StaticResource IconData.Layers}"
-                        ToolTip.Tip="{DynamicResource Text.Layers}" />
+                        Data="{StaticResource IconData.Connectors}"
+                        ToolTip.Tip="{DynamicResource Text.Connectors}" />
                 </TabItem.Header>
                 <ScrollViewer AllowAutoHide="False">
                     <StackPanel Spacing="{DynamicResource ControlSpacing}">
-                        <controls:ItemListUserControl/>
-                        <controls:ShapePropertiesUserControl/>                        
-                        <controls:GlobalPropertiesUserControl />
-                        <controls:ProfileManagerUserControl/>
+                        <controls:AlpacaServerUserControl x:Name="AlpacaServer" />
+                        <controls:DevicesUserControl DataContext="{ReflectionBinding #AlpacaServer.DataContext}" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -54,13 +52,15 @@
                         Margin="{DynamicResource TabIconMargin}"
                         Height="{DynamicResource PathIconHeight}"
                         Foreground="{DynamicResource Color2}"
-                        Data="{StaticResource IconData.Connectors}"
-                        ToolTip.Tip="{DynamicResource Text.Connectors}" />
+                        Data="{StaticResource IconData.Layers}"
+                        ToolTip.Tip="{DynamicResource Text.Layers}" />
                 </TabItem.Header>
                 <ScrollViewer AllowAutoHide="False">
                     <StackPanel Spacing="{DynamicResource ControlSpacing}">
-                        <controls:AlpacaServerUserControl x:Name="AlpacaServer" />
-                        <controls:DevicesUserControl DataContext="{ReflectionBinding #AlpacaServer.DataContext}" />
+                        <controls:ItemListUserControl/>
+                        <controls:ShapePropertiesUserControl/>                        
+                        <controls:GlobalPropertiesUserControl />
+                        <controls:ProfileManagerUserControl/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

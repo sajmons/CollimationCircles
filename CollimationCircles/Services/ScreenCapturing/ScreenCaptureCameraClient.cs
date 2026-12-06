@@ -135,7 +135,7 @@ namespace CollimationCircles.Services.ScreenCapturing
             {
                 logger.Error(ex, "Screen capture loop failed");
                 Dispatcher.UIThread.Post(() =>
-                    WeakReferenceMessenger.Default.Send(new CameraStateMessage(CameraState.Stopped)));
+                    WeakReferenceMessenger.Default.Send(new CameraStateMessage(CameraState.Stopped, failed: true)));
             }
             finally
             {

@@ -15,7 +15,7 @@ namespace CollimationCircles.Services.Alpaca
     internal class AlpacaFocuserClient
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private static readonly HttpClient httpClient = new(new SocketsHttpHandler { MaxConnectionsPerServer = 1 }) { Timeout = TimeSpan.FromSeconds(5) };
+        private static readonly HttpClient httpClient = AlpacaHttpClientFactory.Create(TimeSpan.FromSeconds(5), 1);
 
         private const int ClientId = 7342;
         private static readonly TimeSpan MovePollInterval = TimeSpan.FromMilliseconds(200);

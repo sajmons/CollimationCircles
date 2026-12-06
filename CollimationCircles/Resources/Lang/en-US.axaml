@@ -192,7 +192,7 @@
     <system:String x:Key="Text.Connectors">Connectors</system:String>
     <system:String x:Key="Text.DiscoveredDevices">Discovered devices</system:String>
     <system:String x:Key="Text.DeviceTelescopes">Telescopes</system:String>
-    <system:String x:Key="Text.DeviceCameras">Cameras</system:String>
+    <system:String x:Key="Text.DeviceCameras">Imaging devices</system:String>
     <system:String x:Key="Text.DeviceFocusers">Focusers</system:String>
     <system:String x:Key="Text.DeviceStatusOk">OK</system:String>
     <system:String x:Key="Text.DeviceStatusBusy">Busy</system:String>
@@ -206,6 +206,9 @@
     <system:String x:Key="Text.AlpacaServerConnectionSuccess">Connected to the Alpaca server.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Disconnected from the Alpaca server.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Could not connect to the Alpaca server. Check the address and port and try again.</system:String>
+    <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Could not connect to the device. Check the device and driver, then try again.</system:String>
+    <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Could not disconnect the device. Check the device and driver, then try again.</system:String>
+    <system:String x:Key="Text.DeviceGroupConflict">Could not switch devices. Stop any active operation and check device connection status, then try again.</system:String>
     <system:String x:Key="Text.TelescopeMount">Mount:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Tracking</system:String>
     <system:String x:Key="Text.TelescopeParked">Parked</system:String>

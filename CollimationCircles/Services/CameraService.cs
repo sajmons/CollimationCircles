@@ -43,17 +43,17 @@ namespace CollimationCircles.Services
             });
         }
 
-        private static void SendCameraStateOnUIThread(CameraState state)
+        private static void SendCameraStateOnUIThread(CameraState state, bool failed = false)
         {
             if (Dispatcher.UIThread.CheckAccess())
             {
-                WeakReferenceMessenger.Default.Send(new CameraStateMessage(state));
+                WeakReferenceMessenger.Default.Send(new CameraStateMessage(state, failed));
                 return;
             }
 
             Dispatcher.UIThread.Post(() =>
             {
-                WeakReferenceMessenger.Default.Send(new CameraStateMessage(state));
+                WeakReferenceMessenger.Default.Send(new CameraStateMessage(state, failed));
             });
         }
 
@@ -72,7 +72,7 @@ namespace CollimationCircles.Services
             {
                 logger.Error(ex, "Failed to start camera");
                 IsPlaying = false;
-                SendCameraStateOnUIThread(CameraState.Stopped);
+                SendCameraStateOnUIThread(CameraState.Stopped, failed: true);
             }
         }
 

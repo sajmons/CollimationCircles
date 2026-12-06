@@ -16,6 +16,10 @@
 
 			<SolidColorBrush x:Key="ThemeBackgroundBrush" Color="{StaticResource BackgroundColor}" />
 			<SolidColorBrush x:Key="ThemeAccentBrush" Color="{StaticResource Color1}" />
+			<SolidColorBrush x:Key="TelescopeStopBackgroundBrush" Color="#590A0A" />
+			<SolidColorBrush x:Key="TelescopeStopPointerOverBrush" Color="#701010" />
+			<SolidColorBrush x:Key="TelescopeStopPressedBrush" Color="#400707" />
+			<SolidColorBrush x:Key="TelescopeStopForegroundBrush" Color="{StaticResource Color2}" />
 			<SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="{StaticResource Color1}" />
 			<SolidColorBrush x:Key="ThemeBorderHighBrush" Color="{StaticResource Color2}" />
 			<SolidColorBrush x:Key="GroupBoxHeaderForeground" Color="{StaticResource Color1}" />

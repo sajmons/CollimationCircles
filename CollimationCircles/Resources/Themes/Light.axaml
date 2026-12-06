@@ -12,6 +12,10 @@
             
       <SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource Color2}"/>
       <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="{StaticResource BackgroundColor}" />
+      <SolidColorBrush x:Key="TelescopeStopBackgroundBrush" Color="#AA1E28" />
+      <SolidColorBrush x:Key="TelescopeStopPointerOverBrush" Color="#8E1720" />
+      <SolidColorBrush x:Key="TelescopeStopPressedBrush" Color="#701019" />
+      <SolidColorBrush x:Key="TelescopeStopForegroundBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="ThemeBorderHighBrush" Color="{StaticResource Color2}" />
 
     </ResourceDictionary>
