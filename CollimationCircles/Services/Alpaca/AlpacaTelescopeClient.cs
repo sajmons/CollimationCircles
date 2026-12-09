@@ -650,6 +650,7 @@ namespace CollimationCircles.Services.Alpaca
         public async Task SetTrackingAsync(bool tracking)
         {
             operationContext.Value = new OperationContext(CaptureTarget());
+            logger.Info("Alpaca PUT tracking={0}", tracking);
             await SendPutAsync("tracking", ("Tracking", tracking ? "true" : "false")).ConfigureAwait(false);
         }
 
