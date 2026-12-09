@@ -525,7 +525,7 @@ public class AlpacaTelescopeMotionTests
     }
 
     [Fact]
-    public async Task TargetInvocationError_SendsZeroRatesBeforePulseGuideFallback()
+    public async Task PulseGuideCapableServer_UsesPulseGuideWithoutMoveAxis()
     {
         var handler = new TelescopeHandler { RejectMoveAxisWithInvocationError = true, CanPulseGuide = true };
         using var http = new HttpClient(handler);
@@ -534,26 +534,17 @@ public class AlpacaTelescopeMotionTests
         await client.StartMotion(TelescopeDirection.Up, 0.5, CancellationToken.None);
         await handler.PulseGuideStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-        var movement = handler.Requests.Where(request => request.Endpoint == "moveaxis").ToArray();
-        Assert.Equal(4, movement.Length);
-        Assert.Contains("Axis=1", movement[0].Body.Split('&'));
-        Assert.Contains("Rate=0.5", movement[0].Body.Split('&'));
-        Assert.Contains("Axis=1", movement[1].Body.Split('&'));
-        Assert.Contains("Rate=0", movement[1].Body.Split('&'));
-        Assert.Contains("Axis=0", movement[2].Body.Split('&'));
-        Assert.Contains("Rate=0.5", movement[2].Body.Split('&'));
-        Assert.Contains("Axis=0", movement[3].Body.Split('&'));
-        Assert.Contains("Rate=0", movement[3].Body.Split('&'));
+        Assert.DoesNotContain(handler.Requests, request => request.Endpoint == "moveaxis");
         Assert.Contains(handler.Requests, request => request.Endpoint == "pulseguide");
 
         await client.StopMotion();
-        Assert.Equal(4, handler.Requests.Count(request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0")));
+        Assert.Equal(2, handler.Requests.Count(request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0")));
     }
 
     [Fact]
     public async Task TargetInvocationError_RejectingZeroRatePreventsPulseGuideFallback()
     {
-        var handler = new TelescopeHandler { RejectMoveAxisWithInvocationError = true, RejectAxisOneStop = true, CanPulseGuide = true };
+        var handler = new TelescopeHandler { RejectMoveAxisWithInvocationError = true, RejectAxisOneStop = true, CanPulseGuide = false };
         using var http = new HttpClient(handler);
         var client = await SelectMountAsync(http);
 

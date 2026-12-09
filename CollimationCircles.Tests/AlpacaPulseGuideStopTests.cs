@@ -42,7 +42,7 @@ public class AlpacaPulseGuideStopTests
             Assert.Single(handler.Requests, endpoint => endpoint == "pulseguide");
             Assert.Equal(2, handler.Requests.Count(endpoint => endpoint == "ispulseguiding"));
             Assert.Single(handler.Requests, endpoint => endpoint == "abortslew");
-            Assert.Equal(4, handler.Requests.Count(endpoint => endpoint == "moveaxis"));
+            Assert.Equal(2, handler.Requests.Count(endpoint => endpoint == "moveaxis"));
         }
         finally
         {

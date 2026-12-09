@@ -277,7 +277,7 @@ public class TelescopeMotionCommandTests
     }
 
     [Fact]
-    public async Task Start_WhenPulseStateIsNotImplementedStillStartsMoveAxis()
+    public async Task Start_WhenPulseStateIsNotImplementedStillStartsMotion()
     {
         var handler = new MotionHandler { CanPulseGuide = true, PulseStateNotImplemented = true };
         using var http = new HttpClient(handler);
@@ -286,8 +286,9 @@ public class TelescopeMotionCommandTests
         client.SelectMount(mount);
 
         await client.StartMotion(TelescopeDirection.Up, 0.5, CancellationToken.None);
+        await handler.PulseGuideStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-        Assert.Single(handler.Requests, request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0.5"));
+        Assert.Contains(handler.Requests, request => request.Endpoint == "pulseguide");
         await client.StopMotion();
     }
 
@@ -430,8 +431,7 @@ public class TelescopeMotionCommandTests
             await viewModel.StartTelescopeMotionCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.True(viewModel.IsTelescopeMoving);
             Assert.DoesNotContain(handler.Requests, request => request.Endpoint == "abortslew");
-            Assert.Equal(2, handler.Requests.Count(request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0.5")));
-            Assert.Equal(2, handler.Requests.Count(request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0")));
+            Assert.DoesNotContain(handler.Requests, request => request.Endpoint == "moveaxis");
             Assert.Contains(handler.Requests, request => request.Endpoint == "pulseguide");
             Assert.NotNull(capturedPointer);
             Assert.Same(button, capturedPointer!.Captured);
@@ -440,7 +440,7 @@ public class TelescopeMotionCommandTests
             await viewModel.StopTelescopeMotionCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(viewModel.IsTelescopeMoving);
             Assert.Single(handler.Requests, request => request.Endpoint == "abortslew");
-            Assert.Equal(4, handler.Requests.Count(request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0")));
+            Assert.Equal(2, handler.Requests.Count(request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0")));
         }
         finally
         {

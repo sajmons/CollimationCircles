@@ -259,19 +259,19 @@ namespace CollimationCircles.Services.Alpaca
                 _ => 0d
             };
 
+            // PulseGuide behaves the same on every server; MoveAxis rates are interpreted differently (INDI ignores the magnitude, ASCOM Device Hub rejects it).
+            if ((eastWestRate != 0d || northSouthRate != 0d) && await CanPulseGuideAsync(token).ConfigureAwait(false) == true)
+            {
+                token.ThrowIfCancellationRequested();
+                StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate, token);
+                return;
+            }
+            token.ThrowIfCancellationRequested();
+
             if (eastWestRate != 0d && northSouthRate != 0d)
             {
                 if (await TryStartDiagonalMoveAxisMotionAsync(eastWestRate, northSouthRate, token).ConfigureAwait(false))
                 {
-                    return;
-                }
-
-                token.ThrowIfCancellationRequested();
-                bool? canPulseGuide = await CanPulseGuideAsync(token).ConfigureAwait(false);
-                token.ThrowIfCancellationRequested();
-                if (canPulseGuide == true)
-                {
-                    StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate, token);
                     return;
                 }
 
@@ -285,15 +285,6 @@ namespace CollimationCircles.Services.Alpaca
                     return;
                 }
 
-                token.ThrowIfCancellationRequested();
-                bool? canPulseGuide = await CanPulseGuideAsync(token).ConfigureAwait(false);
-                token.ThrowIfCancellationRequested();
-                if (canPulseGuide == true)
-                {
-                    StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate, token);
-                    return;
-                }
-
                 throw new InvalidOperationException("Selected mount does not support MoveAxis or PulseGuide for east-west motion.");
             }
 
@@ -301,15 +292,6 @@ namespace CollimationCircles.Services.Alpaca
             {
                 if (await TryStartSingleAxisMoveAxisMotionAsync(northSouthRate, preferredAxis: 1, token).ConfigureAwait(false))
                 {
-                    return;
-                }
-
-                token.ThrowIfCancellationRequested();
-                bool? canPulseGuide = await CanPulseGuideAsync(token).ConfigureAwait(false);
-                token.ThrowIfCancellationRequested();
-                if (canPulseGuide == true)
-                {
-                    StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate, token);
                     return;
                 }
 
