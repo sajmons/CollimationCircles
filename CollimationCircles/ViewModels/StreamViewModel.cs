@@ -31,6 +31,7 @@ namespace CollimationCircles.ViewModels
         private bool telescopeMotionTransition;
         private TaskCompletionSource? telescopeMotionCompletion;
         private readonly SemaphoreSlim telescopeSettingsGate = new(1, 1);
+        private static readonly TimeSpan TelescopeTrackingReadbackDelay = TimeSpan.FromMilliseconds(700);
         private bool suppressTelescopeStateDispatch;
         private long telescopeSelectionVersion;
         private Task? telescopeSelectionTask;
@@ -925,6 +926,17 @@ namespace CollimationCircles.ViewModels
                 }
                 IsTelescopeBusy = true;
                 await telescopeControlService.SetTrackingAsync(enabled);
+
+                // Show what the mount really does, as some drivers accept the request but do not apply it.
+                await Task.Delay(TelescopeTrackingReadbackDelay);
+                var actual = await telescopeControlService.GetTrackingAsync();
+                if (ReferenceEquals(mount, SelectedTelescopeMount) && actual != enabled)
+                {
+                    logger.Warn("Telescope tracking was set to {0} but the mount reports {1}.", enabled, actual);
+                    suppressTelescopeStateDispatch = true;
+                    TelescopeTracking = actual;
+                    suppressTelescopeStateDispatch = false;
+                }
             }
             catch (Exception ex)
             {

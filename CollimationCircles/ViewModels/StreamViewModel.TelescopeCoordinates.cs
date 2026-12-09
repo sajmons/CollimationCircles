@@ -1,3 +1,4 @@
+using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
@@ -63,6 +64,39 @@ namespace CollimationCircles.ViewModels
 
             TelescopeRightAscension = CelestialCoordinateFormatter.FormatRightAscension(rightAscension);
             TelescopeDeclination = CelestialCoordinateFormatter.FormatDeclination(declination);
+
+            await SyncTelescopeTrackingAsync(mount);
+        }
+
+        // The server is the source of truth: it may ignore a tracking request or be changed by another client.
+        private async Task SyncTelescopeTrackingAsync(TelescopeMount mount)
+        {
+            if (IsTelescopeBusy || IsTelescopeMoving || telescopeSettingsGate.CurrentCount == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                var tracking = await telescopeControlService.GetTrackingAsync();
+                ApplyTelescopeTracking(mount, tracking);
+            }
+            catch (Exception ex)
+            {
+                logger.Debug(ex, "Could not read telescope tracking state.");
+            }
+        }
+
+        private void ApplyTelescopeTracking(TelescopeMount mount, bool tracking)
+        {
+            if (!ReferenceEquals(mount, SelectedTelescopeMount) || IsTelescopeBusy || TelescopeTracking == tracking)
+            {
+                return;
+            }
+
+            suppressTelescopeStateDispatch = true;
+            TelescopeTracking = tracking;
+            suppressTelescopeStateDispatch = false;
         }
 
         private void ResetTelescopeCoordinates()

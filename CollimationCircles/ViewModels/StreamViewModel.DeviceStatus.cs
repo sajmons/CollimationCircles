@@ -221,6 +221,8 @@ namespace CollimationCircles.ViewModels
                 if (isConnected)
                 {
                     busy = await deviceStatusService.ReadActivityAsync(address, port, type, deviceNumber, token);
+                    // Servers can keep reporting an exposure state after capture stopped, so a camera is busy only while the app captures.
+                    if (device is Camera camera && !camera.IsPlaying) busy = false;
                 }
 
                 token.ThrowIfCancellationRequested();

@@ -386,6 +386,38 @@ public class TelescopeMotionCommandTests
     }
 
     [Fact]
+    public Task IgnoredTrackingRequest_RevertsTrackingToggle() =>
+        RunOnUiThread(IgnoredTrackingRequestRevertsTrackingToggleAsync);
+
+    private static async Task IgnoredTrackingRequestRevertsTrackingToggleAsync()
+    {
+        // The mount accepts the request but keeps reporting tracking=false, so the toggle must show the real state.
+        var handler = new MotionHandler { Tracking = false };
+        using var http = new HttpClient(handler);
+        using var statusHttp = new HttpClient(new PausedStatusHandler());
+        var client = new AlpacaTelescopeClient(http);
+        var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
+        mount.ConnectionStatus = true;
+        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        try
+        {
+            await SelectMountAsync(viewModel, mount);
+
+            viewModel.TelescopeTracking = true;
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (viewModel.TelescopeTracking && DateTime.UtcNow < deadline)
+                await Task.Delay(20);
+
+            Assert.False(viewModel.TelescopeTracking);
+            Assert.Contains(handler.Requests, request => request.Endpoint == "tracking" && request.Body.Split('&').Contains("Tracking=true"));
+        }
+        finally
+        {
+            viewModel.IsServerConnected = false;
+        }
+    }
+
+    [Fact]
     public Task StartThenRelease_UpdatesMovementStateAndStopsMotion() =>
         RunOnUiThread(StartThenReleaseAsync);
 

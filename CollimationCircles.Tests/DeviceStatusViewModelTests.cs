@@ -305,7 +305,7 @@ public class DeviceStatusViewModelTests
             var status = new FakeStatus(outcome);
             var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(),
                 new AlpacaTelescopeClient(), status, new CameraService(new FrameLifecycleTests.FakeControl()));
-            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
+            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false, IsPlaying = true };
             using var concurrency = new SemaphoreSlim(1);
             try
             {
@@ -320,6 +320,35 @@ public class DeviceStatusViewModelTests
                 Assert.Equal(outcome is "activity-error" or "read-error", camera.StatusError);
                 Assert.Equal(outcome == "busy", camera.ActivityInProgress);
                 Assert.Equal(1, concurrency.CurrentCount);
+            }
+            finally
+            {
+                WeakReferenceMessenger.Default.UnregisterAll(viewModel);
+            }
+            return true;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Monitoring_IgnoresServerExposureStateWhenCameraIsNotCapturing()
+    {
+        _ = ProfileCompatibilityTests.ServicesConfigured.Value;
+        await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
+        {
+            var status = new FakeStatus("busy");
+            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(),
+                new AlpacaTelescopeClient(), status, new CameraService(new FrameLifecycleTests.FakeControl()));
+            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false, IsPlaying = false };
+            using var concurrency = new SemaphoreSlim(1);
+            try
+            {
+                var method = typeof(StreamViewModel).GetMethod("RefreshDeviceStatusAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                await ((Task)method.Invoke(viewModel, [camera, DeviceStatusKind.Camera, "localhost", 11111, concurrency, CancellationToken.None])!)
+                    .WaitAsync(TimeSpan.FromSeconds(5));
+
+                Assert.True(camera.ConnectionStatus);
+                Assert.False(camera.ActivityInProgress);
+                Assert.True(camera.IsDeviceOk);
             }
             finally
             {
