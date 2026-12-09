@@ -44,7 +44,7 @@ public class TelescopeControlServiceTests
 
                 await viewModel.StartTelescopeMotionCommand.ExecuteAsync(TelescopeDirection.UpRight);
                 Assert.Equal(TelescopeDirection.DownLeft, service.Direction);
-                Assert.Equal(0.5, service.Speed);
+                Assert.Equal(TelescopeSpeedScale.ToDegreesPerSecond(64d), service.Speed);
                 Assert.True(viewModel.IsTelescopeMoving);
                 await viewModel.StopTelescopeMotionCommand.ExecuteAsync(null);
                 Assert.Equal(1, service.Stops);

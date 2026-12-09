@@ -19,6 +19,20 @@ namespace CollimationCircles.Tests;
 [Collection("Avalonia application")]
 public class TelescopeMotionCommandTests
 {
+    // The view model's default speed is 64x the sidereal rate.
+    private static readonly string DefaultRate =
+        "Rate=" + TelescopeSpeedScale.ToDegreesPerSecond(64d).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    [Fact]
+    public void TelescopeSpeeds_AreSiderealMultiplesUpToMaximum()
+    {
+        var viewModel = new StreamViewModel(new TestNotifications(), new AlpacaTelescopeClient(new HttpClient(new MotionHandler())), new AlpacaDeviceStatusService(new HttpClient(new PausedStatusHandler())));
+        Assert.Equal(1d, viewModel.TelescopeSpeeds.First());
+        Assert.Equal(800d, viewModel.TelescopeSpeeds.Last());
+        Assert.Contains(viewModel.SelectedTelescopeSpeed, viewModel.TelescopeSpeeds);
+        Assert.Equal(3.344d, TelescopeSpeedScale.ToDegreesPerSecond(800d), 5);
+    }
+
     [Fact]
     public Task ReleaseDuringStart_WaitsForStartAndStopsAlreadyStartedMotion() =>
         RunOnUiThread(ReleaseDuringStartAsync);
@@ -51,7 +65,7 @@ public class TelescopeMotionCommandTests
             var movement = handler.Requests.Where(request => request.Endpoint == "moveaxis").ToArray();
             Assert.Equal(3, movement.Length);
             Assert.Contains("Axis=0", movement[0].Body.Split('&'));
-            Assert.Contains("Rate=0.5", movement[0].Body.Split('&'));
+            Assert.Contains(DefaultRate, movement[0].Body.Split('&'));
             Assert.Contains("Axis=0", movement[1].Body.Split('&'));
             Assert.Contains("Rate=0", movement[1].Body.Split('&'));
             Assert.Contains("Axis=1", movement[2].Body.Split('&'));
@@ -92,7 +106,7 @@ public class TelescopeMotionCommandTests
             await start.WaitAsync(TimeSpan.FromSeconds(5));
             var moves = handler.Requests.Where(request => request.Endpoint == "moveaxis").ToArray();
             Assert.Equal(3, moves.Length);
-            Assert.Contains("Rate=0.5", moves[0].Body.Split('&'));
+            Assert.Contains(DefaultRate, moves[0].Body.Split('&'));
             Assert.All(moves.Skip(1), move => Assert.Contains("Rate=0", move.Body.Split('&')));
             Assert.False(viewModel.IsTelescopeMoving);
             Assert.Single(handler.Requests, request => request.Endpoint == "abortslew");
@@ -201,7 +215,7 @@ public class TelescopeMotionCommandTests
             if (firstAxisStarted)
             {
                 Assert.Contains("Axis=0", moves[0].Body.Split('&'));
-                Assert.Contains("Rate=0.5", moves[0].Body.Split('&'));
+                Assert.Contains(DefaultRate, moves[0].Body.Split('&'));
                 Assert.Single(handler.Requests, request => request.Endpoint == "abortslew");
             }
             else

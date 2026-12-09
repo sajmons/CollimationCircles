@@ -132,10 +132,10 @@ namespace CollimationCircles.ViewModels
         private bool invertTelescopeLeftRight;
 
         [ObservableProperty]
-        private ObservableCollection<double> telescopeSpeeds = [0.25d, 0.5d, 1.0d, 2.0d];
+        private ObservableCollection<double> telescopeSpeeds = [.. TelescopeSpeedScale.Multipliers];
 
         [ObservableProperty]
-        private double selectedTelescopeSpeed = 0.5d;
+        private double selectedTelescopeSpeed = 64d;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanControlTelescope))]
@@ -752,7 +752,7 @@ namespace CollimationCircles.ViewModels
             StopTelescopeMotionCommand.NotifyCanExecuteChanged();
             try
             {
-                await telescopeControlService.StartMotion(mappedDirection, SelectedTelescopeSpeed, cancellation.Token);
+                await telescopeControlService.StartMotion(mappedDirection, TelescopeSpeedScale.ToDegreesPerSecond(SelectedTelescopeSpeed), cancellation.Token);
                 IsTelescopeMoving = true;
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

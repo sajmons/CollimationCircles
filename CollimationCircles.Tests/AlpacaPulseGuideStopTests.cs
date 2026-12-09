@@ -9,12 +9,11 @@ namespace CollimationCircles.Tests;
 public class AlpacaPulseGuideStopTests
 {
     [Theory]
-    [InlineData(0.25, 50)]
-    [InlineData(0.5, 100)]
-    [InlineData(1.0, 200)]
-    [InlineData(2.0, 400)]
-    public void PulseDuration_ScalesWithSpeed(double speed, int expectedMilliseconds) =>
-        Assert.Equal(expectedMilliseconds, AlpacaTelescopeClient.GetPulseDurationMilliseconds(speed));
+    [InlineData(1d, 50)]
+    [InlineData(28.2842712474619d, 200)]
+    [InlineData(800d, 400)]
+    public void PulseDuration_ScalesWithSpeed(double multiplier, int expectedMilliseconds) =>
+        Assert.Equal(expectedMilliseconds, AlpacaTelescopeClient.GetPulseDurationMilliseconds(multiplier * 0.00418d));
 
     [Theory]
     [InlineData(true)]

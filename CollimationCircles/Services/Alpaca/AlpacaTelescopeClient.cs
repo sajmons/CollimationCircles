@@ -633,11 +633,11 @@ namespace CollimationCircles.Services.Alpaca
         }
 
         private const int PulseCycleMilliseconds = 400;
-        private const double MaxPulseSpeed = 2d;
 
         internal static int GetPulseDurationMilliseconds(double speed)
         {
-            var scaled = (int)Math.Round(PulseCycleMilliseconds * Math.Clamp(speed / MaxPulseSpeed, 0d, 1d));
+            var fraction = TelescopeSpeedScale.ToLogarithmicFraction(TelescopeSpeedScale.ToMultiplier(speed));
+            var scaled = (int)Math.Round(PulseCycleMilliseconds * fraction);
             return Math.Clamp(scaled, 50, PulseCycleMilliseconds);
         }
 
