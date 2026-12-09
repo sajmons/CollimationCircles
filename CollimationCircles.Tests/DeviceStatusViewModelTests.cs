@@ -220,14 +220,19 @@ public class DeviceStatusViewModelTests
             using var http = new HttpClient(handler);
             var notifications = new CameraCommandLifecycleTests.Notifications();
             var viewModel = new StreamViewModel(notifications, new AlpacaTelescopeClient(),
-                new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()));
+                new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()))
+            {
+                DeviceConnectionConfirmationDelay = TimeSpan.Zero
+            };
             var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
             try
             {
                 viewModel.IsServerConnected = true;
                 var method = typeof(StreamViewModel).GetMethod("SetDeviceConnectionAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 await ((Task)method.Invoke(viewModel, [camera, true])!).WaitAsync(TimeSpan.FromSeconds(5));
-                Assert.Equal(new[] { "PUT /api/v1/camera/7/connected", "GET /api/v1/camera/7/connected" }, handler.Requests);
+                var expected = new List<string> { "PUT /api/v1/camera/7/connected", "GET /api/v1/camera/7/connected" };
+                if (!reportedConnected) expected.AddRange(Enumerable.Repeat("GET /api/v1/camera/7/connected", 4));
+                Assert.Equal(expected, handler.Requests);
                 Assert.Equal(reportedConnected, camera.ConnectionStatus);
                 Assert.Equal(!reportedConnected, camera.OperationError);
                 if (reportedConnected) Assert.Empty(notifications.Errors);
@@ -244,6 +249,7 @@ public class DeviceStatusViewModelTests
 
     [Theory]
     [InlineData("success")]
+    [InlineData("delayed")]
     [InlineData("mismatch")]
     [InlineData("command-error")]
     [InlineData("read-error")]
@@ -255,7 +261,10 @@ public class DeviceStatusViewModelTests
             var status = new FakeStatus(outcome);
             var notifications = new CameraCommandLifecycleTests.Notifications();
             var cameraService = new CameraService(new FrameLifecycleTests.FakeControl());
-            var viewModel = new StreamViewModel(notifications, new AlpacaTelescopeClient(), status, cameraService);
+            var viewModel = new StreamViewModel(notifications, new AlpacaTelescopeClient(), status, cameraService)
+            {
+                DeviceConnectionConfirmationDelay = TimeSpan.Zero
+            };
             var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
             try
             {
@@ -266,9 +275,9 @@ public class DeviceStatusViewModelTests
                 Assert.Equal(DeviceStatusKind.Camera, status.Kind);
                 Assert.Equal(7, status.Number);
                 Assert.True(status.RequestedConnection);
-                Assert.Equal(outcome == "command-error" ? 0 : 1, status.Reads);
+                Assert.Equal(outcome switch { "command-error" => 0, "mismatch" => 5, "delayed" => 3, _ => 1 }, status.Reads);
                 Assert.False(camera.ConnectionChangeInProgress);
-                if (outcome == "success")
+                if (outcome is "success" or "delayed")
                 {
                     Assert.True(camera.ConnectionStatus);
                     Assert.False(camera.OperationError);
@@ -408,7 +417,7 @@ public class DeviceStatusViewModelTests
         {
             Reads++;
             if (outcome == "read-error") throw new DeviceStatusException("Read failed");
-            return Task.FromResult(outcome != "mismatch");
+            return Task.FromResult(outcome == "delayed" ? Reads > 2 : outcome != "mismatch");
         }
 
         public Task<bool> ReadActivityAsync(string address, int port, DeviceStatusKind kind, int number, CancellationToken token)

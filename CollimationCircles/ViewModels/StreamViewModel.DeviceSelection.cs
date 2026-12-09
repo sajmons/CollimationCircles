@@ -57,6 +57,8 @@ namespace CollimationCircles.ViewModels
                 var group = DeviceGroup(device).ToArray();
                 if (!group.Contains(device) || (connect ? !device.CanChangeConnection : !device.IsConnected || !device.CanDisconnect))
                 {
+                    logger.Info("Ignored {0} request for {1}: connected={2}, activity={3}, local operation={4}, change in progress={5}.",
+                        connect ? "connect" : "disconnect", device.Name, device.ConnectionStatus, device.ActivityInProgress, device.LocalOperationInProgress, device.ConnectionChangeInProgress);
                     return;
                 }
 

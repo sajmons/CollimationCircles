@@ -65,6 +65,10 @@ namespace CollimationCircles.ViewModels
         [RelayCommand(AllowConcurrentExecutions = true)]
         private Task DisconnectDeviceAsync(DiscoveredDevice? device) => ChangeGroupConnectionAsync(device, false);
 
+        private const int ConnectionConfirmationAttempts = 4;
+
+        internal TimeSpan DeviceConnectionConfirmationDelay { get; set; } = TimeSpan.FromSeconds(1);
+
         private async Task SetDeviceConnectionAsync(DiscoveredDevice device, bool connect)
         {
             if (connect ? !device.CanChangeConnection : !device.IsConnected || !device.CanDisconnect)
@@ -112,6 +116,13 @@ namespace CollimationCircles.ViewModels
                     throw new DeviceStatusException("Device endpoint changed during connection request.");
                 bool observedConnection = await deviceStatusService.ReadConnectionAsync(address, port, type, deviceNumber, token);
                 token.ThrowIfCancellationRequested();
+                // INDI-based servers apply the connection change asynchronously, so a mismatch right after the request is not yet a refusal.
+                for (int attempt = 0; attempt < ConnectionConfirmationAttempts && observedConnection != connect; attempt++)
+                {
+                    await Task.Delay(DeviceConnectionConfirmationDelay, token);
+                    observedConnection = await deviceStatusService.ReadConnectionAsync(address, port, type, deviceNumber, token);
+                    token.ThrowIfCancellationRequested();
+                }
                 if (!device.TryUseEndpoint(endpointRevision, () => device.ConnectionStatus = observedConnection))
                     throw new DeviceStatusException("Device endpoint changed during connection confirmation.");
                 connectionRead = true;
