@@ -202,6 +202,8 @@
     <system:String x:Key="Text.TelescopeTracking">Sledenje</system:String>
     <system:String x:Key="Text.TelescopeParked">Parkirano</system:String>
     <system:String x:Key="Text.TelescopeSpeed">Hitrost:</system:String>
+    <system:String x:Key="Text.TelescopeRightAscension">Rektascenzija:</system:String>
+    <system:String x:Key="Text.TelescopeDeclination">Deklinacija:</system:String>
     <system:String x:Key="Text.TelescopeInvertUpDown">Obrni ↑↓</system:String>
     <system:String x:Key="Text.TelescopeInvertLeftRight">Obrni ←→</system:String>
     <system:String x:Key="Text.TelescopeStop">Ustavi</system:String>

@@ -202,6 +202,8 @@
     <system:String x:Key="Text.TelescopeTracking">Suivi</system:String>
     <system:String x:Key="Text.TelescopeParked">En position de repos</system:String>
     <system:String x:Key="Text.TelescopeSpeed">Vitesse :</system:String>
+    <system:String x:Key="Text.TelescopeRightAscension">Ascension droite :</system:String>
+    <system:String x:Key="Text.TelescopeDeclination">Déclinaison :</system:String>
     <system:String x:Key="Text.TelescopeInvertUpDown">Inverser ↑↓</system:String>
     <system:String x:Key="Text.TelescopeInvertLeftRight">Inverser ←→</system:String>
     <system:String x:Key="Text.TelescopeStop">Arrêt</system:String>

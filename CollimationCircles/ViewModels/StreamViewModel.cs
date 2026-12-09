@@ -377,6 +377,7 @@ namespace CollimationCircles.ViewModels
             StartTelescopeMotionCommand.NotifyCanExecuteChanged();
             StopTelescopeMotionCommand.NotifyCanExecuteChanged();
 
+            ResetTelescopeCoordinates();
             if (newValue is null)
             {
                 ClearSelectionBusyIfOwned();
@@ -521,14 +522,6 @@ namespace CollimationCircles.ViewModels
                 {
                     logger.Error(ex, "Could not stop the imaging device.");
                     return;
-                }
-                if (camera.APIType is APIType.Alpaca)
-                {
-                    camera.ConnectionStatus = null;
-                    if (ReferenceEquals(camera, SelectedCamera))
-                    {
-                        SelectedCamera = null;
-                    }
                 }
                 notificationService.ShowInfo(ResSvc.TryGetString("ImageSource"), ResSvc.TryGetString("VideoSourceStopped"));
             }

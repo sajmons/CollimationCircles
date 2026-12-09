@@ -17,6 +17,7 @@ internal interface ITelescopeControlService
     Task<bool> GetTrackingAsync();
     Task SetTrackingAsync(bool tracking);
     Task<(double? FocalLengthMm, double? ApertureMm)> GetOpticsAsync();
+    Task<(double? RightAscensionHours, double? DeclinationDegrees)> GetCoordinatesAsync();
     Task<bool> GetParkedAsync();
     Task ParkAsync();
     Task UnparkAsync();

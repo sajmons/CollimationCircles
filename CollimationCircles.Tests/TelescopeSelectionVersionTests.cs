@@ -109,6 +109,7 @@ public class TelescopeSelectionVersionTests
             return result;
         }
         public Task SetTrackingAsync(bool tracking) => Task.CompletedTask;
+        public Task<(double? RightAscensionHours, double? DeclinationDegrees)> GetCoordinatesAsync() => Task.FromResult<(double?, double?)>((null, null));
         public Task ParkAsync() => Task.CompletedTask;
         public Task UnparkAsync() => Task.CompletedTask;
     }

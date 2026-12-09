@@ -11,7 +11,7 @@
     <GroupBox
         Header="{DynamicResource Text.TelescopeControls}">
         <Grid
-            RowDefinitions="Auto,Auto"
+            RowDefinitions="Auto,Auto,Auto"
             RowSpacing="{DynamicResource ControlSpacing}">
             <DockPanel Grid.Row="0" LastChildFill="True">
                 <TextBlock
@@ -22,7 +22,14 @@
                 <TextBlock VerticalAlignment="Center" Text="{Binding SelectedTelescopeMount.Name}" TextWrapping="Wrap" />
             </DockPanel>
 
-            <StackPanel Grid.Row="1" Spacing="8">
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="2">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Text.TelescopeRightAscension}" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TelescopeRightAscension}" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Text.TelescopeDeclination}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TelescopeDeclination}" />
+            </Grid>
+
+            <StackPanel Grid.Row="2" Spacing="8">
                 <Grid ColumnDefinitions="*,*,*"
                       RowDefinitions="Auto,Auto,Auto"
                       ColumnSpacing="8"

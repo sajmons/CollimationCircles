@@ -642,7 +642,15 @@ namespace CollimationCircles.Services.Alpaca
             return (focalMm, apertureMm);
         }
 
-        private async Task<double?> TryGetDoubleAsync(string endpoint)
+        public async Task<(double? RightAscensionHours, double? DeclinationDegrees)> GetCoordinatesAsync()
+        {
+            operationContext.Value = new OperationContext(CaptureTarget());
+            var rightAscension = await TryGetDoubleAsync("rightascension", logUnavailable: false).ConfigureAwait(false);
+            var declination = await TryGetDoubleAsync("declination", logUnavailable: false).ConfigureAwait(false);
+            return (rightAscension, declination);
+        }
+
+        private async Task<double?> TryGetDoubleAsync(string endpoint, bool logUnavailable = true)
         {
             try
             {
@@ -651,8 +659,11 @@ namespace CollimationCircles.Services.Alpaca
                 using var response = await httpClient.GetAsync(uri).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode)
                 {
-                    var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    logger.Info($"Telescope property {endpoint} not available: HTTP {(int)response.StatusCode} {body}");
+                    if (logUnavailable)
+                    {
+                        var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        logger.Info($"Telescope property {endpoint} not available: HTTP {(int)response.StatusCode} {body}");
+                    }
                     return null;
                 }
 

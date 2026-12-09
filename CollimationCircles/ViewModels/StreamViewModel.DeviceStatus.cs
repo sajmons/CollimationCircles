@@ -161,6 +161,7 @@ namespace CollimationCircles.ViewModels
             {
                 deviceStatusCancellation = new CancellationTokenSource();
                 _ = MonitorDeviceStatusAsync(AlpacaServerAddress.Trim(), AlpacaServerPort, deviceStatusCancellation.Token);
+                _ = MonitorTelescopeCoordinatesAsync(deviceStatusCancellation.Token);
             }
         }
 

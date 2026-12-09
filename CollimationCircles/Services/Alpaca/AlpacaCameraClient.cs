@@ -542,7 +542,7 @@ namespace CollimationCircles.Services.Alpaca
             source?.Dispose();
             if (dev is not null)
             {
-                await Task.Run(() => dev.Connected = false);
+                // Stopping capture leaves the device connected; connecting and disconnecting is an explicit user action.
                 device = null;
                 DisposeQuietly(dev);
             }

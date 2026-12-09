@@ -169,6 +169,7 @@ public class TelescopeControlServiceTests
         public Task<bool> GetTrackingAsync() => Task.FromResult(false);
         public Task SetTrackingAsync(bool tracking) => throw new InvalidOperationException("Unexpected tracking change");
         public Task<(double? FocalLengthMm, double? ApertureMm)> GetOpticsAsync() => Task.FromResult<(double?, double?)>((null, null));
+        public Task<(double? RightAscensionHours, double? DeclinationDegrees)> GetCoordinatesAsync() => Task.FromResult<(double?, double?)>((null, null));
         public Task<bool> GetParkedAsync() => Task.FromResult(false);
         public Task ParkAsync() => throw new InvalidOperationException("Unexpected park");
         public Task UnparkAsync() => throw new InvalidOperationException("Unexpected unpark");
