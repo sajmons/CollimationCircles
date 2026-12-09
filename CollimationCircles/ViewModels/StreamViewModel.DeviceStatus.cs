@@ -59,10 +59,10 @@ namespace CollimationCircles.ViewModels
                 notificationService.ShowError(ResSvc.TryGetString(titleKey), ResSvc.TryGetString("DeviceIdentityChangedManualStop"));
         }
 
-        [RelayCommand]
+        [RelayCommand(AllowConcurrentExecutions = true)]
         private Task ConnectDeviceAsync(DiscoveredDevice? device) => ChangeGroupConnectionAsync(device, true);
 
-        [RelayCommand]
+        [RelayCommand(AllowConcurrentExecutions = true)]
         private Task DisconnectDeviceAsync(DiscoveredDevice? device) => ChangeGroupConnectionAsync(device, false);
 
         private async Task SetDeviceConnectionAsync(DiscoveredDevice device, bool connect)

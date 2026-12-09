@@ -7,7 +7,7 @@ namespace CollimationCircles.Services.Alpaca
     {
         public static HttpClient Create(TimeSpan timeout, int maxConnectionsPerServer = int.MaxValue)
         {
-            var client = new HttpClient(new SocketsHttpHandler { MaxConnectionsPerServer = maxConnectionsPerServer })
+            var client = new HttpClient(new SerializedRequestHandler(new SocketsHttpHandler { MaxConnectionsPerServer = maxConnectionsPerServer }))
             {
                 Timeout = timeout
             };
