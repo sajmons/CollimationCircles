@@ -278,6 +278,36 @@ public class TelescopeMotionCommandTests
     }
 
     [Fact]
+    public Task ParkedMount_DisablesDirectionButtons() =>
+        RunOnUiThread(ParkedMountDisablesDirectionButtonsAsync);
+
+    private static async Task ParkedMountDisablesDirectionButtonsAsync()
+    {
+        var handler = new MotionHandler();
+        using var http = new HttpClient(handler);
+        using var statusHttp = new HttpClient(new PausedStatusHandler());
+        var client = new AlpacaTelescopeClient(http);
+        var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
+        mount.ConnectionStatus = true;
+        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        try
+        {
+            await SelectMountAsync(viewModel, mount);
+            Assert.True(viewModel.CanHoldTelescopeDirection);
+
+            viewModel.TelescopeParked = true;
+            Assert.False(viewModel.CanHoldTelescopeDirection);
+
+            viewModel.TelescopeParked = false;
+            Assert.True(viewModel.CanHoldTelescopeDirection);
+        }
+        finally
+        {
+            viewModel.IsServerConnected = false;
+        }
+    }
+
+    [Fact]
     public Task StartThenRelease_UpdatesMovementStateAndStopsMotion() =>
         RunOnUiThread(StartThenReleaseAsync);
 

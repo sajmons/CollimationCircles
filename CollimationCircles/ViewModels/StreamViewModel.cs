@@ -172,7 +172,7 @@ namespace CollimationCircles.ViewModels
             && SelectedTelescopeMount?.CanOperate is true
             && HasTelescopeMounts;
 
-        public bool CanHoldTelescopeDirection => CanControlTelescope;
+        public bool CanHoldTelescopeDirection => CanControlTelescope && !TelescopeParked;
 
         public bool CanStopTelescope => CanExecuteStopTelescopeMotion();
 
@@ -399,6 +399,7 @@ namespace CollimationCircles.ViewModels
 
         partial void OnTelescopeParkedChanged(bool value)
         {
+            OnPropertyChanged(nameof(CanHoldTelescopeDirection));
             StartTelescopeMotionCommand.NotifyCanExecuteChanged();
 
             if (suppressTelescopeStateDispatch || SelectedTelescopeMount is null)
