@@ -222,7 +222,6 @@ public class TelescopeMotionCommandTests
     [Theory]
     [InlineData(true, false, false, false)]
     [InlineData(false, true, false, false)]
-    [InlineData(false, false, true, false)]
     public Task Start_RejectsRemoteOrUnknownMotionWithoutAborting(
         bool isSlewing, bool isPulseGuiding, bool pulseStateNotImplemented, bool pulseCapabilityNotImplemented) =>
         RunOnUiThread(() => StartRejectsRemoteMotionAsync(isSlewing, isPulseGuiding, pulseStateNotImplemented, pulseCapabilityNotImplemented));
@@ -274,6 +273,21 @@ public class TelescopeMotionCommandTests
 
         Assert.Single(handler.Requests, request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0.5"));
         Assert.DoesNotContain(handler.Requests, request => request.Endpoint == "ispulseguiding");
+        await client.StopMotion();
+    }
+
+    [Fact]
+    public async Task Start_WhenPulseStateIsNotImplementedStillStartsMoveAxis()
+    {
+        var handler = new MotionHandler { CanPulseGuide = true, PulseStateNotImplemented = true };
+        using var http = new HttpClient(handler);
+        var client = new AlpacaTelescopeClient(http);
+        var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
+        client.SelectMount(mount);
+
+        await client.StartMotion(TelescopeDirection.Up, 0.5, CancellationToken.None);
+
+        Assert.Single(handler.Requests, request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0.5"));
         await client.StopMotion();
     }
 

@@ -462,7 +462,7 @@ namespace CollimationCircles.Services.Alpaca
             var canPulseGuide = await SendGetOptionalBoolAsync("canpulseguide", token).ConfigureAwait(false);
             var isPulseGuiding = canPulseGuide == false
                 ? false
-                : await SendGetOptionalBoolAsync("ispulseguiding", token).ConfigureAwait(false);
+                : await SendGetOptionalBoolAsync("ispulseguiding", token, notImplementedValue: false).ConfigureAwait(false);
             if (isPulseGuiding != false)
                 throw new MotionNotStartedException("Cannot start manual motion unless pulse-guiding state is known to be stopped.");
         }
@@ -557,9 +557,14 @@ namespace CollimationCircles.Services.Alpaca
             var transactionId = await NextClientTransactionIdAsync().ConfigureAwait(false);
             var uri = BuildTelescopeUri("ispulseguiding", transactionId);
             using var response = await httpClient.GetAsync(uri, token).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
             await using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
             using var json = await JsonDocument.ParseAsync(stream, cancellationToken: token).ConfigureAwait(false);
+            // Servers such as INDI do not implement IsPulseGuiding, so there is nothing to wait for.
+            if (TryReadInt(json.RootElement, "ErrorNumber", out var errorNumber) && errorNumber == 1025)
+            {
+                return false;
+            }
+            response.EnsureSuccessStatusCode();
             EnsureSuccess(json.RootElement, "ispulseguiding");
             if (!TryReadBool(json.RootElement, "Value", out var value))
             {
@@ -850,12 +855,12 @@ namespace CollimationCircles.Services.Alpaca
             return value;
         }
 
-        private async Task<bool?> SendGetOptionalBoolAsync(string endpoint, CancellationToken token)
+        private async Task<bool?> SendGetOptionalBoolAsync(string endpoint, CancellationToken token, bool? notImplementedValue = null)
         {
-            return await AwaitPreflightAsync(SendGetOptionalBoolCoreAsync(endpoint, token), token).ConfigureAwait(false);
+            return await AwaitPreflightAsync(SendGetOptionalBoolCoreAsync(endpoint, token, notImplementedValue), token).ConfigureAwait(false);
         }
 
-        private async Task<bool?> SendGetOptionalBoolCoreAsync(string endpoint, CancellationToken token)
+        private async Task<bool?> SendGetOptionalBoolCoreAsync(string endpoint, CancellationToken token, bool? notImplementedValue)
         {
             var transactionId = await NextClientTransactionIdAsync(token).ConfigureAwait(false);
             EnsureCurrentOperation();
@@ -869,7 +874,7 @@ namespace CollimationCircles.Services.Alpaca
                 throw new InvalidOperationException($"Alpaca call '{endpoint}' returned no valid error number.");
             }
 
-            if (errorNumber == 1025) return null;
+            if (errorNumber == 1025) return notImplementedValue;
             response.EnsureSuccessStatusCode();
             EnsureSuccess(json.RootElement, endpoint);
             if (!TryReadBool(json.RootElement, "Value", out var value))
