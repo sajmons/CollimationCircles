@@ -1,5 +1,6 @@
 using System;
 using System.Net.Http;
+using System.Threading;
 
 namespace CollimationCircles.Services.Alpaca
 {
@@ -7,9 +8,9 @@ namespace CollimationCircles.Services.Alpaca
     {
         public static HttpClient Create(TimeSpan timeout, int maxConnectionsPerServer = int.MaxValue)
         {
-            var client = new HttpClient(new SerializedRequestHandler(new SocketsHttpHandler { MaxConnectionsPerServer = maxConnectionsPerServer }))
+            var client = new HttpClient(new SerializedRequestHandler(new SocketsHttpHandler { MaxConnectionsPerServer = maxConnectionsPerServer }, timeout))
             {
-                Timeout = timeout
+                Timeout = Timeout.InfiniteTimeSpan
             };
             client.DefaultRequestHeaders.ConnectionClose = true;
             return client;
