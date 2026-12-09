@@ -127,7 +127,7 @@ namespace CollimationCircles.Services.Alpaca
         }
 
         /// <summary>
-        /// Selects the focuser, connects it and reads its capabilities. Returns the current position when the focuser reports one.
+        /// Selects an already connected focuser and reads its capabilities. Returns the current position when the focuser reports one.
         /// </summary>
         public async Task<int?> SelectFocuserAsync(Focuser focuser)
         {
@@ -142,7 +142,6 @@ namespace CollimationCircles.Services.Alpaca
                 selectedFocuser = selection = new Selection(focuser, serverAddress, serverPort, serverRevision, endpoint.Number, endpoint.Revision);
             }
 
-            await EnsureConnectedAsync(selection).ConfigureAwait(false);
             EnsureCurrent(selection);
             selection.IsAbsolute = await TryGetBoolAsync(selection, "absolute").ConfigureAwait(false) ?? true;
             EnsureCurrent(selection);
@@ -324,31 +323,6 @@ namespace CollimationCircles.Services.Alpaca
                 }
 
                 await Task.Delay(MovePollInterval).ConfigureAwait(false);
-            }
-        }
-
-        private async Task EnsureConnectedAsync(Selection selection)
-        {
-            try
-            {
-                if (await GetBoolAsync(selection, "connected").ConfigureAwait(false))
-                {
-                    return;
-                }
-
-                Task? connect = null;
-                lock (sync)
-                {
-                    EnsureCurrentLocked(selection);
-                    if (!selection.Focuser.TryUseEndpoint(selection.EndpointRevision, () => connect = SendPutAsync(selection, "connected", ("Connected", "true"))))
-                        throw new InvalidOperationException("Focuser endpoint changed before connection.");
-                }
-                await connect!.ConfigureAwait(false);
-                logger.Info("Focuser device was not connected; connected it.");
-            }
-            catch (Exception ex)
-            {
-                logger.Debug(ex, "Could not verify/establish focuser connection.");
             }
         }
 

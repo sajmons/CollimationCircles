@@ -479,30 +479,14 @@ public class AlpacaFocuserIdentityTests
     }
 
     [Fact]
-    public async Task InvalidationDuringConnectedRead_PreventsConnectionDispatch()
+    public async Task SelectingFocuser_NeverSendsConnectionRequest()
     {
         var handler = new Handler();
-        var entered = Signal();
-        var release = Signal();
-        handler.Intercept = async (request, _) =>
-        {
-            if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath.EndsWith("/connected"))
-            {
-                entered.TrySetResult();
-                await release.Task;
-                return Reply("false");
-            }
-            return null;
-        };
         using var http = new HttpClient(handler);
-        var client = new AlpacaFocuserClient(http);
-        var focuser = Assert.Single(await client.DiscoverFocusersAsync("first.test", 1111));
-        var selection = client.SelectFocuserAsync(focuser);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        focuser.DeviceNumber = 5;
-        release.SetResult();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => selection);
-        Assert.DoesNotContain(handler.Requests, r => r == "PUT first.test:1111/api/v1/focuser/4/connected");
+
+        await SelectedAsync(http);
+
+        Assert.DoesNotContain(handler.Requests, r => r.EndsWith("/connected"));
     }
 
     private static async Task<AlpacaFocuserClient> SelectedAsync(HttpClient http)

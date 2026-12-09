@@ -169,7 +169,8 @@ namespace CollimationCircles.ViewModels
             try
             {
                 // Outstanding reads retain their per-device locks after monitor cancellation.
-                var concurrency = new SemaphoreSlim(4);
+                // Alpaca servers such as indi_alpaca_server handle one request at a time and stall on parallel ones.
+                var concurrency = new SemaphoreSlim(1);
                 while (true)
                 {
                     await deviceGroupGate.WaitAsync(token);
