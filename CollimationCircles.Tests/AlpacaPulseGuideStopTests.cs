@@ -9,6 +9,14 @@ namespace CollimationCircles.Tests;
 public class AlpacaPulseGuideStopTests
 {
     [Theory]
+    [InlineData(0.25, 50)]
+    [InlineData(0.5, 100)]
+    [InlineData(1.0, 200)]
+    [InlineData(2.0, 400)]
+    public void PulseDuration_ScalesWithSpeed(double speed, int expectedMilliseconds) =>
+        Assert.Equal(expectedMilliseconds, AlpacaTelescopeClient.GetPulseDurationMilliseconds(speed));
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Stop_WaitsForInFlightPulseAndRequiresValidIdleStatus(bool validIdleStatus)

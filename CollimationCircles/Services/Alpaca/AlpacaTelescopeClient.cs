@@ -3,6 +3,7 @@ using CollimationCircles.Models;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -488,6 +489,7 @@ namespace CollimationCircles.Services.Alpaca
                 {
                     while (!token.IsCancellationRequested)
                     {
+                        var cycleStart = Stopwatch.GetTimestamp();
                         foreach (var direction in directions)
                         {
                             if (token.IsCancellationRequested)
@@ -508,9 +510,11 @@ namespace CollimationCircles.Services.Alpaca
                             }
                         }
 
+                        // PulseGuide moves at a fixed guide rate, so the requested speed is the share of the cycle spent pulsing.
+                        var remainingMs = PulseCycleMilliseconds - (int)Stopwatch.GetElapsedTime(cycleStart).TotalMilliseconds;
                         try
                         {
-                            await Task.Delay(20, token).ConfigureAwait(false);
+                            await Task.Delay(Math.Max(20, remainingMs), token).ConfigureAwait(false);
                         }
                         catch (OperationCanceledException) when (token.IsCancellationRequested)
                         {
@@ -594,10 +598,13 @@ namespace CollimationCircles.Services.Alpaca
             return directions;
         }
 
-        private static int GetPulseDurationMilliseconds(double speed)
+        private const int PulseCycleMilliseconds = 400;
+        private const double MaxPulseSpeed = 2d;
+
+        internal static int GetPulseDurationMilliseconds(double speed)
         {
-            var scaled = (int)Math.Round(150d * Math.Clamp(speed, 0.1d, 4d));
-            return Math.Clamp(scaled, 50, 600);
+            var scaled = (int)Math.Round(PulseCycleMilliseconds * Math.Clamp(speed / MaxPulseSpeed, 0d, 1d));
+            return Math.Clamp(scaled, 50, PulseCycleMilliseconds);
         }
 
         public async Task<bool> GetTrackingAsync()
