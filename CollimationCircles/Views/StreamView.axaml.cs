@@ -5,6 +5,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CollimationCircles.Messages;
 using CollimationCircles.Services.ScreenCapturing;
+using CollimationCircles.Services;
 using CollimationCircles.ViewModels;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Messaging;
@@ -21,17 +22,18 @@ namespace CollimationCircles.Views
         private readonly Image? frameImage;
         private readonly Control? analysisOverlay;
         private readonly SettingsViewModel svm;
+        private readonly ICameraService cameraService;
 
         private WriteableBitmap? bitmap;
         private PixelSize? frameSize;
-        private Mat? pendingFrame;
-        private bool renderQueued;
-        private readonly object frameSync = new();
+        private bool closed;
+        private readonly PendingFrameRenderQueue renderQueue = new();
 
         public StreamView()
         {
             InitializeComponent();
             svm = Ioc.Default.GetRequiredService<SettingsViewModel>();
+            cameraService = Ioc.Default.GetRequiredService<ICameraService>();
             DataContext = Ioc.Default.GetRequiredService<CollimationAnalysisViewModel>();
                         
             frameGrid = this.Get<Grid>("FrameGrid");
@@ -44,16 +46,30 @@ namespace CollimationCircles.Views
                 UpdateWindowPosition();
             });
 
+            WeakReferenceMessenger.Default.Register<CameraStateMessage>(this, (r, m) =>
+            {
+                if (m.Value is CameraState.Opening or CameraState.Stopping or CameraState.StopFailed or CameraState.Stopped)
+                {
+                    renderQueue.Clear();
+                    frameSize = null;
+                    if (frameImage is not null) frameImage.Source = null;
+                    if (frameGrid is not null) frameGrid.IsVisible = false;
+                    bitmap?.Dispose();
+                    bitmap = null;
+                }
+            });
+
             WeakReferenceMessenger.Default.Register<MatMessage>(this, (r, m) =>
             {
-                if (m.Display)
+                cameraService.TryUseGeneration(m.Generation, () =>
                 {
-                    QueueFrameForRender(m.Value.Clone());
-                    return;
-                }
-
-                var size = new PixelSize(m.Value.Width, m.Value.Height);
-                Dispatcher.UIThread.Post(() => ShowOverlayOnly(size), DispatcherPriority.Render);
+                    var size = new PixelSize(m.Value.Width, m.Value.Height);
+                    var frame = m.Display ? m.Value.Clone() : null;
+                    if (renderQueue.Enqueue(new PendingFrameRenderQueue.Item(frame, size, m.Generation)))
+                    {
+                        Dispatcher.UIThread.Post(RenderPendingFrame, DispatcherPriority.Render);
+                    }
+                });
             });
 
             Opened += WebCamStreamWindow_Opened;
@@ -63,6 +79,8 @@ namespace CollimationCircles.Views
         private void StreamView_Closed(object? sender, EventArgs e)
         {
             WeakReferenceMessenger.Default.UnregisterAll(this);
+            closed = true;
+            renderQueue.Close();
 
             bitmap?.Dispose();
             bitmap = null;
@@ -110,12 +128,6 @@ namespace CollimationCircles.Views
 
         private void ShowOverlayOnly(PixelSize size)
         {
-            lock (frameSync)
-            {
-                pendingFrame?.Dispose();
-                pendingFrame = null;
-            }
-
             // The window is transparent so the screen content behind it stays visible.
             Background = Brushes.Transparent;
 
@@ -141,38 +153,21 @@ namespace CollimationCircles.Views
             }
         }
 
-        private void QueueFrameForRender(Mat frame)
-        {
-            lock (frameSync)
-            {
-                pendingFrame?.Dispose();
-                pendingFrame = frame;
-                if (renderQueued)
-                {
-                    return;
-                }
-
-                renderQueued = true;
-            }
-
-            Dispatcher.UIThread.Post(RenderPendingFrame, DispatcherPriority.Render);
-        }
-
         private void RenderPendingFrame()
         {
-            Mat? frame;
-            lock (frameSync)
-            {
-                renderQueued = false;
-                frame = pendingFrame;
-                pendingFrame = null;
-            }
+            using var item = renderQueue.Take();
+            if (item is null) return;
 
-            if (frame is null)
+            cameraService.TryUseGeneration(item.Generation, () =>
             {
-                return;
-            }
+                if (closed) return;
+                if (item.Frame is { } frame) RenderFrame(frame);
+                else ShowOverlayOnly(item.Size);
+            });
+        }
 
+        private void RenderFrame(Mat frame)
+        {
             ClearValue(BackgroundProperty);
 
             if (frameImage is not null)
@@ -207,7 +202,6 @@ namespace CollimationCircles.Views
                 UpdateOverlaySize();
             }
 
-            using (frame)
             {
                 var code = frame.Channels() switch
                 {

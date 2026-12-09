@@ -180,6 +180,7 @@
     <system:String x:Key="Text.DeviceTelescopes">Télescopes</system:String>
     <system:String x:Key="Text.DeviceCameras">Appareils d’imagerie</system:String>
     <system:String x:Key="Text.DeviceFocusers">Porte-oculaires</system:String>
+    <system:String x:Key="Text.DeviceGroupSingleActiveHint">Un seul appareil par groupe peut être connecté à la fois. La connexion d’un autre appareil déconnecte l’appareil actuel.</system:String>
     <system:String x:Key="Text.DeviceStatusOk">OK</system:String>
     <system:String x:Key="Text.DeviceStatusBusy">Occupé</system:String>
     <system:String x:Key="Text.DeviceStatusAlert">Alerte</system:String>
@@ -191,10 +192,12 @@
     <system:String x:Key="Text.AlpacaServerNotificationTitle">Serveur Alpaca</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionSuccess">Connexion au serveur Alpaca établie.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Déconnexion du serveur Alpaca effectuée.</system:String>
+    <system:String x:Key="Text.AlpacaServerDisconnectionFailure">La déconnexion du serveur Alpaca n'a pas pu être confirmée. Vérifiez la connexion et réessayez.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Impossible de se connecter au serveur Alpaca. Vérifiez l’adresse et le port, puis réessayez.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Impossible de connecter l’appareil. Vérifiez l’appareil et son pilote, puis réessayez.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Impossible de déconnecter l’appareil. Vérifiez l’appareil et son pilote, puis réessayez.</system:String>
     <system:String x:Key="Text.DeviceGroupConflict">Impossible de changer d’appareil. Arrêtez toute opération en cours, vérifiez l’état de connexion et réessayez.</system:String>
+    <system:String x:Key="Text.DeviceIdentityChangedManualStop">L’identité de l’appareil a changé alors qu’un mouvement peut encore être actif. Arrêtez-le avec les commandes de l’appareil et vérifiez celui-ci avant de vous reconnecter.</system:String>
     <system:String x:Key="Text.TelescopeMount">Monture :</system:String>
     <system:String x:Key="Text.TelescopeTracking">Suivi</system:String>
     <system:String x:Key="Text.TelescopeParked">En position de repos</system:String>
@@ -202,6 +205,7 @@
     <system:String x:Key="Text.TelescopeInvertUpDown">Inverser ↑↓</system:String>
     <system:String x:Key="Text.TelescopeInvertLeftRight">Inverser ←→</system:String>
     <system:String x:Key="Text.TelescopeStop">Arrêt</system:String>
+    <system:String x:Key="Text.TelescopeStopUnconfirmed">La monture est peut-être encore en mouvement. Vérifiez la monture et arrêtez-la avec sa commande.</system:String>
     <system:String x:Key="Text.AlpacaTelescopeControl">Contrôle du télescope</system:String>
     <system:String x:Key="Text.ManualImageLoading">Charger l'image</system:String>
     <system:String x:Key="Text.TelescopeControls">Contrôle du télescope</system:String>
@@ -246,9 +250,11 @@
     <system:String x:Key="Text.CaptureFrameReady">Image prête</system:String>
     <system:String x:Key="Text.CaptureStopped">Arrêté</system:String>
     <system:String x:Key="Text.CaptureFailed">Échec de la capture</system:String>
+    <system:String x:Key="Text.CaptureStopUnconfirmed">L?arr?t de la source d?image n?a pas ?t? confirm? ; elle peut ?tre encore active.</system:String>
     <system:String x:Key="Text.GuidanceEstimated">Guidage : estimé (non calibré)</system:String>
     <system:String x:Key="Text.GuidanceCalibrated">Guidage : calibré</system:String>
     <system:String x:Key="Text.CalibrationScrewSettingsChanged">Les réglages des vis ont changé. Veuillez recalibrer.</system:String>
+    <system:String x:Key="Text.CalibrationAnalysisChanged">L'analyse en direct ou la mise au point a changé, ou l'analyse s'est arrêtée. Veuillez recommencer le calibrage.</system:String>
     <system:String x:Key="Text.CalibrationAddScrewFirst">Ajoutez d'abord un élément vis.</system:String>
     <system:String x:Key="Text.CalibrationStartLiveAnalysisFirst">Démarrez d'abord l'analyse en direct (étoile défocalisée ou tube optique).</system:String>
     <system:String x:Key="Text.CalibrationDoNotTouch">Ne touchez pas au télescope, puis appuyez sur Capturer pour enregistrer la position de départ.</system:String>

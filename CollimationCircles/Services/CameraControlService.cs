@@ -1,10 +1,10 @@
 ﻿using CollimationCircles.Models;
+using CollimationCircles.Devices;
 using CollimationCircles.Services.Alpaca;
 using CollimationCircles.Services.ScreenCapturing;
 using CommunityToolkit.Diagnostics;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace CollimationCircles.Services
@@ -13,8 +13,19 @@ namespace CollimationCircles.Services
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
-        private readonly AlpacaCameraClient alpacaCamera = new();
-        private readonly ScreenCaptureCameraClient? screenCapture = ScreenCaptureBackendFactory.IsSupported ? new() : null;
+        private readonly IAlpacaCameraClient alpacaCamera;
+        private readonly ILocalImageSource? screenCapture;
+
+        public CameraControlService(IImageSourceProviderRegistry imageSources) : this(new AlpacaCameraClient(),
+            ScreenCaptureBackendFactory.IsSupported ? new RegisteredScreenCaptureSource(imageSources) : null)
+        {
+        }
+
+        internal CameraControlService(IAlpacaCameraClient alpacaCamera, ILocalImageSource? screenCapture)
+        {
+            this.alpacaCamera = alpacaCamera ?? throw new ArgumentNullException(nameof(alpacaCamera));
+            this.screenCapture = screenCapture;
+        }
 
         public void Set(ControlType controlName, double value, Camera camera)
         {
@@ -41,7 +52,7 @@ namespace CollimationCircles.Services
             await alpacaCamera.Disconnect();
         }
 
-        public async Task StartCamera(Camera camera)
+        public async Task StartCamera(Camera camera, long generation)
         {
             if (camera.APIType is APIType.ScreenCapture)
             {
@@ -50,7 +61,7 @@ namespace CollimationCircles.Services
                     throw new InvalidOperationException("Screen capture is not supported on this platform.");
                 }
                 await alpacaCamera.Stop(camera);
-                await screenCapture.Start(camera);
+                await screenCapture.Start(generation);
                 return;
             }
 
@@ -63,7 +74,7 @@ namespace CollimationCircles.Services
 
                 try
                 {
-                    await alpacaCamera.Start(camera);
+                    await alpacaCamera.Start(camera, generation);
                     return;
                 }
                 catch (Exception ex) when (IsDeviceNotFoundError(ex))
@@ -72,10 +83,12 @@ namespace CollimationCircles.Services
 
                     await RediscoverAndRetargetSelectedCameraAsync(camera);
 
-                    await alpacaCamera.Start(camera);
+                    await alpacaCamera.Start(camera, generation);
                     return;
                 }
             }
+
+            throw new InvalidOperationException($"Unsupported camera source: {camera.APIType}.");
         }
 
         private async Task RediscoverAndRetargetSelectedCameraAsync(Camera selected)
@@ -86,15 +99,12 @@ namespace CollimationCircles.Services
                 throw new InvalidOperationException($"Rediscovery found no Alpaca cameras at {selected.ServerAddress}:{selected.ServerPort}.");
             }
 
-            var candidate = cameras.FirstOrDefault(c => string.Equals(c.Name, selected.Name, StringComparison.OrdinalIgnoreCase))
-                            ?? cameras.FirstOrDefault(c => c.DeviceNumber == selected.DeviceNumber)
-                            ?? cameras.First();
+            var candidate = AlpacaCameraIdentity.Resolve(selected, cameras);
 
             var previousName = selected.Name;
             var previousDeviceNumber = selected.DeviceNumber;
 
-            selected.Name = candidate.Name;
-            selected.DeviceNumber = candidate.DeviceNumber;
+            AlpacaCameraIdentity.UpdateEndpoint(selected, candidate);
 
             logger.Info($"Retargeted Alpaca camera from '{previousName}'#{previousDeviceNumber} to '{selected.Name}'#{selected.DeviceNumber} at {selected.ServerAddress}:{selected.ServerPort}.");
         }

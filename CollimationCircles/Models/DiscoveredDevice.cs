@@ -1,11 +1,57 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using System;
 
 namespace CollimationCircles.Models
 {
     public abstract partial class DiscoveredDevice : ObservableObject
     {
         public string Name { get; set; } = string.Empty;
-        public int DeviceNumber { get; set; }
+        private readonly object endpointLock = new();
+        private int deviceNumber;
+        private long endpointRevision;
+
+        public int DeviceNumber
+        {
+            get { lock (endpointLock) return deviceNumber; }
+            set
+            {
+                lock (endpointLock)
+                {
+                    if (deviceNumber == value) return;
+                    deviceNumber = value;
+                    endpointRevision++;
+                }
+            }
+        }
+
+        internal (int Number, long Revision) CaptureEndpoint()
+        {
+            lock (endpointLock) return (deviceNumber, endpointRevision);
+        }
+
+        internal bool IsCurrentEndpoint(long revision)
+        {
+            lock (endpointLock) return endpointRevision == revision;
+        }
+
+        internal bool TryUseEndpoint(long revision, Action action)
+        {
+            lock (endpointLock)
+            {
+                if (endpointRevision != revision) return false;
+                action();
+                return true;
+            }
+        }
+
+        internal void ChangeEndpointAndInvalidate(int number)
+        {
+            lock (endpointLock)
+            {
+                DeviceNumber = number;
+                ConnectionStatus = null;
+            }
+        }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsDeviceOk))]

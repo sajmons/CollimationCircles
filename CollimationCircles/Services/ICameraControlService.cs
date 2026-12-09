@@ -12,7 +12,7 @@ namespace CollimationCircles.Services
         public bool IsServerConnected { get; }
         public Task<List<Camera>> ConnectServer(string address, int port);
         public Task DisconnectServer();
-        public Task StartCamera(Camera camera);
+        public Task StartCamera(Camera camera, long generation);
         public Task StopCamera(Camera camera);
     }
 }

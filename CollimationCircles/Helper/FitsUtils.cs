@@ -226,8 +226,9 @@ namespace CollimationCircles.Helper
             {
                 using var bgr = new Mat();
                 Cv2.CvtColor(frame, bgr, conversion.Value);
+                var converted = bgr.Clone();
                 frame.Dispose();
-                return bgr.Clone();
+                return converted;
             }
             catch (Exception ex)
             {

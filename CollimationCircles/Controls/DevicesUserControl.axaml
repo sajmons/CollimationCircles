@@ -60,6 +60,7 @@
     </UserControl.Resources>
     <GroupBox Header="{DynamicResource Text.DiscoveredDevices}">
         <StackPanel Spacing="8">
+            <TextBlock Text="{DynamicResource Text.DeviceGroupSingleActiveHint}" TextWrapping="Wrap" Opacity="0.7" />
             <StackPanel Spacing="4">
                 <TextBlock Classes="deviceGroupHeader" Text="{DynamicResource Text.DeviceTelescopes}" />
                 <ItemsControl Classes="deviceGroup" ItemsSource="{Binding TelescopeMounts}" ItemTemplate="{StaticResource DeviceTemplate}" />

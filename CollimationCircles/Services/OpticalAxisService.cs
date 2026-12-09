@@ -1,6 +1,7 @@
 using OpenCvSharp;
 using MathNet.Numerics.LinearAlgebra;
 using MathNet.Numerics.LinearRegression;
+using CollimationCircles.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -212,6 +213,24 @@ namespace CollimationCircles.Services
 
         public static Dictionary<string, double>? AnalyzeStarWavefront(Mat starImg, bool insideFocus = false)
         {
+            var result = AnalyzeStarWavefrontTyped(starImg, insideFocus);
+            return result is null ? null : new Dictionary<string, double>
+            {
+                { "ComaMagnitude", result.ComaMagnitude },
+                { "ComaAngle", result.ComaAngle },
+                { "InsideFocus", result.InsideFocus ? 1 : 0 },
+                { "OffsetPx", result.OffsetPx },
+                { "CentroidX", result.CentroidX },
+                { "CentroidY", result.CentroidY },
+                { "GeometricX", result.GeometricX },
+                { "GeometricY", result.GeometricY },
+                { "Radius", result.Radius },
+                { "ShadowRadius", result.ShadowRadius }
+            };
+        }
+
+        internal static StarWavefront? AnalyzeStarWavefrontTyped(Mat starImg, bool insideFocus = false)
+        {
             using Mat gray = starImg.Channels() == 1 ? starImg.Clone() : starImg.CvtColor(ColorConversionCodes.BGR2GRAY);
             using Mat binary = new();
             Cv2.Threshold(gray, binary, 0, 255, ThresholdTypes.Binary | ThresholdTypes.Otsu);
@@ -271,19 +290,8 @@ namespace CollimationCircles.Services
             double nx = insideFocus ? -dx : dx;
             double ny = insideFocus ? -dy : dy;
 
-            return new Dictionary<string, double>
-            {
-                { "ComaMagnitude", rawMagnitude / radius },
-                { "ComaAngle", Math.Atan2(ny, nx) * 180.0 / Math.PI },
-                { "InsideFocus", insideFocus ? 1 : 0 },
-                { "OffsetPx", rawMagnitude },
-                { "CentroidX", sX },
-                { "CentroidY", sY },
-                { "GeometricX", oX },
-                { "GeometricY", oY },
-                { "Radius", radius },
-                { "ShadowRadius", Math.Sqrt(Cv2.ContourArea(shadow) / Math.PI) }
-            };
+            return new StarWavefront(rawMagnitude / radius, Math.Atan2(ny, nx) * 180.0 / Math.PI,
+                insideFocus, rawMagnitude, sX, sY, oX, oY, radius, shadowRadius);
         }
 
         public static List<ScrewAdjustment>? CalculateCalibratedAdjustments(double offsetX, double offsetY, IReadOnlyList<(double X, double Y)> response, double alignedThreshold = 0.001)

@@ -10,6 +10,7 @@ namespace CollimationCircles.ViewModels
     public partial class StreamViewModel
     {
         private readonly SemaphoreSlim deviceGroupGate = new(1, 1);
+        private readonly DeviceGroupConnectionCoordinator deviceGroupConnectionCoordinator = new();
 
         private IEnumerable<DiscoveredDevice> DeviceGroup(DiscoveredDevice device) => device switch
         {
@@ -67,18 +68,11 @@ namespace CollimationCircles.ViewModels
 
                 if (connect)
                 {
-                    if (group.Any(other => !ReferenceEquals(other, device) && other.ConnectionStatus is null))
+                    var result = await deviceGroupConnectionCoordinator.EnsureExclusiveConnectAsync(device, group, DisconnectForSwitchAsync);
+                    if (result.Outcome == ExclusiveConnectOutcome.Conflict)
                     {
-                        ReportDeviceGroupConflict(device);
+                        ReportDeviceGroupConflict(result.ConflictDevice ?? device);
                         return;
-                    }
-                    foreach (var other in group.Where(other => !ReferenceEquals(other, device) && other.IsConnected))
-                    {
-                        if (!await DisconnectForSwitchAsync(other))
-                        {
-                            ReportDeviceGroupConflict(other);
-                            return;
-                        }
                     }
                 }
 
@@ -143,6 +137,19 @@ namespace CollimationCircles.ViewModels
                     continue;
                 }
                 var selected = SelectedGroupDevice(devices[0]);
+                if (selected is TelescopeMount && (telescopeMotionStartInProgress != 0 || IsTelescopeMoving))
+                {
+                    continue;
+                }
+                if (selected is Focuser && (IsFocuserBusy || IsFocuserMoving))
+                {
+                    continue;
+                }
+                if (selected is Camera activeCamera && !activeCamera.IsConnected &&
+                    (activeCamera.IsPlaying || activeCamera.LocalOperationInProgress))
+                {
+                    continue;
+                }
                 var keep = connected.FirstOrDefault(device => ReferenceEquals(device, selected)) ?? connected.FirstOrDefault();
                 foreach (var extra in connected.Where(device => !ReferenceEquals(device, keep)))
                 {

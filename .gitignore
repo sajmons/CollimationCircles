@@ -15,3 +15,5 @@
 /CollimationCircles/CollimationCircles.csproj.user
 /INDISharp/obj
 /INDISharp/bin/Debug/net10.0
+/CollimationCircles.Tests/bin/Debug/net10.0
+/CollimationCircles.Tests/obj

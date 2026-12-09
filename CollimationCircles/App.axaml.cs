@@ -1,7 +1,10 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using CollimationCircles.Devices;
 using CollimationCircles.Services;
+using CollimationCircles.Services.Alpaca;
+using CollimationCircles.Services.ScreenCapturing;
 using CollimationCircles.ViewModels;
 using CollimationCircles.Views;
 using CommunityToolkit.Mvvm.DependencyInjection;
@@ -42,8 +45,7 @@ public partial class App : Application
     {
         IResourceService resourceService = new ResourceService(AppService.LangDir);
 
-        Ioc.Default.ConfigureServices(
-        new ServiceCollection()
+        var services = new ServiceCollection()
             .AddSingleton<IResourceService>(resourceService)
             .AddSingleton<ILicenseService>(new LicenseService(AppService.ProductName, resourceService))
             .AddSingleton<IDialogService>(new DialogService(
@@ -53,6 +55,11 @@ public partial class App : Application
                         .AddMessageBox()),
                 viewModelFactory: x => Ioc.Default.GetService(x)))
             .AddSingleton<INotificationService, NotificationService>()
+            .AddSingleton<IDeviceProvider, AlpacaDeviceProvider>()
+            .AddSingleton<IDeviceFeatureAdapter<IDeviceStatusFeature>, AlpacaDeviceStatusFeatureAdapter>()
+            .AddSingleton<IDeviceProviderRegistry, DeviceProviderRegistry>()
+            .AddImageSources()
+            .AddSingleton(typeof(IDeviceFeatureRegistry<>), typeof(DeviceFeatureRegistry<>))
             .AddSingleton<SettingsViewModel>()
             .AddSingleton<StreamViewModel>()
             .AddSingleton<AppLogViewModel>()
@@ -65,7 +72,13 @@ public partial class App : Application
             .AddTransient<IDrawHelperService, DrawHelperService>()
             .AddSingleton<IKeyHandlingService, KeyHandlingService>()
             .AddSingleton<ICameraControlService, CameraControlService>()
-            .AddSingleton<ICameraService, CameraService>()            
-            .BuildServiceProvider());
+            .AddSingleton<ICameraService, CameraService>()
+            .AddTransient<IFocuserControlService, AlpacaFocuserClient>()
+            .AddTransient<ITelescopeControlService, AlpacaTelescopeClient>()
+            .AddSingleton(_ => new AlpacaDeviceStatusService(AlpacaHttpClientFactory.Create(System.TimeSpan.FromSeconds(5))))
+            .AddSingleton<IDeviceStatusService, ProviderRoutedDeviceStatusService>()
+            .AddSingleton<IAnalysisFrameSource>(provider => new CameraFrameSource(
+                provider.GetRequiredService<ICameraService>(), () => provider.GetRequiredService<StreamViewModel>().SelectedCamera));
+        Ioc.Default.ConfigureServices(services.BuildServiceProvider());
     }
 }

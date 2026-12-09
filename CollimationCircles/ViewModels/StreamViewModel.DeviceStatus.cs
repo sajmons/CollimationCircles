@@ -1,14 +1,11 @@
 using CollimationCircles.Models;
-using CollimationCircles.Services.Alpaca;
+using CollimationCircles.Services;
 using CommunityToolkit.Mvvm.Input;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.IO;
+using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -16,10 +13,10 @@ namespace CollimationCircles.ViewModels
 {
     public partial class StreamViewModel
     {
-        private static readonly HttpClient deviceStatusClient = AlpacaHttpClientFactory.Create(TimeSpan.FromSeconds(5));
+        private readonly IDeviceStatusService deviceStatusService;
         private readonly ConditionalWeakTable<DiscoveredDevice, SemaphoreSlim> deviceStatusLocks = new();
-        private static int deviceStatusTransactionId;
         private CancellationTokenSource? deviceStatusCancellation;
+        private readonly HashSet<DiscoveredDevice> identityChangeWarnings = new();
 
         private void SelectedDevice_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -38,6 +35,10 @@ namespace CollimationCircles.ViewModels
             }
             if (ReferenceEquals(sender, SelectedTelescopeMount))
             {
+                if (SelectedTelescopeMount?.CanOperate is not true && (telescopeMotionStartInProgress != 0 || IsTelescopeMoving))
+                {
+                    _ = StopTelescopeMotion();
+                }
                 OnPropertyChanged(nameof(CanControlTelescope));
                 OnPropertyChanged(nameof(CanHoldTelescopeDirection));
                 StartTelescopeMotionCommand.NotifyCanExecuteChanged();
@@ -49,6 +50,13 @@ namespace CollimationCircles.ViewModels
                 OnPropertyChanged(nameof(CanMoveFocuser));
                 OnPropertyChanged(nameof(CanHaltFocuser));
             }
+        }
+
+        private void ReportIdentityChangeManualStop(DiscoveredDevice device, string titleKey)
+        {
+            device.OperationError = true;
+            if (identityChangeWarnings.Add(device))
+                notificationService.ShowError(ResSvc.TryGetString(titleKey), ResSvc.TryGetString("DeviceIdentityChangedManualStop"));
         }
 
         [RelayCommand]
@@ -76,13 +84,12 @@ namespace CollimationCircles.ViewModels
             {
                 return;
             }
-
-            string type = device switch
+            DeviceStatusKind type = device switch
             {
-                TelescopeMount => "telescope",
-                Focuser => "focuser",
-                Camera camera when camera.APIType is APIType.Alpaca => "camera",
-                _ => throw new InvalidOperationException("Unsupported Alpaca device type.")
+                TelescopeMount => DeviceStatusKind.Telescope,
+                Focuser => DeviceStatusKind.Focuser,
+                Camera camera when camera.APIType is APIType.Alpaca => DeviceStatusKind.Camera,
+                _ => throw new InvalidOperationException("Unsupported device type.")
             };
             string address = AlpacaServerAddress.Trim();
             int port = AlpacaServerPort;
@@ -90,47 +97,41 @@ namespace CollimationCircles.ViewModels
             var deviceLock = deviceStatusLocks.GetValue(device, _ => new SemaphoreSlim(1, 1));
             bool lockHeld = false;
             bool connectionRead = false;
+            bool commandStarted = false;
             device.ConnectionChangeInProgress = true;
             device.OperationError = false;
             try
             {
                 await deviceLock.WaitAsync(token);
                 lockHeld = true;
-                var uri = new UriBuilder(Uri.UriSchemeHttp, address.Trim('[', ']'), port, $"api/v1/{type}/{device.DeviceNumber}/connected").Uri;
-                using var content = new FormUrlEncodedContent(new Dictionary<string, string>
-                {
-                    ["Connected"] = connect ? "true" : "false",
-                    ["ClientID"] = "7342",
-                    ["ClientTransactionID"] = Interlocked.Increment(ref deviceStatusTransactionId).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                });
-                using var response = await deviceStatusClient.PutAsync(uri, content, token);
-                response.EnsureSuccessStatusCode();
-                await using var stream = await response.Content.ReadAsStreamAsync(token);
-                using var document = await JsonDocument.ParseAsync(stream, cancellationToken: token);
-                if (!TryGetStatusProperty(document.RootElement, "ErrorNumber", out var error) ||
-                    error.ValueKind != JsonValueKind.Number || !error.TryGetInt32(out int errorNumber) || errorNumber != 0)
-                {
-                    throw new InvalidOperationException("Alpaca device connection change failed.");
-                }
-
-                var connected = await ReadDevicePropertyAsync(address, port, type, device.DeviceNumber, "connected", token);
-                if (connected.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                {
-                    throw new InvalidOperationException("Invalid Alpaca connection status value.");
-                }
-                device.ConnectionStatus = connected.GetBoolean();
+                var (deviceNumber, endpointRevision) = device.CaptureEndpoint();
+                commandStarted = true;
+                await deviceStatusService.SetConnectionAsync(address, port, type, deviceNumber, connect, token);
+                token.ThrowIfCancellationRequested();
+                if (!device.IsCurrentEndpoint(endpointRevision))
+                    throw new DeviceStatusException("Device endpoint changed during connection request.");
+                bool observedConnection = await deviceStatusService.ReadConnectionAsync(address, port, type, deviceNumber, token);
+                token.ThrowIfCancellationRequested();
+                if (!device.TryUseEndpoint(endpointRevision, () => device.ConnectionStatus = observedConnection))
+                    throw new DeviceStatusException("Device endpoint changed during connection confirmation.");
                 connectionRead = true;
                 if (device.ConnectionStatus != connect)
                 {
-                    throw new InvalidOperationException($"Alpaca device reported connected={device.ConnectionStatus} after requesting connected={connect}.");
+                    throw new DeviceStatusException($"Device reported connected={device.ConnectionStatus} after requesting connected={connect}.");
                 }
                 device.ActivityInProgress = false;
                 device.StatusError = false;
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
+                if (commandStarted && !connectionRead)
+                {
+                    device.ConnectionStatus = null;
+                    device.OperationError = true;
+                    logger.Warn("Connection change cancelled before confirmation for {0} device {1}.", type, device.DeviceNumber);
+                }
             }
-            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or IOException or InvalidOperationException or ArgumentException or UriFormatException)
+            catch (DeviceStatusException ex)
             {
                 logger.Warn(ex, "Could not {0} Alpaca {1} device {2}.", connect ? "connect" : "disconnect", type, device.DeviceNumber);
                 if (!connectionRead)
@@ -167,17 +168,22 @@ namespace CollimationCircles.ViewModels
         {
             try
             {
-                using var concurrency = new SemaphoreSlim(4);
+                // Outstanding reads retain their per-device locks after monitor cancellation.
+                var concurrency = new SemaphoreSlim(4);
                 while (true)
                 {
                     await deviceGroupGate.WaitAsync(token);
                     try
                     {
-                        var devices = TelescopeMounts.Select(device => (Device: (DiscoveredDevice)device, Type: "telescope"))
-                            .Concat(AlpacaCameras.Select(device => (Device: (DiscoveredDevice)device, Type: "camera")))
-                            .Concat(Focusers.Select(device => (Device: (DiscoveredDevice)device, Type: "focuser")))
+                        var devices = TelescopeMounts.Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Telescope))
+                            .Concat(AlpacaCameras.Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Camera)))
+                            .Concat(Focusers.Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Focuser)))
                             .ToArray();
-                        await Task.WhenAll(devices.Select(device => RefreshDeviceStatusAsync(device.Device, device.Type, address, port, concurrency, token)));
+                        var pending = Task.WhenAll(devices.Select(device => RefreshDeviceStatusAsync(device.Device, device.Type, address, port, concurrency, token)));
+                        _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None,
+                            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                        await pending.WaitAsync(token);
+                        token.ThrowIfCancellationRequested();
                         await ReconcileConnectedDevicesAsync();
                     }
                     finally
@@ -192,70 +198,52 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        private async Task RefreshDeviceStatusAsync(DiscoveredDevice device, string type, string address, int port, SemaphoreSlim concurrency, CancellationToken token)
+        private async Task RefreshDeviceStatusAsync(DiscoveredDevice device, DeviceStatusKind type, string address, int port, SemaphoreSlim concurrency, CancellationToken token)
         {
             await concurrency.WaitAsync(token);
             var deviceLock = deviceStatusLocks.GetValue(device, _ => new SemaphoreSlim(1, 1));
             bool lockHeld = false;
             bool connectionRead = false;
+            long? requestedEndpointRevision = null;
             try
             {
                 await deviceLock.WaitAsync(token);
                 lockHeld = true;
-                var connected = await ReadDevicePropertyAsync(address, port, type, device.DeviceNumber, "connected", token);
-                if (connected.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                {
-                    throw new InvalidOperationException("Invalid Alpaca connection status value.");
-                }
-
-                bool isConnected = connected.GetBoolean();
+                var (deviceNumber, endpointRevision) = device.CaptureEndpoint();
+                requestedEndpointRevision = endpointRevision;
+                bool isConnected = await deviceStatusService.ReadConnectionAsync(address, port, type, deviceNumber, token);
                 token.ThrowIfCancellationRequested();
-                device.ConnectionStatus = isConnected;
+                if (!device.TryUseEndpoint(endpointRevision, () => device.ConnectionStatus = isConnected)) return;
                 connectionRead = true;
                 bool busy = false;
                 if (isConnected)
                 {
-                    string property = type switch { "telescope" => "slewing", "focuser" => "ismoving", "camera" => "camerastate", _ => throw new InvalidOperationException("Unsupported Alpaca device type.") };
-                    var activity = await ReadDevicePropertyAsync(address, port, type, device.DeviceNumber, property, token);
-                    if (type == "camera")
-                    {
-                        if (activity.ValueKind != JsonValueKind.Number || !activity.TryGetInt32(out int state) || state < 0 || state > 5)
-                        {
-                            throw new InvalidOperationException("Invalid Alpaca camera state.");
-                        }
-                        if (state == 5)
-                        {
-                            throw new InvalidOperationException("Alpaca camera reported an error state.");
-                        }
-                        busy = state != 0;
-                    }
-                    else
-                    {
-                        if (activity.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                        {
-                            throw new InvalidOperationException("Invalid Alpaca device activity state.");
-                        }
-                        busy = activity.GetBoolean();
-                    }
+                    busy = await deviceStatusService.ReadActivityAsync(address, port, type, deviceNumber, token);
                 }
 
                 token.ThrowIfCancellationRequested();
-                device.ActivityInProgress = busy;
-                device.StatusError = false;
+                device.TryUseEndpoint(endpointRevision, () =>
+                {
+                    device.ActivityInProgress = busy;
+                    device.StatusError = false;
+                });
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
                 throw;
             }
-            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or IOException or InvalidOperationException or ArgumentException or UriFormatException)
+            catch (DeviceStatusException ex)
             {
                 logger.Warn(ex, "Could not read status for Alpaca {0} device {1}.", type, device.DeviceNumber);
                 token.ThrowIfCancellationRequested();
-                if (!connectionRead)
+                if (requestedEndpointRevision is long revision)
                 {
-                    device.ConnectionStatus = null;
+                    device.TryUseEndpoint(revision, () =>
+                    {
+                        if (!connectionRead) device.ConnectionStatus = null;
+                        device.StatusError = true;
+                    });
                 }
-                device.StatusError = true;
             }
             finally
             {
@@ -267,42 +255,5 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        private static async Task<JsonElement> ReadDevicePropertyAsync(string address, int port, string type, int number, string property, CancellationToken token)
-        {
-            var builder = new UriBuilder(Uri.UriSchemeHttp, address.Trim('[', ']'), port, $"api/v1/{type}/{number}/{property}")
-            {
-                Query = $"ClientID=7342&ClientTransactionID={Interlocked.Increment(ref deviceStatusTransactionId)}"
-            };
-            using var response = await deviceStatusClient.GetAsync(builder.Uri, token);
-            response.EnsureSuccessStatusCode();
-            await using var stream = await response.Content.ReadAsStreamAsync(token);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: token);
-            var root = document.RootElement;
-            if (!TryGetStatusProperty(root, "ErrorNumber", out var error) || error.ValueKind != JsonValueKind.Number ||
-                !error.TryGetInt32(out int errorNumber) || errorNumber != 0 || !TryGetStatusProperty(root, "Value", out var value))
-            {
-                throw new InvalidOperationException($"Invalid or unsuccessful Alpaca response for {property}.");
-            }
-
-            return value.Clone();
-        }
-
-        private static bool TryGetStatusProperty(JsonElement root, string name, out JsonElement value)
-        {
-            if (root.ValueKind == JsonValueKind.Object)
-            {
-                foreach (var property in root.EnumerateObject())
-                {
-                    if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
-                    {
-                        value = property.Value;
-                        return true;
-                    }
-                }
-            }
-
-            value = default;
-            return false;
-        }
     }
 }

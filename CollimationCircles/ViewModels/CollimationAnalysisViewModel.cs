@@ -2,13 +2,11 @@
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CollimationCircles.Extensions;
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using HanumanInstitute.MvvmDialogs;
 using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 using OpenCvSharp;
@@ -20,6 +18,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using static CollimationCircles.Services.ImageAnalysisService;
 using static CollimationCircles.Services.OpticalAxisService;
+using static CollimationCircles.Services.ClassicCircleDetector;
 
 namespace CollimationCircles.ViewModels
 {
@@ -27,15 +26,11 @@ namespace CollimationCircles.ViewModels
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
-        private const int ReferenceWidth = 640;
         private const int AnalysisIntervalMs = 200;
         private const double MinArrowLength = 40;
-        private const int MaxDetectedCircles = 8;
-        private const double MinCircleRadiusFraction = 20.0 / ReferenceWidth;
-        private const double MinEdgeSupport = 0.6;
 
         private readonly SettingsViewModel settingsViewModel;
-        private readonly ICameraService cameraService;
+        private readonly IAnalysisFrameSource frameSource;
         private readonly ScrewCalibrationViewModel calibration;
 
         [ObservableProperty]
@@ -56,11 +51,22 @@ namespace CollimationCircles.ViewModels
         [ObservableProperty]
         bool isInsideFocus;
 
+        private long focusRevision;
+
         partial void OnIsInsideFocusChanged(bool value)
         {
+            focusRevision++;
             settingsViewModel.IsInsideFocus = value;
             logger.Info("Focus side changed: {0}", value ? "inside focus" : "outside focus");
-            RefreshScrewInstructions();
+            if (IsLiveAnalysisActive)
+            {
+                calibration.CancelForAnalysisChange();
+                LiveResultText = string.Empty;
+                SetAnalysisPreview(null);
+                GuidanceText = string.Empty;
+                ScrewInstructions.Clear();
+                lastScrewInput = null;
+            }
         }
 
         [ObservableProperty]
@@ -74,11 +80,18 @@ namespace CollimationCircles.ViewModels
 
         private CancellationTokenSource? liveAnalysisCts;
 
-        public CollimationAnalysisViewModel()
+        public CollimationAnalysisViewModel() : this(
+            Ioc.Default.GetRequiredService<SettingsViewModel>(),
+            Ioc.Default.GetRequiredService<IAnalysisFrameSource>(),
+            Ioc.Default.GetRequiredService<ScrewCalibrationViewModel>())
         {
-            settingsViewModel = Ioc.Default.GetRequiredService<SettingsViewModel>();
-            cameraService = Ioc.Default.GetRequiredService<ICameraService>();
-            calibration = Ioc.Default.GetRequiredService<ScrewCalibrationViewModel>();
+        }
+
+        internal CollimationAnalysisViewModel(SettingsViewModel settingsViewModel, IAnalysisFrameSource frameSource, ScrewCalibrationViewModel calibration)
+        {
+            this.settingsViewModel = settingsViewModel;
+            this.frameSource = frameSource;
+            this.calibration = calibration;
             isInsideFocus = settingsViewModel.IsInsideFocus;
             calibration.IsAnyLiveAnalysisActive = () => IsAnyLiveAnalysisActive;
             calibration.IsAdvancedAnalysisActive = () => IsLiveAnalysisActive;
@@ -92,49 +105,41 @@ namespace CollimationCircles.ViewModels
             };
 
             settingsViewModel.Items.CollectionChanged += OnItemsChanged;
-            foreach (var item in settingsViewModel.Items)
-            {
-                HookScrewItem(item);
-            }
+            BindSelectedScrew();
 
-            WeakReferenceMessenger.Default.Register<CameraStateMessage>(this, (r, m) =>
+            frameSource.StreamingChanged += streaming =>
             {
-                switch (m.Value)
+                IsStreaming = streaming;
+                if (!streaming)
                 {
-                    case CameraState.Stopped:
-                        IsStreaming = false;
-                        IsLiveAnalysisActive = false;
-                        IsLiveRmseActive = false;
-                        break;
-                    case CameraState.Playing:
-                        IsStreaming = true;
-                        break;
+                    IsLiveAnalysisActive = false;
+                    IsLiveRmseActive = false;
                 }
-            });
+            };
         }
 
-        private const double MaxGuidedStepTurns = 0.125;
         const bool IsGuidedMode = true;
 
         [ObservableProperty]
         string guidanceText = string.Empty;
-        private Dictionary<string, double>? lastScrewInput;
+        private ScrewOffsetMeasurement? lastScrewInput;
+        private ScrewViewModel? selectedScrew;
 
         private static bool IsScrewSetting(string? name) =>
             name is nameof(CollimationHelper.Count) or nameof(CollimationHelper.RotationAngle) or nameof(CollimationHelper.ItemColor);
 
-        private void HookScrewItem(CollimationHelper item)
+        private void BindSelectedScrew()
         {
-            if (item is ScrewViewModel)
-            {
-                item.PropertyChanged -= OnScrewPropertyChanged;
-                item.PropertyChanged += OnScrewPropertyChanged;
-            }
+            var current = settingsViewModel.Items.OfType<ScrewViewModel>().FirstOrDefault();
+            if (ReferenceEquals(selectedScrew, current)) return;
+            if (selectedScrew is not null) selectedScrew.PropertyChanged -= OnScrewPropertyChanged;
+            selectedScrew = current;
+            if (selectedScrew is not null) selectedScrew.PropertyChanged += OnScrewPropertyChanged;
         }
 
         private void OnScrewPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (IsScrewSetting(e.PropertyName))
+            if (ReferenceEquals(sender, selectedScrew) && IsScrewSetting(e.PropertyName))
             {
                 calibration.InvalidateIfScrewChanged();
                 RefreshScrewInstructions();
@@ -143,11 +148,8 @@ namespace CollimationCircles.ViewModels
 
         private void OnItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
-            foreach (var item in settingsViewModel.Items)
-            {
-                HookScrewItem(item);
-            }
-
+            BindSelectedScrew();
+            calibration.InvalidateIfScrewChanged();
             RefreshScrewInstructions();
         }
 
@@ -181,16 +183,15 @@ namespace CollimationCircles.ViewModels
 
         private bool overlaysAligned;
 
-        private void AutoAlignOverlays(Dictionary<string, double>? data)
+        private void AutoAlignOverlays(OverlayAlignment? data)
         {
-            if (overlaysAligned || data is null
-                || !data.TryGetValue("CenterX", out var cx) || !data.TryGetValue("CenterY", out var cy)
-                || !data.TryGetValue("ImageWidth", out var imgW) || !data.TryGetValue("ImageHeight", out var imgH)
-                || imgW <= 0 || imgH <= 0)
+            if (overlaysAligned || data is null || data.ImageWidth <= 0 || data.ImageHeight <= 0)
             {
                 return;
             }
 
+            double cx = data.CenterX, cy = data.CenterY;
+            double imgW = data.ImageWidth, imgH = data.ImageHeight;
             overlaysAligned = true;
             double viewW = settingsViewModel.DockInMainWindow
                 ? settingsViewModel.MainWindowWidth - settingsViewModel.SettingsWindowWidth / 2 + 9
@@ -201,74 +202,82 @@ namespace CollimationCircles.ViewModels
             int offY = (int)Math.Round((cy - imgH / 2) * uniform);
             logger.Info($"Auto-align overlays: center=({cx:F1},{cy:F1}) image={imgW}x{imgH} view={viewW:F0}x{viewH:F0} offset=({offX},{offY})");
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                settingsViewModel.GlobalOffsetX = Math.Clamp(offX, settingsViewModel.OffsetMin, settingsViewModel.OffsetMax);
-                settingsViewModel.GlobalOffsetY = Math.Clamp(offY, settingsViewModel.OffsetMin, settingsViewModel.OffsetMax);
-            });
+            // Called on the UI thread inside the source-generation guard; do not defer these writes.
+            settingsViewModel.GlobalOffsetX = Math.Clamp(offX, settingsViewModel.OffsetMin, settingsViewModel.OffsetMax);
+            settingsViewModel.GlobalOffsetY = Math.Clamp(offY, settingsViewModel.OffsetMin, settingsViewModel.OffsetMax);
         }
 
         private void HandleModeSwitch(bool anyActive)
         {
-            if (anyActive)
-            {
-                overlaysAligned = false;
-            }
-
+            calibration.CancelForAnalysisChange();
+            liveAnalysisCts?.Cancel();
+            liveAnalysisCts = null;
+            overlaysAligned = false;
             IsAnyLiveAnalysisActive = anyActive;
+            if (anyActive && !IsStreaming)
+            {
+                IsLiveAnalysisActive = false;
+                IsLiveRmseActive = false;
+                return;
+            }
+
+            LiveResultText = string.Empty;
+            SetAnalysisPreview(null);
+            GuidanceText = string.Empty;
+            ScrewInstructions.Clear();
+            lastScrewInput = null;
             if (anyActive)
             {
-                if (!IsStreaming)
-                {
-                    IsLiveAnalysisActive = false;
-                    IsLiveRmseActive = false;
-                    return;
-                }
-
-                if (liveAnalysisCts == null)
-                {
-                    var cts = liveAnalysisCts = new CancellationTokenSource();
-                    _ = Task.Run(() => LiveAnalysisLoop(cts.Token));
-                }
-            }
-            else
-            {
-                liveAnalysisCts?.Cancel();
-                liveAnalysisCts = null;
+                var cts = liveAnalysisCts = new CancellationTokenSource();
+                _ = Task.Run(() => LiveAnalysisLoop(cts));
             }
         }
 
-        private async Task LiveAnalysisLoop(CancellationToken token)
+        private void SetAnalysisPreview(Bitmap? preview)
         {
-            while (!token.IsCancellationRequested)
+            var previous = AnalysisPreview;
+            AnalysisPreview = preview;
+            previous?.Dispose();
+        }
+
+        private async Task LiveAnalysisLoop(CancellationTokenSource cts)
+        {
+            var token = cts.Token;
+            try
             {
-                try
+                while (!token.IsCancellationRequested)
                 {
-                    using var frame = cameraService.GetLatestFrame();
-                    if (frame is not null)
+                    try
                     {
-                        AnalyzeSnapshot(frame);
+                        var parameters = await Dispatcher.UIThread.InvokeAsync(() =>
+                            (Advanced: IsLiveAnalysisActive, InsideFocus: IsInsideFocus, FocusRevision: focusRevision));
+                        using var frame = frameSource.Capture();
+                        if (frame is not null)
+                        {
+                            var input = new CollimationAnalysisInput(frame,
+                                parameters.Advanced ? CollimationAnalysisMode.Star : CollimationAnalysisMode.OpticalTube,
+                                parameters.InsideFocus, parameters.FocusRevision);
+                            AnalyzeSnapshot(input, cts);
+                        }
                     }
-                }
-                catch (Exception ex)
-                {
-                    logger.Error(ex, "Error in Live Analysis Loop");
-                }
+                    catch (Exception ex)
+                    {
+                        logger.Error(ex, "Error in Live Analysis Loop");
+                    }
 
-                try { await Task.Delay(AnalysisIntervalMs, token); }
-                catch (OperationCanceledException) { break; }
+                    try { await Task.Delay(AnalysisIntervalMs, token); }
+                    catch (OperationCanceledException) { break; }
+                }
             }
-
-            Dispatcher.UIThread.Post(() =>
+            finally
             {
-                LiveResultText = string.Empty;
-                AnalysisPreview = null;
-                ScrewInstructions.Clear();
-            });
+                cts.Dispose();
+            }
         }
 
-        private void AnalyzeSnapshot(Mat frame)
+        private void AnalyzeSnapshot(CollimationAnalysisInput input, CancellationTokenSource cts)
         {
+            var frame = input.Frame;
             using var image = new Mat();
             switch (frame.Channels())
             {
@@ -285,53 +294,24 @@ namespace CollimationCircles.ViewModels
                     throw new InvalidOperationException($"Unsupported analysis frame channel count: {frame.Channels()}");
             }
 
-            var descriptions = new List<string>();
             Mat? overlay = null;
-
+            Bitmap? bitmap = null;
             try
             {
-                if (IsLiveAnalysisActive)
+                CollimationAnalysisResult result;
+                if (input.Mode == CollimationAnalysisMode.Star)
                 {
-                    var advanced = RunAdvancedAnalysis(image, IsInsideFocus);
-                    descriptions.Add(advanced.Description);
+                    var advanced = RunAdvancedAnalysis(image, input);
+                    result = advanced.Result;
                     overlay = advanced.Image;
-                    if (advanced.Wavefront is { } wf)
-                    {
-                        AutoAlignOverlays(new Dictionary<string, double>
-                        {
-                            { "CenterX", wf["GeometricX"] },
-                            { "CenterY", wf["GeometricY"] },
-                            { "ImageWidth", image.Width },
-                            { "ImageHeight", image.Height }
-                        });
-                    }
-                    PostScrewInstructions(advanced.Wavefront);
                 }
-                else if (!IsLiveRmseActive)
+                else
                 {
-                    Dispatcher.UIThread.Post(ScrewInstructions.Clear);
+                    var rmse = RunRmseAnalysis(image, input);
+                    result = rmse.Result;
+                    overlay = rmse.Image;
                 }
 
-                if (IsLiveRmseActive)
-                {
-                    var rmse = RunRmseAnalysis(image);
-                    descriptions.Add(rmse.Description);
-                    AutoAlignOverlays(rmse.Offset);
-                    if (!IsLiveAnalysisActive)
-                    {
-                        PostScrewInstructions(rmse.Offset);
-                    }
-                    if (overlay is null)
-                    {
-                        overlay = rmse.Image;
-                    }
-                    else
-                    {
-                        rmse.Image.Dispose();
-                    }
-                }
-
-                Bitmap? bitmap = null;
                 if (overlay != null)
                 {
                     var preview = new WriteableBitmap(
@@ -339,33 +319,51 @@ namespace CollimationCircles.ViewModels
                         new Avalonia.Vector(96, 96),
                         Avalonia.Platform.PixelFormat.Bgra8888,
                         Avalonia.Platform.AlphaFormat.Unpremul);
+                    bitmap = preview;
                     using (var buffer = preview.Lock())
                     using (var target = Mat.FromPixelData(overlay.Height, overlay.Width, MatType.CV_8UC4, buffer.Address, buffer.RowBytes))
                     {
                         overlay.CopyTo(target);
                     }
-                    bitmap = preview;
                 }
 
-                var text = string.Join("\n", descriptions);
+                var postedBitmap = bitmap;
                 Dispatcher.UIThread.Post(() =>
                 {
-                    LiveResultText = text;
-                    AnalysisPreview = bitmap;
+                    var applied = false;
+                    try
+                    {
+                        frameSource.TryUseGeneration(result.SourceGeneration, () =>
+                        {
+                            if (!ReferenceEquals(liveAnalysisCts, cts) || cts.IsCancellationRequested
+                                || (result.Mode == CollimationAnalysisMode.Star && result.FocusRevision != focusRevision)) return;
+                            AutoAlignOverlays(result.Alignment);
+                            PostScrewInstructions(result.Measurement);
+                            LiveResultText = result.Description;
+                            SetAnalysisPreview(postedBitmap);
+                            applied = true;
+                        });
+                    }
+                    finally
+                    {
+                        if (!applied) postedBitmap?.Dispose();
+                    }
                 });
+                bitmap = null;
             }
             finally
             {
+                bitmap?.Dispose();
                 overlay?.Dispose();
             }
         }
 
         private string lastGuidanceLog = string.Empty;
 
-        private void LogGuidance(Dictionary<string, double> wavefront, ScrewViewModel screwVM, bool calibrated, List<ScrewAdjustment> adjustments, string guidance)
+        private void LogGuidance(ScrewOffsetMeasurement measurement, ScrewGuidanceGeometry screw, bool calibrated, List<ScrewAdjustment> adjustments, string guidance)
         {
-            double mag = wavefront["ComaMagnitude"];
-            double ang = wavefront["ComaAngle"];
+            double mag = measurement.Magnitude;
+            double ang = measurement.AngleDegrees;
             double rad = ang * Math.PI / 180.0;
             string adj = string.Join(", ", adjustments.Select(a => $"S{a.Id}={a.Direction} {a.Turns:F3}"));
             string signature = $"{calibrated}|{adj}|{guidance}";
@@ -379,58 +377,35 @@ namespace CollimationCircles.ViewModels
                 IsLiveAnalysisActive ? (IsInsideFocus ? "advanced/inside" : "advanced/outside") : "rmse",
                 calibrated ? "calibrated" : "geometric-estimate",
                 mag, ang, mag * Math.Cos(rad), mag * Math.Sin(rad),
-                screwVM.Count, screwVM.RotationAngle, adj, guidance);
+                screw.Count, screw.RotationAngle, adj, guidance);
         }
 
-        private void PostScrewInstructions(Dictionary<string, double>? wavefront, bool record = true)
+        private void PostScrewInstructions(ScrewOffsetMeasurement? measurement, bool record = true)
         {
-            lastScrewInput = wavefront;
+            lastScrewInput = measurement;
             if (record)
             {
-                calibration.RecordOffset(wavefront);
+                calibration.RecordOffset(measurement);
             }
             var screwVM = settingsViewModel.Items.OfType<ScrewViewModel>().FirstOrDefault();
-            if (screwVM is null || wavefront is null)
+            if (screwVM is null || measurement is null)
             {
-                Dispatcher.UIThread.Post(ScrewInstructions.Clear);
+                GuidanceText = string.Empty;
+                ScrewInstructions.Clear();
                 return;
             }
 
-            List<ScrewAdjustment>? adjustments = null;
-            var response = calibration.GetResponse(screwVM.Count, IsLiveAnalysisActive);
-            if (response is not null)
-            {
-                double rad = wavefront["ComaAngle"] * Math.PI / 180.0;
-                double mag = wavefront["ComaMagnitude"];
-                adjustments = CalculateCalibratedAdjustments(mag * Math.Cos(rad), mag * Math.Sin(rad), response);
-            }
-
-            adjustments ??= CalculateScrewAdjustments(
-                wavefront["ComaMagnitude"],
-                wavefront["ComaAngle"],
-                screwVM.RotationAngle,
-                screwVM.Count);
+            var screw = new ScrewGuidanceGeometry(screwVM.Count, screwVM.RotationAngle, screwVM.ItemColor);
+            var response = calibration.GetResponse(screw.Count, IsLiveAnalysisActive);
+            var context = new ScrewGuidanceContext(IsGuidedMode && measurement.OffsetPx.HasValue ? GetDeadZonePx() : 0,
+                screw.Count, screw.RotationAngle, response, IsGuidedMode);
+            var input = new ScrewGuidanceInput(measurement.Magnitude, measurement.AngleDegrees,
+                measurement.OffsetPx, context);
+            var adjustments = ScrewGuidanceCalculator.Calculate(input);
 
             string guidance = string.Empty;
             if (IsGuidedMode)
             {
-                var guidedResponse = calibration.GetResponse(screwVM.Count, IsLiveAnalysisActive)
-                    ?? BuildEstimatedResponse(screwVM.RotationAngle, screwVM.Count);
-                double guidedRad = wavefront["ComaAngle"] * Math.PI / 180.0;
-                double guidedMag = wavefront["ComaMagnitude"];
-                var best = CalculateBestSubsetAdjustment(guidedMag * Math.Cos(guidedRad), guidedMag * Math.Sin(guidedRad), guidedResponse) ?? adjustments;
-
-                double maxTurns = best.Where(a => a.Direction != "Fixed").Select(a => a.Turns).DefaultIfEmpty(0).Max();
-                double factor = maxTurns > MaxGuidedStepTurns ? MaxGuidedStepTurns / maxTurns : 1.0;
-                adjustments = best.Select(a => a.Direction == "Fixed"
-                    ? a
-                    : new ScrewAdjustment { Id = a.Id, Direction = a.Direction, Magnitude = a.Magnitude * factor, Turns = a.Turns * factor }).ToList();
-
-                if (wavefront.TryGetValue("OffsetPx", out var offsetPx) && offsetPx < GetDeadZonePx())
-                {
-                    adjustments = adjustments.Select(a => new ScrewAdjustment { Id = a.Id, Direction = "Fixed", Magnitude = 0, Turns = 0 }).ToList();
-                }
-
                 var activeIds = adjustments.Where(a => a.Direction != "Fixed").Select(a => a.Id).ToList();
                 guidance = activeIds.Count switch
                 {
@@ -441,166 +416,16 @@ namespace CollimationCircles.ViewModels
             }
 
             var finalAdjustments = adjustments;
-            LogGuidance(wavefront, screwVM, response is not null, finalAdjustments, guidance);
-            Dispatcher.UIThread.Post(() =>
-            {
-                GuidanceText = guidance;
-                UpdateScrewInstructions(finalAdjustments, screwVM);
-            });
-        }
-
-        private static double ScaleOf(Mat image) => Math.Max(1.0, (double)image.Width / ReferenceWidth);
-
-        private static int OddKernel(int baseSize, double scale)
-        {
-            int k = (int)Math.Round(baseSize * scale);
-            return k % 2 == 0 ? k + 1 : k;
+            LogGuidance(measurement, screw, response is not null, finalAdjustments, guidance);
+            GuidanceText = guidance;
+            UpdateScrewInstructions(finalAdjustments, screw.Color);
         }
 
         private static Options CreateCircleOptions() => new() { DoNormalize = true, DoGaussianBlur = true, DoThreshold = true, DoEdge = true };
 
-        private static double EdgeSupport(Mat edges, double cx, double cy, double radius)
+        private (CollimationAnalysisResult Result, Mat Image) RunAdvancedAnalysis(Mat image, CollimationAnalysisInput input)
         {
-            const int samples = 90;
-            int hits = 0;
-            for (int i = 0; i < samples; i++)
-            {
-                double a = 2 * Math.PI * i / samples;
-                int x = (int)Math.Round(cx + radius * Math.Cos(a));
-                int y = (int)Math.Round(cy + radius * Math.Sin(a));
-                if (x >= 0 && y >= 0 && x < edges.Width && y < edges.Height && edges.At<byte>(y, x) > 0)
-                {
-                    hits++;
-                }
-            }
-
-            return (double)hits / samples;
-        }
-
-        private static List<Circle> DetectClassicCircles(Mat image, Options options)
-        {
-            using var gray = new Mat();
-            Cv2.CvtColor(image, gray, ColorConversionCodes.BGR2GRAY);
-            Cv2.Normalize(gray, gray, 0, 255, NormTypes.MinMax);
-            double scale = ScaleOf(image);
-            int blurK = OddKernel(7, scale);
-            Cv2.GaussianBlur(gray, gray, new Size(blurK, blurK), 2 * scale);
-
-            double minRadius = Math.Max(10, image.Width * MinCircleRadiusFraction);
-            double maxRadius = image.Width / 2.0;
-            var candidates = new List<(Circle Circle, double Area)>();
-
-            // Edge map used to verify that a candidate circle lies on a real image edge.
-            using var edges = new Mat();
-            Cv2.Canny(gray, edges, 30, 90);
-            using var edgeKernel = Cv2.GetStructuringElement(MorphShapes.Ellipse, new Size(3, 3));
-            Cv2.Dilate(edges, edges, edgeKernel);
-
-            // Nested tube edges differ in brightness
-            var masks = new List<Mat>();
-            for (int level = 25; level <= 225; level += 25)
-            {
-                var m = new Mat();
-                Cv2.Threshold(gray, m, level, 255, ThresholdTypes.Binary);
-                var mi = new Mat();
-                Cv2.BitwiseNot(m, mi);
-                masks.Add(m);
-                masks.Add(mi);
-            }
-
-            foreach (var mask in masks)
-            {
-                Cv2.FindContours(mask, out var contours, out _, RetrievalModes.List, ContourApproximationModes.ApproxSimple);
-                foreach (var contour in contours)
-                {
-                    if (contour.Length < 5)
-                    {
-                        continue;
-                    }
-
-                    var box = Cv2.BoundingRect(contour);
-                    if (box.Left <= 1 || box.Top <= 1 || box.Right >= image.Width - 1 || box.Bottom >= image.Height - 1)
-                    {
-                        continue;
-                    }
-
-                    var hull = Cv2.ConvexHull(contour);
-                    double hullArea = Cv2.ContourArea(hull);
-                    if (hullArea < Math.PI * minRadius * minRadius)
-                    {
-                        continue;
-                    }
-
-                    Cv2.MinEnclosingCircle(hull, out var enclosingCenter, out float enclosingRadius);
-                    double circleArea = Math.PI * enclosingRadius * enclosingRadius;
-                    if (enclosingRadius < minRadius || enclosingRadius > maxRadius || hullArea / circleArea < 0.85)
-                    {
-                        continue;
-                    }
-
-                    var ellipse = Cv2.FitEllipse(hull);
-                    double major = Math.Max(ellipse.Size.Width, ellipse.Size.Height);
-                    double minor = Math.Min(ellipse.Size.Width, ellipse.Size.Height);
-                    if (major <= 0 || minor / major < 0.85)
-                    {
-                        continue;
-                    }
-
-                    double radiusFit = (major + minor) / 4.0;
-                    if (EdgeSupport(edges, ellipse.Center.X, ellipse.Center.Y, radiusFit) < MinEdgeSupport)
-                    {
-                        continue;
-                    }
-
-                    candidates.Add((new Circle
-                    {
-                        X = (int)Math.Round(ellipse.Center.X),
-                        Y = (int)Math.Round(ellipse.Center.Y),
-                        Radius = (int)Math.Round((major + minor) / 4.0),
-                        Votes = 0,
-                        CenterX = ellipse.Center.X,
-                        CenterY = ellipse.Center.Y,
-                        ExactRadius = radiusFit
-                    }, hullArea));
-                }
-            }
-
-            foreach (var m in masks)
-            {
-                m.Dispose();
-            }
-
-            int mergeTolerance = (int)Math.Round(6 * scale);
-            var circles = new List<Circle>();
-            foreach (var (circle, _) in candidates.OrderByDescending(c => c.Area))
-            {
-                bool duplicate = circles.Any(e =>
-                    Math.Abs(e.X - circle.X) <= mergeTolerance && Math.Abs(e.Y - circle.Y) <= mergeTolerance && Math.Abs(e.Radius - circle.Radius) <= mergeTolerance);
-                if (!duplicate)
-                {
-                    circles.Add(circle);
-                }
-
-                if (circles.Count >= MaxDetectedCircles)
-                {
-                    break;
-                }
-            }
-
-            logger.Debug($"Contour detection found {circles.Count} circle(s) on {image.Width}x{image.Height} image");
-            return circles;
-        }
-
-        private (string Description, Dictionary<string, double>? Wavefront, Mat Image) RunAdvancedAnalysis(Mat image, bool insideFocus)
-        {
-            using Mat gray = new();
-            Cv2.CvtColor(image, gray, ColorConversionCodes.BGR2GRAY);
-            int advBlur = OddKernel(5, ScaleOf(image));
-            Cv2.GaussianBlur(gray, gray, new Size(advBlur, advBlur), 0);
-            Cv2.Normalize(gray, gray, 0, 255, NormTypes.MinMax);
-
-            var wavefront = AnalyzeStarWavefront(gray, insideFocus);
-            var classicCircles = DetectClassicCircles(image, CreateCircleOptions());
+            var (wavefront, classicCircles) = StarFrameAnalyzer.Analyze(image, input.IsInsideFocus);
 
             Mat drawImage = new(image.Height, image.Width, MatType.CV_8UC4, Scalar.All(0));
 
@@ -611,26 +436,22 @@ namespace CollimationCircles.ViewModels
 
             if (wavefront != null)
             {
-                double x = wavefront["GeometricX"];
-                double y = wavefront["GeometricY"];
-                double radius = wavefront["Radius"];
+                double x = wavefront.GeometricX;
+                double y = wavefront.GeometricY;
+                double radius = wavefront.Radius;
                 var cyan = new Scalar(255, 255, 0, 255);
                 Cv2.Circle(drawImage, new Point((int)x, (int)y), (int)Math.Round(radius), cyan, 2, LineTypes.AntiAlias);
-                DrawAlignmentMarkers(drawImage, new Point((int)x, (int)y), new Point((int)wavefront["CentroidX"], (int)wavefront["CentroidY"]),
-                    wavefront["ComaMagnitude"], ResSvc.TryGetString(insideFocus ? "OverlayInsideFocus" : "OverlayOutsideFocus").F(wavefront["ComaMagnitude"] * 100, wavefront["ComaAngle"]), ScaleOf(image));
+                DrawAlignmentMarkers(drawImage, new Point((int)x, (int)y), new Point((int)wavefront.CentroidX, (int)wavefront.CentroidY),
+                    wavefront.ComaMagnitude, ResSvc.TryGetString(input.IsInsideFocus ? "OverlayInsideFocus" : "OverlayOutsideFocus").F(wavefront.ComaMagnitude * 100, wavefront.ComaAngle), ScaleOf(image));
             }
 
-            return (DescribeAdvancedResult(wavefront), wavefront, drawImage);
+            var alignment = wavefront is null ? null : new OverlayAlignment(
+                wavefront.GeometricX, wavefront.GeometricY, image.Width, image.Height);
+            var result = new CollimationAnalysisResult(input, DescribeAdvancedResult(wavefront), wavefront?.Offset, alignment);
+            return (result, drawImage);
         }
 
-        private int GetCurrentBinning()
-        {
-            var stream = Ioc.Default.GetService<StreamViewModel>();
-            var control = stream?.SelectedCamera?.Controls?.FirstOrDefault(c => c.Name == ControlType.Binning);
-            return control is null ? 1 : Math.Max(1, (int)Math.Round(control.Value));
-        }
-
-        private double GetBinnedPixelUm() => settingsViewModel.CameraPixelSizeUm * GetCurrentBinning();
+        private double GetBinnedPixelUm() => settingsViewModel.CameraPixelSizeUm * frameSource.Binning;
 
         private double GetDeadZonePx()
         {
@@ -663,10 +484,10 @@ namespace CollimationCircles.ViewModels
             return text;
         }
 
-        private (string Description, Mat Image, Dictionary<string, double>? Offset) RunRmseAnalysis(Mat image)
+        private (CollimationAnalysisResult Result, Mat Image) RunRmseAnalysis(Mat image, CollimationAnalysisInput input)
         {
             var options = CreateCircleOptions();
-            var circles = DetectClassicCircles(image, options);
+            var circles = Detect(image);
 
             Mat drawnImage = new(image.Height, image.Width, MatType.CV_8UC4, Scalar.All(0));
             var analysis = AnalyzeResult(drawnImage, circles, options);
@@ -677,32 +498,27 @@ namespace CollimationCircles.ViewModels
                          ResSvc.TryGetString("AnalysisRmsePercent").F(analysis.CenterRMSEPercent) + "\n" +
                          "------------------------";
 
-            Dictionary<string, double>? offset = null;
-            if (circles.Count < 2)
+            var geometry = OpticalTubeGeometry.Calculate(circles, image.Width, image.Height);
+            if (geometry is null)
             {
                 desc += "\n" + ResSvc.TryGetString("AnalysisNotEnoughCircles").F(circles.Count);
             }
-
-            if (circles.Count >= 2)
+            else
             {
-                var outer = circles.MaxBy(c => c.ExactRadius)!;
-                var inner = circles.MinBy(c => c.ExactRadius)!;
-                double dx = inner.CenterX - outer.CenterX;
-                double dy = inner.CenterY - outer.CenterY;
-                double magnitude = Math.Sqrt(dx * dx + dy * dy) / Math.Max(1, outer.ExactRadius);
-                double angle = Math.Atan2(dy, dx) * 180.0 / Math.PI;
-                double offsetPx = Math.Sqrt(dx * dx + dy * dy);
-                offset = new Dictionary<string, double> { { "ComaMagnitude", magnitude }, { "ComaAngle", angle }, { "OffsetPx", offsetPx }, { "CenterX", outer.CenterX }, { "CenterY", outer.CenterY }, { "ImageWidth", image.Width }, { "ImageHeight", image.Height } };
-
+                double magnitude = geometry.Magnitude;
+                double angle = geometry.AngleDegrees;
+                double offsetPx = geometry.OffsetPx;
                 desc += "\n" + ResSvc.TryGetString("AnalysisInnerOuterOffset").F(magnitude * 100) + "\n" + ResSvc.TryGetString("AnalysisOffsetAngle").F(angle);
                 desc += DescribeOffsetScale(offsetPx);
-                Cv2.Line(drawnImage, new Point(outer.X, outer.Y), new Point(inner.X, inner.Y), new Scalar(0, 255, 0, 255), 2, LineTypes.AntiAlias);
+                var outer = new Point(geometry.OuterX, geometry.OuterY);
+                var inner = new Point(geometry.InnerX, geometry.InnerY);
+                Cv2.Line(drawnImage, outer, inner, new Scalar(0, 255, 0, 255), 2, LineTypes.AntiAlias);
 
-                DrawAlignmentMarkers(drawnImage, new Point(outer.X, outer.Y), new Point(inner.X, inner.Y), magnitude,
+                DrawAlignmentMarkers(drawnImage, outer, inner, magnitude,
                     ResSvc.TryGetString("OverlayRmse").F(analysis.CenterRMSEPercent, angle), ScaleOf(image));
             }
 
-            return (desc, drawnImage, offset);
+            return (new CollimationAnalysisResult(input, desc, geometry?.Measurement, geometry?.Alignment), drawnImage);
         }
 
         private static void DrawAlignmentMarkers(Mat img, Point target, Point marker, double magnitude, string label, double s)
@@ -728,20 +544,20 @@ namespace CollimationCircles.ViewModels
             Cv2.PutText(img, label, new Point(tx, ty), HersheyFonts.HersheySimplex, fontScale, markColor, thickness, LineTypes.AntiAlias);
         }        
 
-        private string DescribeAdvancedResult(Dictionary<string, double>? wavefront)
+        private string DescribeAdvancedResult(StarWavefront? wavefront)
         {
             if (wavefront is null)
             {
                 return ResSvc.TryGetString("AnalysisStarNotDetected") + "\n";
             }
 
-            return ResSvc.TryGetString(wavefront["InsideFocus"] > 0 ? "AnalysisFocusInside" : "AnalysisFocusOutside") + "\n" +
-                   ResSvc.TryGetString("AnalysisDiscRadius").F(wavefront["Radius"]) + "\n" +
-                   ResSvc.TryGetString("AnalysisShadowOffset").F(wavefront["ComaMagnitude"] * 100) + "\n" +
-                   ResSvc.TryGetString("AnalysisOffsetAngle").F(wavefront["ComaAngle"]) + "\n";
+            return ResSvc.TryGetString(wavefront.InsideFocus ? "AnalysisFocusInside" : "AnalysisFocusOutside") + "\n" +
+                   ResSvc.TryGetString("AnalysisDiscRadius").F(wavefront.Radius) + "\n" +
+                   ResSvc.TryGetString("AnalysisShadowOffset").F(wavefront.ComaMagnitude * 100) + "\n" +
+                   ResSvc.TryGetString("AnalysisOffsetAngle").F(wavefront.ComaAngle) + "\n";
         }
 
-        private void UpdateScrewInstructions(List<ScrewAdjustment> adjustments, ScrewViewModel screwVM)
+        private void UpdateScrewInstructions(List<ScrewAdjustment> adjustments, Color color)
         {
             if (ScrewInstructions.Count != adjustments.Count)
             {
@@ -754,7 +570,7 @@ namespace CollimationCircles.ViewModels
 
             for (int i = 0; i < adjustments.Count; i++)
             {
-                ScrewInstructions[i].Color = screwVM.ItemColor;
+                ScrewInstructions[i].Color = color;
                 ScrewInstructions[i].Direction = adjustments[i].Direction;
                 ScrewInstructions[i].Turns = adjustments[i].Turns;
             }

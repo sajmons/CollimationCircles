@@ -7,6 +7,8 @@ namespace CollimationCircles.Messages
         Opening,
         Playing,
         Paused,
+        Stopping,
+        StopFailed,
         Stopped
     }
 

@@ -119,20 +119,12 @@ namespace CollimationCircles.Views
 
                 if (items is not null)
                 {
-                    double width2 = Width / 2 - dockedWidth;
-                    double height2 = Height / 2;
-                    double scaleOrDefault = vm.Scale;
-                    double rotAngleOrDefault = vm.RotationAngle;
-                    double offsetX = vm.GlobalOffsetX;
-                    double offsetY = vm.GlobalOffsetY;
-
-                    Matrix scaleMat = Matrix.CreateScale(scaleOrDefault, scaleOrDefault);
-                    Matrix rotationMat = Matrix.CreateRotation(rotAngleOrDefault * Math.PI / 180);
-                    Matrix translateMat = Matrix.CreateTranslation(width2 + offsetX, height2 + offsetY);
+                    var (translateMat, globalTransform) = OverlayTransform.Create(
+                        Width, Height, dockedWidth, vm.Scale, vm.RotationAngle, vm.GlobalOffsetX, vm.GlobalOffsetY);
 
                     foreach (ICollimationHelper item in items)
                     {
-                        using (context.PushTransform(translateMat.Invert() * scaleMat * rotationMat * translateMat))
+                        using (context.PushTransform(globalTransform))
                         {
                             switch (item)
                             {

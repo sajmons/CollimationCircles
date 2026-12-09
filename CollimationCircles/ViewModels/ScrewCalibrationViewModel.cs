@@ -1,10 +1,12 @@
 using CollimationCircles.Extensions;
+using CollimationCircles.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using static CollimationCircles.Services.OpticalAxisService;
 
@@ -26,6 +28,11 @@ namespace CollimationCircles.ViewModels
         private (double X, double Y)? calibrationBaseline;
         private bool calibratedWithAdvanced;
         private double calibratedRotation;
+        private ScrewViewModel? calibratedScrew;
+        private CancellationTokenSource? calibrationCancellation;
+        private ScrewViewModel? pendingScrew;
+        private int pendingScrewCount;
+        private double pendingScrewRotation;
 
         public Func<bool> IsAnyLiveAnalysisActive { get; set; } = () => false;
 
@@ -58,46 +65,53 @@ namespace CollimationCircles.ViewModels
 
         public void InvalidateIfScrewChanged()
         {
-            var response = screwResponse;
-            if (response is null)
-            {
-                return;
-            }
-
             var screwVM = settingsViewModel.Items.OfType<ScrewViewModel>().FirstOrDefault();
-            if (screwVM is not null && screwVM.Count == response.Count && Math.Abs(screwVM.RotationAngle - calibratedRotation) < 0.001)
-            {
-                return;
-            }
+            bool Matches(ScrewViewModel? screw, int count, double rotation) => screwVM is not null
+                && ReferenceEquals(screwVM, screw) && screwVM.Count == count && Math.Abs(screwVM.RotationAngle - rotation) < 0.001;
+            var response = screwResponse;
+            bool completedChanged = response is not null && !Matches(calibratedScrew, response.Count, calibratedRotation);
+            bool pendingChanged = IsCalibrating && !Matches(pendingScrew, pendingScrewCount, pendingScrewRotation);
+            if (!completedChanged && !pendingChanged) return;
 
-            logger.Info("Calibration invalidated: screw settings changed (count={0}, rotation={1:F1}, calibrated rotation={2:F1})",
-                screwVM?.Count, screwVM?.RotationAngle, calibratedRotation);
-            screwResponse = null;
-            HasCalibration = false;
+            logger.Info("Calibration invalidated: screw settings changed (count={0}, rotation={1:F1})",
+                screwVM?.Count, screwVM?.RotationAngle);
+            if (pendingChanged) CancelCalibration();
+            if (completedChanged)
+            {
+                screwResponse = null;
+                calibratedScrew = null;
+                HasCalibration = false;
+                CalibrationChanged?.Invoke();
+            }
             CalibrationMessage = ResSvc.TryGetString("CalibrationScrewSettingsChanged");
-            CalibrationChanged?.Invoke();
+        }
+
+        internal void CancelForAnalysisChange()
+        {
+            if (!IsCalibrating) return;
+            CancelCalibration();
+            logger.Info("Calibration cancelled: live analysis or focus changed, or analysis stopped");
+            CalibrationMessage = ResSvc.TryGetString("CalibrationAnalysisChanged");
         }
 
         public List<(double X, double Y)>? GetResponse(int screwCount, bool advancedActive)
         {
             var response = screwResponse;
             return response is not null && response.Count == screwCount && calibratedWithAdvanced == advancedActive
-                ? response
+                ? new List<(double X, double Y)>(response)
                 : null;
         }
 
-        public void RecordOffset(Dictionary<string, double>? wavefront)
+        internal void RecordOffset(ScrewOffsetMeasurement? measurement)
         {
             lock (offsetLock)
             {
-                if (wavefront is null)
+                if (measurement is null)
                 {
                     return;
                 }
 
-                double rad = wavefront["ComaAngle"] * Math.PI / 180.0;
-                double mag = wavefront["ComaMagnitude"];
-                recentOffsets.Enqueue((mag * Math.Cos(rad), mag * Math.Sin(rad)));
+                recentOffsets.Enqueue(measurement.ToCartesian());
                 while (recentOffsets.Count > OffsetSamples)
                 {
                     recentOffsets.Dequeue();
@@ -105,7 +119,7 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        private async Task<(double X, double Y)?> MeasureOffsetAsync()
+        private async Task<(double X, double Y)?> MeasureOffsetAsync(CancellationToken cancellationToken)
         {
             lock (offsetLock)
             {
@@ -114,7 +128,7 @@ namespace CollimationCircles.ViewModels
 
             for (int i = 0; i < 600; i++)
             {
-                await Task.Delay(100);
+                await Task.Delay(100, cancellationToken);
                 lock (offsetLock)
                 {
                     if (recentOffsets.Count >= OffsetSamples)
@@ -139,6 +153,11 @@ namespace CollimationCircles.ViewModels
                 return;
             }
 
+            CancelCalibration();
+            calibrationCancellation = new CancellationTokenSource();
+            pendingScrew = screwVM;
+            pendingScrewCount = screwVM.Count;
+            pendingScrewRotation = screwVM.RotationAngle;
             pendingResponse = [];
             calibrationBaseline = null;
             logger.Info("Calibration started: screws={0}", screwVM.Count);
@@ -150,14 +169,23 @@ namespace CollimationCircles.ViewModels
         private async Task CaptureCalibrationAsync()
         {
             var screwVM = settingsViewModel.Items.OfType<ScrewViewModel>().FirstOrDefault();
-            if (screwVM is null)
+            if (!IsCalibrating || calibrationCancellation is not { } cancellation || screwVM is null)
             {
-                CancelCalibration();
                 return;
             }
 
+            var token = cancellation.Token;
             CalibrationMessage = ResSvc.TryGetString("CalibrationMeasuring");
-            var current = await MeasureOffsetAsync();
+            (double X, double Y)? current;
+            try
+            {
+                current = await MeasureOffsetAsync(token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                return;
+            }
+            if (token.IsCancellationRequested || !ReferenceEquals(calibrationCancellation, cancellation)) return;
             if (current is null)
             {
                 CalibrationMessage = ResSvc.TryGetString("CalibrationNoMeasurement");
@@ -194,7 +222,7 @@ namespace CollimationCircles.ViewModels
 
             if (CalculateCalibratedAdjustments(0.1, 0, pendingResponse) is null)
             {
-                IsCalibrating = false;
+                CancelCalibration();
                 CalibrationMessage = ResSvc.TryGetString("CalibrationScrewsTooSimilar");
                 return;
             }
@@ -204,8 +232,9 @@ namespace CollimationCircles.ViewModels
                 string.Join("; ", pendingResponse.Select((r, i) => $"S{i + 1}=({r.X:F4},{r.Y:F4})")));
             calibratedWithAdvanced = IsAdvancedAnalysisActive();
             calibratedRotation = screwVM.RotationAngle;
+            calibratedScrew = screwVM;
+            CancelCalibration();
             HasCalibration = true;
-            IsCalibrating = false;
             CalibrationMessage = ResSvc.TryGetString("CalibrationDone").F(ResSvc.TryGetString("PrimaryScrew"));
             CalibrationChanged?.Invoke();
         }
@@ -213,6 +242,10 @@ namespace CollimationCircles.ViewModels
         [RelayCommand]
         private void CancelCalibration()
         {
+            calibrationCancellation?.Cancel();
+            calibrationCancellation?.Dispose();
+            calibrationCancellation = null;
+            pendingScrew = null;
             IsCalibrating = false;
             calibrationBaseline = null;
             pendingResponse = [];
@@ -223,6 +256,7 @@ namespace CollimationCircles.ViewModels
         private void ClearCalibration()
         {
             screwResponse = null;
+            calibratedScrew = null;
             logger.Info("Calibration cleared");
             HasCalibration = false;
             CalibrationMessage = string.Empty;

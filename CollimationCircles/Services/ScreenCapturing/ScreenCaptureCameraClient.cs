@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using CollimationCircles.Messages;
-using CollimationCircles.Models;
 using CollimationCircles.Views;
 using CommunityToolkit.Mvvm.Messaging;
 using OpenCvSharp;
@@ -17,11 +16,11 @@ using System.Threading.Tasks;
 namespace CollimationCircles.Services.ScreenCapturing
 {
     /// <summary>
-    /// Camera that captures the screen content behind the application windows.
+    /// Captures the screen content behind the application windows.
     /// Pixels are read directly from the operating system as raw BGRA data and handed to the analysis as a Mat.
     /// The capture region is the stream window when it is visible and active, otherwise the main window.
     /// </summary>
-    internal class ScreenCaptureCameraClient
+    internal class ScreenCaptureCameraClient : ILocalImageSource
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
@@ -33,7 +32,7 @@ namespace CollimationCircles.Services.ScreenCapturing
         private IScreenCaptureBackend? activeBackend;
         private Task? loop;
 
-        public async Task Start(Camera camera)
+        public async Task Start(long generation)
         {
             await Stop();
 
@@ -43,7 +42,7 @@ namespace CollimationCircles.Services.ScreenCapturing
             activeBackend = backend;
             cts = new CancellationTokenSource();
             var token = cts.Token;
-            loop = Task.Run(() => CaptureLoop(backend, token));
+            loop = Task.Run(() => CaptureLoop(backend, token, generation));
         }
 
         public async Task Stop()
@@ -51,9 +50,6 @@ namespace CollimationCircles.Services.ScreenCapturing
             var source = cts;
             var task = loop;
             var backend = activeBackend;
-            cts = null;
-            loop = null;
-            activeBackend = null;
 
             if (source is null)
             {
@@ -80,12 +76,16 @@ namespace CollimationCircles.Services.ScreenCapturing
 
             await Dispatcher.UIThread.InvokeAsync(exclusion.Restore);
 
+            cts = null;
+            loop = null;
+            activeBackend = null;
             source.Dispose();
             logger.Info("Stopped screen capture camera");
         }
 
-        private async Task CaptureLoop(IScreenCaptureBackend backend, CancellationToken ct)
+        private async Task CaptureLoop(IScreenCaptureBackend backend, CancellationToken ct, long generation)
         {
+            long frameSequence = 0;
             try
             {
                 var stopwatch = new Stopwatch();
@@ -114,7 +114,8 @@ namespace CollimationCircles.Services.ScreenCapturing
                         if (!ct.IsCancellationRequested)
                         {
                             // The captured screen is already visible behind the stream window, so only the overlay is drawn.
-                            WeakReferenceMessenger.Default.Send(new MatMessage(frame, display: false));
+                            frameSequence = checked(frameSequence + 1);
+                            WeakReferenceMessenger.Default.Send(new MatMessage(frame, generation, display: false, sequence: frameSequence));
                         }
                     }
 
@@ -134,8 +135,7 @@ namespace CollimationCircles.Services.ScreenCapturing
             catch (Exception ex)
             {
                 logger.Error(ex, "Screen capture loop failed");
-                Dispatcher.UIThread.Post(() =>
-                    WeakReferenceMessenger.Default.Send(new CameraStateMessage(CameraState.Stopped, failed: true)));
+                CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<ICameraService>().ReportCaptureFailure(generation);
             }
             finally
             {
@@ -151,8 +151,16 @@ namespace CollimationCircles.Services.ScreenCapturing
                 // Stride may include row padding, so it must be passed explicitly.
                 using var source = Mat.FromPixelData(frame.Height, frame.Width, MatType.CV_8UC4, handle.AddrOfPinnedObject(), frame.Stride);
                 var bgr = new Mat();
-                Cv2.CvtColor(source, bgr, ColorConversionCodes.BGRA2BGR);
-                return bgr;
+                try
+                {
+                    Cv2.CvtColor(source, bgr, ColorConversionCodes.BGRA2BGR);
+                    return bgr;
+                }
+                catch
+                {
+                    bgr.Dispose();
+                    throw;
+                }
             }
             finally
             {

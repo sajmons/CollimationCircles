@@ -1,3 +1,4 @@
+using CollimationCircles.Devices;
 using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using Avalonia.Threading;
@@ -6,90 +7,248 @@ using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Messaging;
 using OpenCvSharp;
 using System;
+using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace CollimationCircles.Services
 {
-    internal class CameraService : ICameraService
+    internal class CameraService : ICameraService, IBufferedCameraFrameSource
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
         private const string DefaultAlpacaHost = "127.0.0.1";
         private const int DefaultAlpacaPort = 11111;
 
+        private static long nextGeneration;
         private readonly object frameSync = new();
-        private Mat? latestFrame;
+        private readonly ICameraControlService? controlService;
+        private readonly ImageFrameBuffer frameBuffer = new();
+        private ImageFrameBuffer.Session? frameSession;
+        private long frameSequence;
+        private Task queueTail = Task.CompletedTask;
+        private Camera? activeCamera;
+        private Camera? unconfirmedCamera;
+        private long generation;
+        private bool active;
+        private bool stopUnconfirmed;
 
         public bool IsAvailable { get; private set; }
         public string FullAddress { get; set; } = string.Empty;
         public bool IsPlaying { get; private set; }
 
-        public CameraService()
-        {
-            // Keep IsPlaying in sync when a camera stops on its own (e.g. capture loop error).
-            WeakReferenceMessenger.Default.Register<CameraStateMessage>(this, (r, m) =>
-            {
-                ((CameraService)r).IsPlaying = m.Value == CameraState.Playing;
-            });
+        public CameraService() : this(null) { }
 
+        internal CameraService(ICameraControlService? controlService)
+        {
+            this.controlService = controlService;
             WeakReferenceMessenger.Default.Register<MatMessage>(this, (r, m) =>
             {
                 var service = (CameraService)r;
-                lock (service.frameSync)
+                service.TryUseGeneration(m.Generation, () =>
                 {
-                    service.latestFrame?.Dispose();
-                    service.latestFrame = m.Value.Clone();
-                }
+                    if (m.Value.Empty()) return;
+                    if (m.Sequence < 0) throw new ArgumentOutOfRangeException(nameof(m.Sequence));
+                    var sequence = m.Sequence > 0 ? m.Sequence : checked(service.frameSequence + 1);
+                    var result = service.frameBuffer.Publish(service.frameSession!, sequence, m.Value);
+                    if (result == ImageFramePublishResult.Published)
+                    {
+                        service.frameSequence = sequence;
+                    }
+                });
             });
         }
 
-        private static void SendCameraStateOnUIThread(CameraState state, bool failed = false)
+        private long ChangeGeneration(bool isActive)
         {
-            if (Dispatcher.UIThread.CheckAccess())
+            lock (frameSync)
             {
-                WeakReferenceMessenger.Default.Send(new CameraStateMessage(state, failed));
-                return;
+                generation = Interlocked.Increment(ref nextGeneration);
+                active = isActive;
+                IsPlaying = false;
+                frameSequence = 0;
+                if (isActive)
+                {
+                    frameSession = frameBuffer.BeginSession(new ImageSourceIdentity.LocalSource(
+                        "camera-service", generation.ToString(CultureInfo.InvariantCulture)));
+                }
+                else
+                {
+                    if (frameSession is not null) frameBuffer.EndSession(frameSession);
+                    frameSession = null;
+                }
+                return generation;
+            }
+        }
+
+        public bool TryUseGeneration(long expected, Action action)
+        {
+            lock (frameSync)
+            {
+                if (!active || generation != expected) return false;
+                action();
+                return true;
+            }
+        }
+
+        private void SendCameraState(long expected, CameraState state, bool isActive, bool failed = false)
+        {
+            void Send()
+            {
+                lock (frameSync)
+                {
+                    if (generation != expected || active != isActive) return;
+                    WeakReferenceMessenger.Default.Send(new CameraStateMessage(state, failed));
+                }
             }
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                WeakReferenceMessenger.Default.Send(new CameraStateMessage(state, failed));
-            });
+            if (Dispatcher.UIThread.CheckAccess()) Send();
+            else Dispatcher.UIThread.Post(Send);
         }
+
+        // Registers generation change and queue position atomically, so operations run strictly in call order.
+        private (long Generation, Task Previous, TaskCompletionSource Done) Enqueue(bool isActive, Camera? startedCamera)
+        {
+            lock (frameSync)
+            {
+                var id = ChangeGeneration(isActive);
+                if (startedCamera is not null) activeCamera = startedCamera;
+                var previous = queueTail;
+                var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                queueTail = done.Task;
+                return (id, previous, done);
+            }
+        }
+
+        private ICameraControlService Control => controlService ?? Ioc.Default.GetRequiredService<ICameraControlService>();
 
         public async Task Play(Camera camera)
         {
             Guard.IsNotNull(camera);
-
-            SendCameraStateOnUIThread(CameraState.Opening);
+            var (current, previous, done) = Enqueue(true, camera);
+            SendCameraState(current, CameraState.Opening, true);
+            await previous;
             try
             {
-                await Ioc.Default.GetRequiredService<ICameraControlService>().StartCamera(camera);
-                IsPlaying = true;
-                SendCameraStateOnUIThread(CameraState.Playing);
+                lock (frameSync)
+                {
+                    if (!active || generation != current) return;
+                    if (stopUnconfirmed)
+                    {
+                        var failed = ChangeGeneration(false);
+                        logger.Error("Cannot start a camera while the previous stop is unconfirmed.");
+                        SendCameraState(failed, CameraState.StopFailed, false, failed: true);
+                        return;
+                    }
+                }
+                await Control.StartCamera(camera, current);
+                if (TryUseGeneration(current, () => IsPlaying = true))
+                    SendCameraState(current, CameraState.Playing, true);
             }
             catch (Exception ex)
             {
                 logger.Error(ex, "Failed to start camera");
-                IsPlaying = false;
-                SendCameraStateOnUIThread(CameraState.Stopped, failed: true);
+                long? cleanupGeneration = null;
+                lock (frameSync)
+                {
+                    if (active && generation == current)
+                    {
+                        cleanupGeneration = ChangeGeneration(false);
+                    }
+                    stopUnconfirmed = true;
+                    unconfirmedCamera = camera;
+                }
+                if (cleanupGeneration is long stopping)
+                    SendCameraState(stopping, CameraState.Stopping, false);
+                try
+                {
+                    await Control.StopCamera(camera);
+                    lock (frameSync) { stopUnconfirmed = false; unconfirmedCamera = null; }
+                    if (cleanupGeneration is long stopped)
+                        SendCameraState(stopped, CameraState.Stopped, false, failed: true);
+                }
+                catch (Exception cleanupError)
+                {
+                    logger.Error(cleanupError, "Failed to clean up camera after start failure");
+                    if (cleanupGeneration is long failed)
+                        SendCameraState(failed, CameraState.StopFailed, false, failed: true);
+                }
+            }
+            finally
+            {
+                done.SetResult();
             }
         }
 
         public async Task Stop(Camera camera)
         {
             Guard.IsNotNull(camera);
-
-            await Ioc.Default.GetRequiredService<ICameraControlService>().StopCamera(camera);
-            IsPlaying = false;
-            SendCameraStateOnUIThread(CameraState.Stopped);
+            var (stopped, previous, done) = Enqueue(false, null);
+            SendCameraState(stopped, CameraState.Stopping, false);
+            await previous;
+            try
+            {
+                // A failed earlier stop must be retried on the camera that failed, not on the one passed now.
+                Camera? pending;
+                lock (frameSync) pending = unconfirmedCamera;
+                if (pending is not null && !ReferenceEquals(pending, camera))
+                {
+                    await Control.StopCamera(pending);
+                    lock (frameSync) unconfirmedCamera = camera;
+                }
+                await Control.StopCamera(camera);
+                lock (frameSync) { stopUnconfirmed = false; unconfirmedCamera = null; }
+                SendCameraState(stopped, CameraState.Stopped, false);
+            }
+            catch (Exception ex)
+            {
+                lock (frameSync)
+                {
+                    stopUnconfirmed = true;
+                    unconfirmedCamera ??= camera;
+                }
+                logger.Error(ex, "Failed to stop camera");
+                SendCameraState(stopped, CameraState.StopFailed, false, failed: true);
+                throw;
+            }
+            finally
+            {
+                done.SetResult();
+            }
         }
 
-        public Mat? GetLatestFrame()
+        public void ReportCaptureFailure(long expected)
+        {
+            long stopped;
+            lock (frameSync)
+            {
+                if (!active || generation != expected) return;
+                stopped = ChangeGeneration(false);
+                stopUnconfirmed = true;
+                unconfirmedCamera ??= activeCamera;
+            }
+            SendCameraState(stopped, CameraState.StopFailed, false, failed: true);
+        }
+        public Mat? GetLatestFrame() => GetLatestFrame(out _);
+
+        public Mat? GetLatestFrame(out long frameGeneration)
         {
             lock (frameSync)
             {
-                return latestFrame is null || latestFrame.Empty() ? null : latestFrame.Clone();
+                frameGeneration = generation;
+                if (!active || frameSession is null) return null;
+                using var captured = frameBuffer.Capture();
+                return captured?.TakeImage();
+            }
+        }
+
+        public CapturedFrame? CaptureLatestFrame()
+        {
+            lock (frameSync)
+            {
+                if (!active || frameSession is null) return null;
+                using var captured = frameBuffer.Capture();
+                return captured is null ? null : new CapturedFrame(captured.TakeImage(), generation, captured.Sequence);
             }
         }
 
@@ -97,16 +256,11 @@ namespace CollimationCircles.Services
         {
             lock (frameSync)
             {
-                if (latestFrame is null || latestFrame.Empty())
-                {
-                    return Task.FromResult<byte[]?>(null);
-                }
-
-                using var snapshot = latestFrame.Clone();
-                if (snapshot.Empty())
-                {
-                    return Task.FromResult<byte[]?>(null);
-                }
+                if (!active || frameSession is null) return Task.FromResult<byte[]?>(null);
+                using var captured = frameBuffer.Capture();
+                if (captured is null) return Task.FromResult<byte[]?>(null);
+                using var snapshot = captured.TakeImage();
+                if (snapshot.Empty()) return Task.FromResult<byte[]?>(null);
 
                 Cv2.ImEncode(".png", snapshot, out var bytes);
                 return Task.FromResult<byte[]?>(bytes);

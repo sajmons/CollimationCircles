@@ -180,6 +180,7 @@
     <system:String x:Key="Text.DeviceTelescopes">Teleskope</system:String>
     <system:String x:Key="Text.DeviceCameras">Bildgebungsgeräte</system:String>
     <system:String x:Key="Text.DeviceFocusers">Fokussierer</system:String>
+    <system:String x:Key="Text.DeviceGroupSingleActiveHint">Pro Gruppe kann jeweils nur ein Gerät verbunden sein. Beim Verbinden eines weiteren Geräts wird das aktuelle getrennt.</system:String>
     <system:String x:Key="Text.DeviceStatusOk">OK</system:String>
     <system:String x:Key="Text.DeviceStatusBusy">Beschäftigt</system:String>
     <system:String x:Key="Text.DeviceStatusAlert">Fehler</system:String>
@@ -191,10 +192,12 @@
     <system:String x:Key="Text.AlpacaServerNotificationTitle">Alpaca-Server</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionSuccess">Verbindung zum Alpaca-Server hergestellt.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Verbindung zum Alpaca-Server getrennt.</system:String>
+    <system:String x:Key="Text.AlpacaServerDisconnectionFailure">Die Trennung vom Alpaca-Server konnte nicht bestätigt werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Verbindung zum Alpaca-Server fehlgeschlagen. Prüfen Sie Adresse und Port und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Verbindung zum Gerät fehlgeschlagen. Prüfen Sie Gerät und Treiber und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Verbindung zum Gerät konnte nicht getrennt werden. Prüfen Sie Gerät und Treiber und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.DeviceGroupConflict">Gerätewechsel fehlgeschlagen. Beenden Sie aktive Vorgänge, prüfen Sie den Verbindungsstatus und versuchen Sie es erneut.</system:String>
+    <system:String x:Key="Text.DeviceIdentityChangedManualStop">Die Geräteidentität hat sich geändert, während möglicherweise noch eine Bewegung läuft. Stoppen Sie diese über die Bedienelemente des Geräts und prüfen Sie das Gerät vor einer erneuten Verbindung.</system:String>
     <system:String x:Key="Text.TelescopeMount">Montierung:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Nachführung</system:String>
     <system:String x:Key="Text.TelescopeParked">Geparkt</system:String>
@@ -202,6 +205,7 @@
     <system:String x:Key="Text.TelescopeInvertUpDown">Umkehren ↑↓</system:String>
     <system:String x:Key="Text.TelescopeInvertLeftRight">Umkehren ←→</system:String>
     <system:String x:Key="Text.TelescopeStop">Stopp</system:String>
+    <system:String x:Key="Text.TelescopeStopUnconfirmed">Die Montierung bewegt sich möglicherweise noch. Prüfen Sie die Montierung und stoppen Sie sie mit ihrer Steuerung.</system:String>
     <system:String x:Key="Text.AlpacaTelescopeControl">Teleskopsteuerung</system:String>
     <system:String x:Key="Text.ManualImageLoading">Bild laden</system:String>
     <system:String x:Key="Text.TelescopeControls">Teleskopsteuerung</system:String>
@@ -246,9 +250,11 @@
     <system:String x:Key="Text.CaptureFrameReady">Bild bereit</system:String>
     <system:String x:Key="Text.CaptureStopped">Gestoppt</system:String>
     <system:String x:Key="Text.CaptureFailed">Aufnahme fehlgeschlagen</system:String>
+    <system:String x:Key="Text.CaptureStopUnconfirmed">Das Anhalten der Bildquelle wurde nicht best?tigt; die Quelle kann weiterhin aktiv sein.</system:String>
     <system:String x:Key="Text.GuidanceEstimated">Anleitung: geschätzt (nicht kalibriert)</system:String>
     <system:String x:Key="Text.GuidanceCalibrated">Anleitung: kalibriert</system:String>
     <system:String x:Key="Text.CalibrationScrewSettingsChanged">Die Schraubeneinstellungen wurden geändert. Bitte neu kalibrieren.</system:String>
+    <system:String x:Key="Text.CalibrationAnalysisChanged">Die Live-Analyse oder der Fokus wurde geändert oder die Analyse wurde gestoppt. Bitte starten Sie die Kalibrierung erneut.</system:String>
     <system:String x:Key="Text.CalibrationAddScrewFirst">Fügen Sie zuerst ein Schraubenelement hinzu.</system:String>
     <system:String x:Key="Text.CalibrationStartLiveAnalysisFirst">Starten Sie zuerst die Live-Analyse (defokussierter Stern oder Tubusanalyse).</system:String>
     <system:String x:Key="Text.CalibrationDoNotTouch">Berühren Sie das Teleskop nicht und drücken Sie dann Erfassen, um die Startposition aufzuzeichnen.</system:String>

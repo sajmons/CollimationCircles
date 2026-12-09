@@ -180,6 +180,7 @@
     <system:String x:Key="Text.DeviceTelescopes">Teleskopi</system:String>
     <system:String x:Key="Text.DeviceCameras">Slikovne naprave</system:String>
     <system:String x:Key="Text.DeviceFocusers">Fokuserji</system:String>
+    <system:String x:Key="Text.DeviceGroupSingleActiveHint">V posamezni skupini je lahko hkrati povezana samo ena naprava. Povezava druge naprave prekine trenutno.</system:String>
     <system:String x:Key="Text.DeviceStatusOk">V redu</system:String>
     <system:String x:Key="Text.DeviceStatusBusy">Zasedeno</system:String>
     <system:String x:Key="Text.DeviceStatusAlert">Opozorilo</system:String>
@@ -191,10 +192,12 @@
     <system:String x:Key="Text.AlpacaServerNotificationTitle">Strežnik Alpaca</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionSuccess">Povezava s strežnikom Alpaca je vzpostavljena.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Povezava s strežnikom Alpaca je prekinjena.</system:String>
+    <system:String x:Key="Text.AlpacaServerDisconnectionFailure">Odklopa od strežnika Alpaca ni bilo mogoče potrditi. Preverite povezavo in poskusite znova.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Povezava s strežnikom Alpaca ni uspela. Preverite naslov in vrata ter poskusite znova.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Povezava z napravo ni uspela. Preverite napravo in gonilnik ter poskusite znova.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Prekinitev povezave z napravo ni uspela. Preverite napravo in gonilnik ter poskusite znova.</system:String>
     <system:String x:Key="Text.DeviceGroupConflict">Menjava naprav ni uspela. Ustavite aktivno delovanje, preverite povezavo naprav in poskusite znova.</system:String>
+    <system:String x:Key="Text.DeviceIdentityChangedManualStop">Identiteta naprave se je spremenila, gibanje pa je morda še aktivno. Ustavite ga z lastnimi kontrolami naprave in pred ponovno povezavo preverite napravo.</system:String>
     <system:String x:Key="Text.TelescopeMount">Montaža:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Sledenje</system:String>
     <system:String x:Key="Text.TelescopeParked">Parkirano</system:String>
@@ -202,6 +205,7 @@
     <system:String x:Key="Text.TelescopeInvertUpDown">Obrni ↑↓</system:String>
     <system:String x:Key="Text.TelescopeInvertLeftRight">Obrni ←→</system:String>
     <system:String x:Key="Text.TelescopeStop">Ustavi</system:String>
+    <system:String x:Key="Text.TelescopeStopUnconfirmed">Montaža se morda še premika. Preverite montažo in jo ustavite z njenim krmilnikom.</system:String>
     <system:String x:Key="Text.AlpacaTelescopeControl">Nadzor teleskopa</system:String>
     <system:String x:Key="Text.ManualImageLoading">Naloži sliko</system:String>
     <system:String x:Key="Text.TelescopeControls">Nadzor teleskopa</system:String>
@@ -246,9 +250,11 @@
     <system:String x:Key="Text.CaptureFrameReady">Sličica je pripravljena</system:String>
     <system:String x:Key="Text.CaptureStopped">Ustavljeno</system:String>
     <system:String x:Key="Text.CaptureFailed">Zajem ni uspel</system:String>
+    <system:String x:Key="Text.CaptureStopUnconfirmed">Ustavitev vira slike ni potrjena; vir je lahko ?e vedno aktiven.</system:String>
     <system:String x:Key="Text.GuidanceEstimated">Navodilo: ocena (ni kalibrirano)</system:String>
     <system:String x:Key="Text.GuidanceCalibrated">Navodilo: kalibrirano</system:String>
     <system:String x:Key="Text.CalibrationScrewSettingsChanged">Nastavitve vijakov so se spremenile. Prosimo, ponovno kalibrirajte.</system:String>
+    <system:String x:Key="Text.CalibrationAnalysisChanged">Analiza v živo ali fokus se je spremenil oziroma se je analiza ustavila. Ponovno zaženite kalibracijo.</system:String>
     <system:String x:Key="Text.CalibrationAddScrewFirst">Najprej dodajte element vijak.</system:String>
     <system:String x:Key="Text.CalibrationStartLiveAnalysisFirst">Najprej zaženite analizo v živo (defokusirana zvezda ali optična cev).</system:String>
     <system:String x:Key="Text.CalibrationDoNotTouch">Ne dotikajte se teleskopa, nato pritisnite Zajemi za zapis začetnega položaja.</system:String>

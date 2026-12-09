@@ -69,7 +69,7 @@
                             Classes="deviceStop"
                             Content="{DynamicResource Text.TelescopeStop}"
                             Command="{Binding StopTelescopeCommand}"
-                            IsEnabled="{Binding CanControlTelescope}" />
+                            IsEnabled="{Binding CanStopTelescope}" />
                     <Button Content="→"
                             Grid.Row="1" Grid.Column="2"
                             IsEnabled="{Binding CanHoldTelescopeDirection}"

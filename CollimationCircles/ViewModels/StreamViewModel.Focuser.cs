@@ -1,4 +1,5 @@
 using CollimationCircles.Models;
+using CollimationCircles.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
@@ -11,7 +12,12 @@ namespace CollimationCircles.ViewModels
 {
     public partial class StreamViewModel
     {
-        private readonly Services.Alpaca.AlpacaFocuserClient alpacaFocuserClient = new();
+        private readonly IFocuserControlService focuserControlService;
+        private long focuserSelectionVersion;
+        private long focuserMotionVersion;
+        private int pendingFocuserHalts;
+        private bool focuserMoveCallInProgress;
+        private bool focuserHaltConfirmedWhileMoveInFlight;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanControlFocuser))]
@@ -51,14 +57,10 @@ namespace CollimationCircles.ViewModels
         public bool HasFocusers => Focusers.Count > 0;
 
         public bool CanControlFocuser =>
-            IsServerConnected
-            && !IsServerBusy
-            && !IsFocuserBusy
-            && SelectedFocuser?.CanOperate is true
-            && HasFocusers;
+            ViewModelCommandGuards.CanControlFocuser(IsServerConnected, IsServerBusy, IsFocuserBusy, SelectedFocuser, HasFocusers);
 
-        public bool CanMoveFocuser => CanControlFocuser && !IsFocuserMoving;
-        public bool CanHaltFocuser => IsServerConnected && SelectedFocuser?.CanOperate is true && IsFocuserMoving;
+        public bool CanMoveFocuser => ViewModelCommandGuards.CanMoveFocuser(CanControlFocuser, IsFocuserMoving);
+        public bool CanHaltFocuser => ViewModelCommandGuards.CanHaltFocuser(IsServerConnected, SelectedFocuser, IsFocuserMoving);
 
         partial void OnFocusersChanged(ObservableCollection<Focuser>? oldValue, ObservableCollection<Focuser> newValue)
         {
@@ -80,20 +82,24 @@ namespace CollimationCircles.ViewModels
 
         partial void OnSelectedFocuserChanged(Focuser? oldValue, Focuser? newValue)
         {
+            focuserSelectionVersion++;
             if (oldValue is not null)
             {
                 oldValue.PropertyChanged -= SelectedDevice_PropertyChanged;
-                oldValue.LocalOperationInProgress = false;
+                if (!IsFocuserMoving && !IsFocuserBusy)
+                    oldValue.LocalOperationInProgress = false;
             }
             if (newValue is not null)
             {
                 newValue.PropertyChanged += SelectedDevice_PropertyChanged;
+                UpdateFocuserOperationStatus();
             }
             OnPropertyChanged(nameof(CanHaltFocuser));
             FocuserPosition = null;
 
             if (newValue is null)
             {
+                IsFocuserBusy = false;
                 return;
             }
 
@@ -114,11 +120,15 @@ namespace CollimationCircles.ViewModels
 
         private async Task SelectFocuserAsync(Focuser focuser)
         {
+            var selectionVersion = focuserSelectionVersion;
+            var endpoint = focuser.CaptureEndpoint();
             focuser.OperationError = false;
             IsFocuserBusy = true;
             try
             {
-                FocuserPosition = await alpacaFocuserClient.SelectFocuserAsync(focuser);
+                var position = await focuserControlService.SelectFocuserAsync(focuser);
+                if (selectionVersion == focuserSelectionVersion && focuser.IsCurrentEndpoint(endpoint.Revision))
+                    FocuserPosition = position;
             }
             catch (Exception ex)
             {
@@ -127,7 +137,10 @@ namespace CollimationCircles.ViewModels
             }
             finally
             {
-                IsFocuserBusy = false;
+                if (selectionVersion == focuserSelectionVersion)
+                    IsFocuserBusy = false;
+                else if (!ReferenceEquals(focuser, SelectedFocuser) && !IsFocuserMoving)
+                    focuser.LocalOperationInProgress = false;
             }
         }
 
@@ -145,40 +158,88 @@ namespace CollimationCircles.ViewModels
             }
 
             var focuser = SelectedFocuser;
+            if (focuser is null)
+                return;
             var steps = direction * SelectedFocuserStep * (InvertFocuserDirection ? -1 : 1);
-            if (focuser is not null)
-            {
-                focuser.OperationError = false;
-            }
+            focuser.OperationError = false;
+            var motionVersion = ++focuserMotionVersion;
+            var endpoint = focuser.CaptureEndpoint();
+            bool unconfirmed = false;
+            focuserMoveCallInProgress = true;
+            focuserHaltConfirmedWhileMoveInFlight = false;
             IsFocuserMoving = true;
             try
             {
-                FocuserPosition = await alpacaFocuserClient.MoveByAsync(steps);
+                var position = await focuserControlService.MoveByAsync(steps);
+                if (motionVersion == focuserMotionVersion && ReferenceEquals(focuser, SelectedFocuser) && focuser.IsCurrentEndpoint(endpoint.Revision))
+                    FocuserPosition = position;
+            }
+            catch (FocuserMotionUnconfirmedException ex)
+            {
+                if (motionVersion == focuserMotionVersion)
+                {
+                    unconfirmed = true;
+                    if (pendingFocuserHalts == 0)
+                    {
+                        focuser.OperationError = true;
+                        logger.Error(ex, "Focuser movement could not be confirmed stopped.");
+                        notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("DeviceGroupConflict"));
+                    }
+                }
             }
             catch (Exception ex)
             {
-                if (focuser is not null)
+                if (motionVersion == focuserMotionVersion && pendingFocuserHalts == 0)
                 {
                     focuser.OperationError = true;
+                    logger.Error(ex, $"Failed to move focuser by {steps} steps.");
                 }
-                logger.Error(ex, $"Failed to move focuser by {steps} steps.");
             }
             finally
             {
-                IsFocuserMoving = false;
+                focuserMoveCallInProgress = false;
+                if (focuserHaltConfirmedWhileMoveInFlight || (motionVersion == focuserMotionVersion && !unconfirmed))
+                {
+                    focuserHaltConfirmedWhileMoveInFlight = false;
+                    IsFocuserMoving = false;
+                }
             }
         }
 
         [RelayCommand]
         private async Task HaltFocuser()
         {
+            await TryHaltFocuserAsync();
+        }
+
+        private async Task<bool> TryHaltFocuserAsync()
+        {
+            pendingFocuserHalts++;
             try
             {
-                await alpacaFocuserClient.HaltAsync();
+                await focuserControlService.HaltAsync();
+                focuserMotionVersion++;
+                if (focuserMoveCallInProgress)
+                {
+                    focuserHaltConfirmedWhileMoveInFlight = true;
+                    logger.Info("Focuser stop confirmed; waiting for the outstanding move operation to finish.");
+                    return false;
+                }
+                IsFocuserMoving = false;
+                return true;
             }
             catch (Exception ex)
             {
+                focuserHaltConfirmedWhileMoveInFlight = false;
+                if (SelectedFocuser is not null)
+                    SelectedFocuser.OperationError = true;
                 logger.Error(ex, "Failed to halt focuser.");
+                notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("DeviceGroupConflict"));
+                return false;
+            }
+            finally
+            {
+                pendingFocuserHalts--;
             }
         }
 
@@ -186,7 +247,7 @@ namespace CollimationCircles.ViewModels
         {
             try
             {
-                var found = await Task.Run(() => alpacaFocuserClient.DiscoverFocusersAsync(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
+                var found = await Task.Run(() => focuserControlService.DiscoverFocusersAsync(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
                 Focusers = new ObservableCollection<Focuser>(found);
             }
             catch (TimeoutException ex)
@@ -203,11 +264,11 @@ namespace CollimationCircles.ViewModels
 
         private void ResetFocuserState()
         {
+            focuserControlService.ClearSelectedFocuser();
+            IsFocuserMoving = false;
             Focusers = [];
             SelectedFocuser = null;
             FocuserPosition = null;
-            IsFocuserMoving = false;
-            alpacaFocuserClient.ClearSelectedFocuser();
         }
     }
 }

@@ -1,14 +1,15 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 namespace CollimationCircles.Controls
 {
     public static class PointerHoldCommand
     {
-        private static readonly AttachedProperty<bool> IsPointerDownProperty =
-            AvaloniaProperty.RegisterAttached<Control, bool>("IsPointerDown", typeof(PointerHoldCommand));
+        private static readonly ConditionalWeakTable<Control, PointerHoldStateMachine> HoldStates = new();
 
         public static readonly AttachedProperty<bool> IsEnabledProperty =
             AvaloniaProperty.RegisterAttached<Control, bool>("IsEnabled", typeof(PointerHoldCommand));
@@ -63,24 +64,23 @@ namespace CollimationCircles.Controls
                 control.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, handledEventsToo: true);
                 control.AddHandler(InputElement.PointerReleasedEvent, OnPointerReleased, handledEventsToo: true);
                 control.AddHandler(InputElement.PointerCaptureLostEvent, OnPointerCaptureLost, handledEventsToo: true);
+                control.AddHandler(InputElement.LostFocusEvent, OnLostFocus, handledEventsToo: true);
             }
             else
             {
-                if (TryEndHold(control))
-                {
-                    ExecuteRelease(control);
-                }
+                TryEndHoldAndRelease(control);
                 control.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressed);
                 control.RemoveHandler(InputElement.PointerReleasedEvent, OnPointerReleased);
                 control.RemoveHandler(InputElement.PointerCaptureLostEvent, OnPointerCaptureLost);
+                control.RemoveHandler(InputElement.LostFocusEvent, OnLostFocus);
             }
         }
 
         private static void OnControlEnabledChanged(Control control, AvaloniaPropertyChangedEventArgs e)
         {
-            if (GetIsEnabled(control) && !control.IsEnabled && TryEndHold(control))
+            if (GetIsEnabled(control) && !control.IsEnabled)
             {
-                ExecuteRelease(control);
+                TryEndHoldAndRelease(control);
             }
         }
 
@@ -91,7 +91,8 @@ namespace CollimationCircles.Controls
                 return;
             }
 
-            if (control.GetValue(IsPointerDownProperty))
+            var state = GetState(control);
+            if (state.IsHolding)
             {
                 e.Handled = true;
                 return;
@@ -99,9 +100,8 @@ namespace CollimationCircles.Controls
 
             var command = GetPressedCommand(control);
             var parameter = GetPressedCommandParameter(control);
-            if (command?.CanExecute(parameter) == true)
+            if (command?.CanExecute(parameter) == true && state.TryBeginHold())
             {
-                control.SetValue(IsPointerDownProperty, true);
                 e.Pointer.Capture(control);
                 command.Execute(parameter);
             }
@@ -133,21 +133,31 @@ namespace CollimationCircles.Controls
 
         private static void OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
         {
-            if (sender is Control control && TryEndHold(control))
+            if (sender is Control control)
             {
-                ExecuteRelease(control);
+                TryEndHoldAndRelease(control);
             }
         }
 
-        private static bool TryEndHold(Control control)
+        private static void OnLostFocus(object? sender, RoutedEventArgs e)
         {
-            if (!control.GetValue(IsPointerDownProperty))
+            if (sender is Control control)
             {
-                return false;
+                TryEndHoldAndRelease(control);
             }
+        }
 
-            control.SetValue(IsPointerDownProperty, false);
-            return true;
+        private static PointerHoldStateMachine GetState(Control control) =>
+            HoldStates.GetValue(control, _ => new PointerHoldStateMachine());
+
+        private static bool TryEndHold(Control control) => GetState(control).TryEndHold();
+
+        private static void TryEndHoldAndRelease(Control control)
+        {
+            if (TryEndHold(control))
+            {
+                ExecuteRelease(control);
+            }
         }
 
         private static void ExecuteRelease(Control control)

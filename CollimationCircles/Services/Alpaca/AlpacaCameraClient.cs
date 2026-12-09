@@ -19,7 +19,7 @@ using CollimationCircles.Helper;
 
 namespace CollimationCircles.Services.Alpaca
 {
-    internal class AlpacaCameraClient : ICameraDetect
+    internal class AlpacaCameraClient : IAlpacaCameraClient
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
@@ -31,7 +31,8 @@ namespace CollimationCircles.Services.Alpaca
         private const int DiscoveryTimeoutSeconds = 5;
         private const short MaxFallbackProbeBin = 4;
 
-        private static readonly HttpClient httpClient = AlpacaHttpClientFactory.Create(TimeSpan.FromSeconds(DiscoveryTimeoutSeconds));
+        private static readonly HttpClient defaultHttpClient = AlpacaHttpClientFactory.Create(TimeSpan.FromSeconds(DiscoveryTimeoutSeconds));
+        private readonly HttpClient httpClient;
 
         private readonly object sync = new();
 
@@ -48,6 +49,13 @@ namespace CollimationCircles.Services.Alpaca
 
         private bool connected;
         private CancellationTokenSource? probeCts;
+
+        public AlpacaCameraClient() : this(defaultHttpClient) { }
+
+        internal AlpacaCameraClient(HttpClient httpClient)
+        {
+            this.httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        }
 
         public bool IsConnected => connected;        
 
@@ -75,7 +83,6 @@ namespace CollimationCircles.Services.Alpaca
         public async Task Disconnect()
         {
             var wasConnected = connected;
-            connected = false;
             probeCts?.Cancel();
 
             if (!wasConnected && device is null)
@@ -85,9 +92,10 @@ namespace CollimationCircles.Services.Alpaca
 
             logger.Info("Disconnecting from Alpaca server");
             await Stop(new Camera());
+            connected = false;
         }
 
-        private static async Task<List<Camera>> DiscoverAsync(string address, int port, CancellationToken token = default)
+        private async Task<List<Camera>> DiscoverAsync(string address, int port, CancellationToken token = default)
         {
             var (cameras, discoveryError) = await GetConfiguredCamerasAsync(address, port);
 
@@ -111,7 +119,7 @@ namespace CollimationCircles.Services.Alpaca
             return cameras;
         }
 
-        private static async Task<(List<Camera> Cameras, Exception? Error)> GetConfiguredCamerasAsync(string address, int port)
+        private async Task<(List<Camera> Cameras, Exception? Error)> GetConfiguredCamerasAsync(string address, int port)
         {
             var endpoint = BuildConfiguredDevicesEndpoint(address, port);
 
@@ -316,7 +324,7 @@ namespace CollimationCircles.Services.Alpaca
                 || ex.Message.Contains("\"ErrorNumber\":1004", StringComparison.OrdinalIgnoreCase);
         }
 
-        public async Task Start(Camera camera)
+        public async Task Start(Camera camera, long generation)
         {
             await Stop(camera);
 
@@ -325,19 +333,24 @@ namespace CollimationCircles.Services.Alpaca
                 throw new InvalidOperationException("Not connected to an Alpaca server.");
             }
 
-            // Alpaca servers
-            var (current, _) = await GetConfiguredCamerasAsync(camera.ServerAddress, camera.ServerPort);
-            var match = current.FirstOrDefault(c => c.Name == camera.Name);
-            if (match is not null && match.DeviceNumber != camera.DeviceNumber)
+            var (current, discoveryError) = await GetConfiguredCamerasAsync(camera.ServerAddress, camera.ServerPort);
+            if (discoveryError is null)
             {
-                logger.Info($"Alpaca device number for '{camera.Name}' changed from {camera.DeviceNumber} to {match.DeviceNumber}");
-                camera.DeviceNumber = match.DeviceNumber;
+                var match = AlpacaCameraIdentity.Resolve(camera, current);
+                if (match.DeviceNumber != camera.DeviceNumber)
+                    logger.Info($"Alpaca device number for '{camera.Name}' changed from {camera.DeviceNumber} to {match.DeviceNumber}");
+                AlpacaCameraIdentity.UpdateEndpoint(camera, match);
+            }
+            else if (!string.IsNullOrWhiteSpace(camera.AlpacaUniqueId))
+            {
+                throw new InvalidOperationException("Cannot verify the selected Alpaca camera identity.", discoveryError);
             }
 
             logger.Info($"Connecting to Alpaca camera at {camera.ServerAddress}:{camera.ServerPort}, device number {camera.DeviceNumber}");
             var dev = new AlpacaCamera(ServiceType.Http, camera.ServerAddress, camera.ServerPort, camera.DeviceNumber, true, null);
+            device = dev;
             dev.ImageArrayTransferType = ImageArrayTransferType.BestAvailable;
-            
+
             try
             {
                 camera.Controls = await Task.Run(() =>
@@ -349,27 +362,24 @@ namespace CollimationCircles.Services.Alpaca
             catch (TimeoutException ex)
             {
                 logger.Error(ex, $"Timed out connecting to Alpaca camera at {camera.ServerAddress}:{camera.ServerPort}. Check that the server is running and reachable.");
-                DisposeQuietly(dev);
                 throw;
             }
             catch (Exception ex)
             {
                 logger.Error(ex, $"Failed to connect to Alpaca camera at {camera.ServerAddress}:{camera.ServerPort}, device number {camera.DeviceNumber}");
-                DisposeQuietly(dev);
                 throw;
             }
 
             logger.Info($"Connected to Alpaca camera '{camera.Name}'");
             driverPrefersBinnedRoi = false;
-            PublishCameraScale(dev);
+            PublishCameraScale(dev, generation);
             ResolveImageMetadata(dev);
-            device = dev;
             cts = new CancellationTokenSource();
             var token = cts.Token;
-            loop = Task.Run(() => CaptureLoop(dev, token));
+            loop = Task.Run(() => CaptureLoop(dev, token, generation));
         }
 
-        private void PublishCameraScale(AlpacaCamera dev)
+        private void PublishCameraScale(AlpacaCamera dev, long generation)
         {
             double pixelUm = 0;
             try
@@ -391,8 +401,9 @@ namespace CollimationCircles.Services.Alpaca
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 var settings = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<CollimationCircles.ViewModels.SettingsViewModel>();
-                if (settings is null) return;
-                if (pixelUm > 0) settings.CameraPixelSizeUm = pixelUm;
+                if (settings is null || pixelUm <= 0) return;
+                CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<ICameraService>()
+                    .TryUseGeneration(generation, () => settings.CameraPixelSizeUm = pixelUm);
             });
         }
 
@@ -507,7 +518,6 @@ namespace CollimationCircles.Services.Alpaca
             var dev = device;
             cts = null;
             loop = null;
-            device = null;
 
             if (source is null && dev is null)
             {
@@ -529,16 +539,13 @@ namespace CollimationCircles.Services.Alpaca
                 logger.Warn($"Alpaca capture loop ended with error: {ex.Message}");
             }
 
+            source?.Dispose();
             if (dev is not null)
             {
-                await Task.Run(() =>
-                {
-                    try { dev.Connected = false; } catch (Exception ex) { logger.Warn($"Alpaca disconnect failed: {ex.Message}"); }
-                    DisposeQuietly(dev);
-                });
+                await Task.Run(() => dev.Connected = false);
+                device = null;
+                DisposeQuietly(dev);
             }
-
-            source?.Dispose();
         }
 
         public void SetControl(Camera camera, ControlType controlName, double value)
@@ -792,8 +799,9 @@ namespace CollimationCircles.Services.Alpaca
             return true;
         }
 
-        private async Task CaptureLoop(AlpacaCamera dev, CancellationToken ct)
+        private async Task CaptureLoop(AlpacaCamera dev, CancellationToken ct, long generation)
         {
+            long frameSequence = 0;
             int appliedBin = 0;
             double appliedGain = double.NaN;
 
@@ -837,7 +845,7 @@ namespace CollimationCircles.Services.Alpaca
                         appliedGain = gain;
                     }
 
-                    PublishCaptureProgress(CameraCaptureStage.Exposing, 0, Res("CaptureExposing"), true);
+                    PublishCaptureProgress(generation, CameraCaptureStage.Exposing, 0, Res("CaptureExposing"), true);
                     bool exposureStarted = false;
                     for (int startAttempt = 1; startAttempt <= 3 && !exposureStarted; startAttempt++)
                     {
@@ -899,39 +907,36 @@ namespace CollimationCircles.Services.Alpaca
                         {
                             var elapsed = Stopwatch.GetElapsedTime(exposureStart, now).TotalSeconds;
                             var progress = Math.Clamp(elapsed / exposureDurationSec, 0d, 0.98d);
-                            PublishCaptureProgress(CameraCaptureStage.Exposing, progress, Res("CaptureExposingProgress").F(elapsed, exposureDurationSec), true);
+                            PublishCaptureProgress(generation, CameraCaptureStage.Exposing, progress, Res("CaptureExposingProgress").F(elapsed, exposureDurationSec), true);
                             nextExposureUpdate = now + exposureUpdateStep;
                         }
 
                         await Task.Delay(20, ct);
                     }
 
-                    PublishCaptureProgress(CameraCaptureStage.Exposing, 1, Res("CaptureExposureComplete"), true);
+                    PublishCaptureProgress(generation, CameraCaptureStage.Exposing, 1, Res("CaptureExposureComplete"), true);
 
                     Array? imageData = null;
-                    PublishCaptureProgress(CameraCaptureStage.Downloading, 0, Res("CaptureDownloadingImage"), true);
+                    PublishCaptureProgress(generation, CameraCaptureStage.Downloading, 0, Res("CaptureDownloadingImage"), true);
                     for (int readAttempt = 1; readAttempt <= 3; readAttempt++)
                     {
-                        PublishCaptureProgress(CameraCaptureStage.Downloading, (readAttempt - 1) / 3d, Res("CaptureDownloadingAttempt").F(readAttempt, 3), true);
+                        PublishCaptureProgress(generation, CameraCaptureStage.Downloading, (readAttempt - 1) / 3d, Res("CaptureDownloadingAttempt").F(readAttempt, 3), true);
                         try
                         {
                             var downloadStart = Stopwatch.GetTimestamp();
                             var readTask = Task.Run(() => dev.ImageArray as Array, ct);
 
-                            while (!readTask.IsCompleted)
+                            imageData = await AwaitDownloadAsync(readTask, () =>
                             {
                                 var elapsedMs = Stopwatch.GetElapsedTime(downloadStart).TotalMilliseconds;
                                 var animated = ((elapsedMs % 1000d) / 1000d) * 0.8d + 0.1d;
                                 PublishCaptureProgress(
+                                    generation,
                                     CameraCaptureStage.Downloading,
                                     animated,
                                     Res("CaptureDownloadingAttemptElapsed").F(readAttempt, 3, elapsedMs),
                                     true);
-
-                                await Task.Delay(50, ct);
-                            }
-
-                            imageData = await readTask;
+                            }, ct);
                             break;
                         }
                         catch (ASCOM.DriverException ex) when (IsNoImageAvailable(ex))
@@ -944,45 +949,64 @@ namespace CollimationCircles.Services.Alpaca
 
                     if (imageData is null)
                     {
-                        PublishCaptureProgress(CameraCaptureStage.Idle, 0, Res("CaptureWaitingForNextFrame"), false);
+                        PublishCaptureProgress(generation, CameraCaptureStage.Idle, 0, Res("CaptureWaitingForNextFrame"), false);
                         await Task.Delay(100, ct);
                         continue;
                     }
 
-                    PublishCaptureProgress(CameraCaptureStage.Downloading, 1, Res("CaptureDownloadComplete"), true);
+                    PublishCaptureProgress(generation, CameraCaptureStage.Downloading, 1, Res("CaptureDownloadComplete"), true);
 
-                    PublishCaptureProgress(CameraCaptureStage.Processing, 0, Res("CaptureProcessingFrame"), true);
-                    var frame = FitsUtils.ToFrame(imageData, effectiveBayerPattern);
-                    PublishCaptureProgress(CameraCaptureStage.Processing, 1, Res("CaptureFrameReady"), frame is not null);
+                    PublishCaptureProgress(generation, CameraCaptureStage.Processing, 0, Res("CaptureProcessingFrame"), true);
+                    using var frame = FitsUtils.ToFrame(imageData, effectiveBayerPattern);
+                    PublishCaptureProgress(generation, CameraCaptureStage.Processing, 1, Res("CaptureFrameReady"), frame is not null);
                     if (frame is not null)
                     {
-                        WeakReferenceMessenger.Default.Send(new MatMessage(frame));
-                        frame.Dispose();
+                        frameSequence = checked(frameSequence + 1);
+                        WeakReferenceMessenger.Default.Send(new MatMessage(frame, generation, sequence: frameSequence));
                     }
                     else
                     {
-                        PublishCaptureProgress(CameraCaptureStage.Idle, 0, Res("CaptureWaitingForNextFrame"), false);
+                        PublishCaptureProgress(generation, CameraCaptureStage.Idle, 0, Res("CaptureWaitingForNextFrame"), false);
                     }
                 }
             }
             catch (OperationCanceledException)
             {
                 try { dev.AbortExposure(); } catch { }
-                PublishCaptureProgress(CameraCaptureStage.Idle, 0, Res("CaptureStopped"), false);
+                PublishCaptureProgress(generation, CameraCaptureStage.Idle, 0, Res("CaptureStopped"), false);
             }
             catch (Exception ex)
             {
                 logger.Error(ex, "Alpaca capture loop failed");
-                PublishCaptureProgress(CameraCaptureStage.Idle, 0, Res("CaptureFailed"), false);
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                    WeakReferenceMessenger.Default.Send(new CameraStateMessage(CameraState.Stopped, failed: true)));
+                PublishCaptureProgress(generation, CameraCaptureStage.Idle, 0, Res("CaptureFailed"), false);
+                CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<ICameraService>().ReportCaptureFailure(generation);
             }
         }
 
-        private static void PublishCaptureProgress(CameraCaptureStage stage, double progress, string status, bool isActive)
+        internal static async Task<T> AwaitDownloadAsync<T>(Task<T> download, Action progress, CancellationToken ct)
+        {
+            try
+            {
+                while (!download.IsCompleted)
+                {
+                    progress();
+                    await Task.Delay(50, ct);
+                }
+            }
+            finally
+            {
+                // The synchronous driver call cannot be cancelled once it has started.
+                await download;
+            }
+
+            ct.ThrowIfCancellationRequested();
+            return await download;
+        }
+
+        private static void PublishCaptureProgress(long generation, CameraCaptureStage stage, double progress, string status, bool isActive)
         {
             WeakReferenceMessenger.Default.Send(new CameraCaptureProgressMessage(
-                new CameraCaptureProgress(stage, Math.Clamp(progress, 0, 1), status, isActive)));
+                new CameraCaptureProgress(stage, Math.Clamp(progress, 0, 1), status, isActive), generation));
         }
 
         private static bool IsNoImageAvailable(ASCOM.DriverException ex)

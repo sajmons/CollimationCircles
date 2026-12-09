@@ -17,9 +17,8 @@
                 <DockPanel
                     LastChildFill="True"
                     HorizontalSpacing="{DynamicResource ControlSpacing}">                    
-                    <ToggleButton
+                    <Button
                         Theme="{DynamicResource ToolbarButton}"
-                        IsChecked="{Binding IsPlaying}"
                         Command="{Binding PlayPauseCommand}"
                         ToolTip.Tip="{DynamicResource Text.PlayStopCameraVideoStream}"
                         DockPanel.Dock="Right">
@@ -28,30 +27,16 @@
                                 Width="{DynamicResource PathIconWidth}"
                                 Height="{DynamicResource PathIconHeight}"
                                 Foreground="{DynamicResource Color2}"
-                                Classes="visibility-on"
+                                IsVisible="{Binding IsPlaying}"
                                 Data="{StaticResource IconData.Stop}" />
                             <PathIcon
                                 Width="{DynamicResource PathIconWidth}"
                                 Height="{DynamicResource PathIconHeight}"
                                 Foreground="{DynamicResource Color2}"
-                                Classes="visibility-off"
+                                IsVisible="{Binding !IsPlaying}"
                                 Data="{StaticResource IconData.Play}" />
                         </Panel>
-                        <ToggleButton.Styles>
-                            <Style Selector="ToggleButton PathIcon.visibility-on">
-                                <Setter Property="IsVisible" Value="False"/>
-                            </Style>
-                            <Style Selector="ToggleButton:checked PathIcon.visibility-on">
-                                <Setter Property="IsVisible" Value="True"/>
-                            </Style>
-                            <Style Selector="ToggleButton PathIcon.visibility-off">
-                                <Setter Property="IsVisible" Value="True"/>
-                            </Style>
-                            <Style Selector="ToggleButton:checked PathIcon.visibility-off">
-                                <Setter Property="IsVisible" Value="False"/>
-                            </Style>
-                        </ToggleButton.Styles>
-                    </ToggleButton>
+                    </Button>
                     <TextBlock Text="{Binding SelectedCamera.Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </DockPanel>
             </StackPanel>

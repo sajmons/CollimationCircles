@@ -12,7 +12,8 @@ namespace CollimationCircles.Messages
 
     public record CameraCaptureProgress(CameraCaptureStage Stage, double Progress, string Status, bool IsActive);
 
-    public class CameraCaptureProgressMessage(CameraCaptureProgress progress) : ValueChangedMessage<CameraCaptureProgress>(progress)
+    public class CameraCaptureProgressMessage(CameraCaptureProgress progress, long generation) : ValueChangedMessage<CameraCaptureProgress>(progress)
     {
+        public long Generation { get; } = generation;
     }
 }

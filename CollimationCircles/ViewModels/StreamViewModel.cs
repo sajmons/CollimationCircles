@@ -2,7 +2,6 @@ using Avalonia.Threading;
 using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
-using CollimationCircles.Services.Alpaca;
 using CollimationCircles.Services.ScreenCapturing;
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -25,7 +24,7 @@ namespace CollimationCircles.ViewModels
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly ICameraControlService cameraControlService;
         private readonly ICameraService cameraService;
-        private readonly AlpacaTelescopeClient alpacaTelescopeClient = new();
+        private readonly ITelescopeControlService telescopeControlService;
         private int telescopeMotionStartInProgress;
         private CancellationTokenSource? telescopeMotionStartCancellation;
         private bool telescopeMotionStopRequested;
@@ -33,6 +32,9 @@ namespace CollimationCircles.ViewModels
         private TaskCompletionSource? telescopeMotionCompletion;
         private readonly SemaphoreSlim telescopeSettingsGate = new(1, 1);
         private bool suppressTelescopeStateDispatch;
+        private long telescopeSelectionVersion;
+        private Task? telescopeSelectionTask;
+        private long? telescopeBusySelectionVersion;
         private ObservableCollection<TelescopeMount>? trackedTelescopeMounts;
 
         [ObservableProperty]
@@ -44,7 +46,8 @@ namespace CollimationCircles.ViewModels
 
         public bool CanExecutePlayPause
         {
-            get => IsPlaying || (SelectedCamera is not null && !string.IsNullOrEmpty(SelectedCamera.Name) && CanControlCamera);
+            get => SelectedCamera?.LocalOperationInProgress is not true &&
+                (IsPlaying || (SelectedCamera is not null && !string.IsNullOrEmpty(SelectedCamera.Name) && CanControlCamera));
         }
 
         public bool CanControlCamera => SelectedCamera?.CanOperate is true &&
@@ -171,13 +174,34 @@ namespace CollimationCircles.ViewModels
 
         public bool CanHoldTelescopeDirection => CanControlTelescope;
 
+        public bool CanStopTelescope => CanExecuteStopTelescopeMotion();
+
         public StreamViewModel(INotificationService notificationService)
+            : this(notificationService, Ioc.Default.GetRequiredService<ITelescopeControlService>(), Ioc.Default.GetRequiredService<IDeviceStatusService>(), Ioc.Default.GetRequiredService<ICameraService>())
+        {
+        }
+
+        internal StreamViewModel(INotificationService notificationService, ITelescopeControlService telescopeClient, IDeviceStatusService statusService)
+            : this(notificationService, telescopeClient, statusService, Ioc.Default.GetRequiredService<ICameraService>())
+        {
+        }
+
+
+        internal StreamViewModel(INotificationService notificationService, ITelescopeControlService telescopeClient, IDeviceStatusService statusService, ICameraService cameraService)
+            : this(notificationService, telescopeClient, statusService, cameraService, Ioc.Default.GetRequiredService<IFocuserControlService>())
+        {
+        }
+
+        internal StreamViewModel(INotificationService notificationService, ITelescopeControlService telescopeClient, IDeviceStatusService statusService, ICameraService cameraService, IFocuserControlService focuserControlService, ICameraControlService? cameraControlService = null)
         {
             this.notificationService = notificationService;
+            telescopeControlService = telescopeClient ?? throw new ArgumentNullException(nameof(telescopeClient));
+            deviceStatusService = statusService ?? throw new ArgumentNullException(nameof(statusService));
+            this.focuserControlService = focuserControlService ?? throw new ArgumentNullException(nameof(focuserControlService));
             captureProgressText = ResSvc.TryGetString("WaitingForFrame");
-            this.cameraService = Ioc.Default.GetRequiredService<ICameraService>();
+            this.cameraService = cameraService ?? throw new ArgumentNullException(nameof(cameraService));
             this.settingsViewModel = Ioc.Default.GetRequiredService<SettingsViewModel>();
-            this.cameraControlService = Ioc.Default.GetRequiredService<ICameraControlService>();
+            this.cameraControlService = cameraControlService ?? Ioc.Default.GetRequiredService<ICameraControlService>();
             FullAddress = this.cameraService.FullAddress;
 
             PinVideoWindowToMainWindow = settingsViewModel.PinVideoWindowToMainWindow;
@@ -189,6 +213,7 @@ namespace CollimationCircles.ViewModels
                 switch (m.Value)
                 {
                     case CameraState.Opening:
+                        IsCaptureProgressVisible = false;
                         if (SelectedCamera is not null)
                         {
                             SelectedCamera.OperationError = false;
@@ -196,7 +221,23 @@ namespace CollimationCircles.ViewModels
                         }
                         MediaPlayer_Opening();
                         break;
+                    case CameraState.Stopping:
+                        IsCaptureProgressVisible = false;
+                        if (SelectedCamera is not null)
+                        {
+                            SelectedCamera.LocalOperationInProgress = true;
+                        }
+                        break;
+                    case CameraState.StopFailed:
+                        if (SelectedCamera is not null)
+                        {
+                            SelectedCamera.LocalOperationInProgress = false;
+                            SelectedCamera.OperationError = true;
+                        }
+                        notificationService.ShowError(ResSvc.TryGetString("ImageSource"), ResSvc.TryGetString("CaptureStopUnconfirmed"));
+                        break;
                     case CameraState.Stopped:
+                        IsCaptureProgressVisible = false;
                         if (SelectedCamera is not null)
                         {
                             SelectedCamera.LocalOperationInProgress = false;
@@ -216,18 +257,19 @@ namespace CollimationCircles.ViewModels
                         MediaPlayer_Playing();
                         break;
                 }
+                PlayPauseCommand.NotifyCanExecuteChanged();
             });
 
             WeakReferenceMessenger.Default.Register<CameraCaptureProgressMessage>(this, (r, m) =>
             {
-                Dispatcher.UIThread.Post(() =>
+                Dispatcher.UIThread.Post(() => cameraService.TryUseGeneration(m.Generation, () =>
                 {
                     var progress = m.Value;
                     IsCaptureProgressVisible = true;
                     IsCaptureProgressIndeterminate = progress.Stage == CameraCaptureStage.Downloading;
                     CaptureProgressValue = progress.Progress;
                     CaptureProgressText = progress.Status;
-                });
+                }));
             });
 
             if (ScreenCaptureBackendFactory.IsSupported)
@@ -320,6 +362,7 @@ namespace CollimationCircles.ViewModels
 
         partial void OnSelectedTelescopeMountChanged(TelescopeMount? oldValue, TelescopeMount? newValue)
         {
+            telescopeSelectionVersion++;
             if (oldValue is not null)
             {
                 oldValue.PropertyChanged -= SelectedDevice_PropertyChanged;
@@ -336,6 +379,7 @@ namespace CollimationCircles.ViewModels
 
             if (newValue is null)
             {
+                ClearSelectionBusyIfOwned();
                 suppressTelescopeStateDispatch = true;
                 TelescopeTracking = false;
                 TelescopeParked = false;
@@ -343,7 +387,14 @@ namespace CollimationCircles.ViewModels
                 return;
             }
 
-            _ = SelectTelescopeMountAsync(newValue);
+            telescopeSelectionTask = SelectTelescopeMountAsync(newValue);
+        }
+
+        private void ClearSelectionBusyIfOwned()
+        {
+            if (telescopeBusySelectionVersion.HasValue && telescopeMotionCompletion is null && telescopeSettingsGate.CurrentCount == 1)
+                IsTelescopeBusy = false;
+            telescopeBusySelectionVersion = null;
         }
 
         partial void OnTelescopeParkedChanged(bool value)
@@ -373,6 +424,7 @@ namespace CollimationCircles.ViewModels
             UpdateTelescopeOperationStatus();
             OnPropertyChanged(nameof(CanControlTelescope));
             OnPropertyChanged(nameof(CanHoldTelescopeDirection));
+            OnPropertyChanged(nameof(CanStopTelescope));
             StartTelescopeMotionCommand.NotifyCanExecuteChanged();
             StopTelescopeMotionCommand.NotifyCanExecuteChanged();
         }
@@ -380,6 +432,7 @@ namespace CollimationCircles.ViewModels
         partial void OnIsTelescopeMovingChanged(bool value)
         {
             UpdateTelescopeOperationStatus();
+            OnPropertyChanged(nameof(CanStopTelescope));
             StartTelescopeMotionCommand.NotifyCanExecuteChanged();
             StopTelescopeMotionCommand.NotifyCanExecuteChanged();
         }
@@ -447,7 +500,7 @@ namespace CollimationCircles.ViewModels
                 SelectedCamera.ServerPort = AlpacaServerPort;
             }
 
-            if (!cameraService.IsPlaying)
+            if (!IsPlaying)
             {
                 if (SelectedCamera.APIType is APIType.ScreenCapture)
                 {
@@ -459,7 +512,15 @@ namespace CollimationCircles.ViewModels
             else
             {
                 var camera = SelectedCamera;
-                await cameraService.Stop(camera);
+                try
+                {
+                    await cameraService.Stop(camera);
+                }
+                catch (Exception ex)
+                {
+                    logger.Error(ex, "Could not stop the imaging device.");
+                    return;
+                }
                 if (camera.APIType is APIType.Alpaca)
                 {
                     camera.ConnectionStatus = null;
@@ -505,17 +566,23 @@ namespace CollimationCircles.ViewModels
 
         private void ShowWebCamStream()
         {
+            var request = Interlocked.Increment(ref windowRequest);
             Dispatcher.UIThread.Post(() =>
             {
+                if (request != Volatile.Read(ref windowRequest)) return;
                 DialogService.Show<StreamViewModel>(null, this);
                 logger.Trace($"Opened web camera stream window");
             });
         }
 
+        private int windowRequest;
+
         private void CloseWebCamStream()
         {
+            var request = Interlocked.Increment(ref windowRequest);
             Dispatcher.UIThread.Post(() =>
             {
+                if (request != Volatile.Read(ref windowRequest)) return;
                 try
                 {
                     DialogService.Close(this);
@@ -550,13 +617,56 @@ namespace CollimationCircles.ViewModels
             {
                 if (IsServerConnected)
                 {
-                    UpdateDeviceStatusMonitoring(false);
+                    if (IsFocuserBusy)
+                    {
+                        if (SelectedFocuser is not null)
+                            ReportDeviceGroupConflict(SelectedFocuser);
+                        else
+                        {
+                            logger.Warn("Cannot disconnect while focuser selection is in progress.");
+                            notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("DeviceGroupConflict"));
+                        }
+                        return;
+                    }
+                    if (IsFocuserMoving && !await TryHaltFocuserAsync())
+                    {
+                        return;
+                    }
+                    await StopTelescopeMotion();
+                    if (IsTelescopeMoving)
+                    {
+                        return;
+                    }
                     if (IsPlaying && SelectedCamera?.APIType is APIType.Alpaca)
                     {
-                        await cameraService.Stop(SelectedCamera);
+                        try
+                        {
+                            await cameraService.Stop(SelectedCamera);
+                        }
+                        catch (Exception ex)
+                        {
+                            logger.Error(ex, "Could not stop the imaging device before disconnecting the server.");
+                            return;
+                        }
                     }
+                    UpdateDeviceStatusMonitoring(false);
 
-                    await cameraControlService.DisconnectServer();
+                    try
+                    {
+                        await cameraControlService.DisconnectServer();
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.Error(ex, "Could not confirm Alpaca server disconnection.");
+                        foreach (var camera in AlpacaCameras)
+                        {
+                            camera.ConnectionStatus = null;
+                            camera.OperationError = true;
+                        }
+                        UpdateDeviceStatusMonitoring(true);
+                        notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("AlpacaServerDisconnectionFailure"));
+                        return;
+                    }
                     CameraList = BuildCameraList([]);
                     if (SelectedCamera?.APIType is APIType.Alpaca)
                     {
@@ -612,11 +722,14 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        private bool CanExecuteToggleServer() => !IsServerBusy && (!IsPlaying || SelectedCamera?.APIType is APIType.ScreenCapture);
+        private bool CanExecuteToggleServer() =>
+            ViewModelCommandGuards.CanToggleServer(IsServerBusy, IsPlaying, SelectedCamera);
 
-        private bool CanExecuteTelescopeMotion() => CanControlTelescope && !IsTelescopeBusy && !IsTelescopeMoving && !TelescopeParked;
+        private bool CanExecuteTelescopeMotion() =>
+            ViewModelCommandGuards.CanStartTelescopeMotion(CanControlTelescope, IsTelescopeBusy, IsTelescopeMoving, TelescopeParked);
 
-        private bool CanExecuteStopTelescopeMotion() => telescopeMotionStartInProgress != 0 || IsTelescopeMoving;
+        private bool CanExecuteStopTelescopeMotion() =>
+            ViewModelCommandGuards.CanStopTelescopeMotion(telescopeMotionStartInProgress != 0, IsTelescopeMoving);
 
         [RelayCommand(CanExecute = nameof(CanExecuteTelescopeMotion))]
         private async Task StartTelescopeMotion(TelescopeDirection direction)
@@ -645,11 +758,16 @@ namespace CollimationCircles.ViewModels
             StopTelescopeMotionCommand.NotifyCanExecuteChanged();
             try
             {
-                await alpacaTelescopeClient.StartMotion(mappedDirection, SelectedTelescopeSpeed, cancellation.Token);
+                await telescopeControlService.StartMotion(mappedDirection, SelectedTelescopeSpeed, cancellation.Token);
                 IsTelescopeMoving = true;
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
+            }
+            catch (MotionNotStartedException ex)
+            {
+                mount.OperationError = true;
+                logger.Warn(ex, "Telescope motion was not started because a safe idle state was not confirmed.");
             }
             catch (Exception ex)
             {
@@ -711,17 +829,36 @@ namespace CollimationCircles.ViewModels
 
         private async Task StopTelescopeMotionCoreAsync(TelescopeMount mount)
         {
+            var endpointRevision = mount.CaptureEndpoint().Revision;
             try
             {
-                await alpacaTelescopeClient.StopMotion();
+                await telescopeControlService.StopMotion();
+                if (!mount.IsCurrentEndpoint(endpointRevision) || !ReferenceEquals(mount, SelectedTelescopeMount))
+                {
+                    ReportTelescopeStopUnconfirmed(mount);
+                    return;
+                }
                 IsTelescopeMoving = false;
             }
             catch (Exception ex)
             {
+                if (!mount.IsCurrentEndpoint(endpointRevision) || !ReferenceEquals(mount, SelectedTelescopeMount))
+                {
+                    ReportTelescopeStopUnconfirmed(mount);
+                    return;
+                }
                 mount.OperationError = true;
                 IsTelescopeMoving = true;
                 logger.Error(ex, "Failed to stop telescope motion.");
+                notificationService.ShowError(ResSvc.TryGetString("TelescopeControls"), ResSvc.TryGetString("TelescopeStopUnconfirmed"));
             }
+        }
+
+        private void ReportTelescopeStopUnconfirmed(TelescopeMount mount)
+        {
+            IsTelescopeMoving = true;
+            logger.Warn("Telescope stop is unconfirmed because its identity or endpoint changed.");
+            ReportIdentityChangeManualStop(mount, "TelescopeControls");
         }
 
         [RelayCommand]
@@ -732,15 +869,23 @@ namespace CollimationCircles.ViewModels
 
         private async Task SelectTelescopeMountAsync(TelescopeMount mount)
         {
+            var selectionVersion = telescopeSelectionVersion;
+            var endpoint = mount.CaptureEndpoint();
+            bool IsCurrent() => selectionVersion == telescopeSelectionVersion &&
+                ReferenceEquals(mount, SelectedTelescopeMount) && mount.IsCurrentEndpoint(endpoint.Revision);
             mount.OperationError = false;
+            telescopeBusySelectionVersion = selectionVersion;
             IsTelescopeBusy = true;
             try
             {
-                alpacaTelescopeClient.SelectMount(mount);
-                var tracking = await alpacaTelescopeClient.GetTrackingAsync();
-                var parked = await alpacaTelescopeClient.GetParkedAsync();
+                telescopeControlService.SelectMount(mount);
+                var tracking = await telescopeControlService.GetTrackingAsync();
+                if (!IsCurrent()) return;
+                var parked = await telescopeControlService.GetParkedAsync();
+                if (!IsCurrent()) return;
 
-                var optics = await alpacaTelescopeClient.GetOpticsAsync();
+                var optics = await telescopeControlService.GetOpticsAsync();
+                if (!IsCurrent()) return;
                 if (optics.FocalLengthMm is > 0)
                 {
                     SettingsViewModel.TelescopeFocalLengthMm = optics.FocalLengthMm.Value;
@@ -757,12 +902,16 @@ namespace CollimationCircles.ViewModels
             }
             catch (Exception ex)
             {
-                mount.OperationError = true;
+                if (IsCurrent()) mount.OperationError = true;
                 logger.Error(ex, "Failed to select telescope mount");
             }
             finally
             {
-                IsTelescopeBusy = false;
+                if (IsCurrent() && telescopeBusySelectionVersion == selectionVersion)
+                {
+                    telescopeBusySelectionVersion = null;
+                    IsTelescopeBusy = false;
+                }
             }
         }
 
@@ -780,7 +929,7 @@ namespace CollimationCircles.ViewModels
                     return;
                 }
                 IsTelescopeBusy = true;
-                await alpacaTelescopeClient.SetTrackingAsync(enabled);
+                await telescopeControlService.SetTrackingAsync(enabled);
             }
             catch (Exception ex)
             {
@@ -809,12 +958,12 @@ namespace CollimationCircles.ViewModels
                 IsTelescopeBusy = true;
                 if (parked)
                 {
-                    await alpacaTelescopeClient.ParkAsync();
+                    await telescopeControlService.ParkAsync();
                     IsTelescopeMoving = false;
                 }
                 else
                 {
-                    await alpacaTelescopeClient.UnparkAsync();
+                    await telescopeControlService.UnparkAsync();
                 }
             }
             catch (Exception ex)
@@ -832,7 +981,7 @@ namespace CollimationCircles.ViewModels
         {
             try
             {
-                var mounts = await Task.Run(() => alpacaTelescopeClient.DiscoverMountsAsync(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
+                var mounts = await Task.Run(() => telescopeControlService.DiscoverMountsAsync(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
                 TelescopeMounts = new ObservableCollection<TelescopeMount>(mounts);
             }
             catch (TimeoutException ex)
@@ -856,7 +1005,7 @@ namespace CollimationCircles.ViewModels
             TelescopeParked = false;
             IsTelescopeMoving = false;
             suppressTelescopeStateDispatch = false;
-            alpacaTelescopeClient.ClearSelectedMount();
+            telescopeControlService.ClearSelectedMount();
             return Task.CompletedTask;
         }
 
@@ -897,6 +1046,7 @@ namespace CollimationCircles.ViewModels
 
         public void OnClosed()
         {
+            UpdateDeviceStatusMonitoring(false);
             //SettingsDialogViewModel = null;
         }
 
