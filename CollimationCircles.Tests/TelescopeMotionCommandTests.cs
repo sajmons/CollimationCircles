@@ -279,7 +279,7 @@ public class TelescopeMotionCommandTests
     [Fact]
     public async Task Start_WhenPulseStateIsNotImplementedStillStartsMotion()
     {
-        var handler = new MotionHandler { CanPulseGuide = true, PulseStateNotImplemented = true };
+        var handler = new MotionHandler { CanPulseGuide = true, PulseStateNotImplemented = true, Tracking = true };
         using var http = new HttpClient(handler);
         var client = new AlpacaTelescopeClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
@@ -289,6 +289,22 @@ public class TelescopeMotionCommandTests
         await handler.PulseGuideStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Contains(handler.Requests, request => request.Endpoint == "pulseguide");
+        await client.StopMotion();
+    }
+
+    [Fact]
+    public async Task Start_WhenMountIsNotTrackingUsesMoveAxisInsteadOfPulseGuide()
+    {
+        var handler = new MotionHandler { CanPulseGuide = true, PulseStateNotImplemented = true, Tracking = false };
+        using var http = new HttpClient(handler);
+        var client = new AlpacaTelescopeClient(http);
+        var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
+        client.SelectMount(mount);
+
+        await client.StartMotion(TelescopeDirection.Up, 0.5, CancellationToken.None);
+
+        Assert.Single(handler.Requests, request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0.5"));
+        Assert.DoesNotContain(handler.Requests, request => request.Endpoint == "pulseguide");
         await client.StopMotion();
     }
 
@@ -406,7 +422,7 @@ public class TelescopeMotionCommandTests
 
     private static async Task HoldingDirectionButtonAsync()
     {
-        var handler = new MotionHandler { RejectMoveAxisWithInvocationError = true, CanPulseGuide = true };
+        var handler = new MotionHandler { RejectMoveAxisWithInvocationError = true, CanPulseGuide = true, Tracking = true };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
         var client = new AlpacaTelescopeClient(http);
@@ -575,6 +591,7 @@ public class TelescopeMotionCommandTests
         public bool FailAxisOneStop { get; set; }
         public bool RejectMoveAxisWithInvocationError { get; init; }
         public bool CanPulseGuide { get; init; }
+        public bool Tracking { get; init; }
         public bool IsSlewing { get; init; }
         public bool IsPulseGuiding { get; init; }
         public bool PulseStateNotImplemented { get; init; }
@@ -629,7 +646,8 @@ public class TelescopeMotionCommandTests
             {
                 "configureddevices" => "{\"Value\":[{\"DeviceType\":\"Telescope\",\"DeviceName\":\"Test mount\",\"DeviceNumber\":0,\"UniqueID\":\"mount-0\"}],\"ErrorNumber\":0}",
                 "connected" or "canmoveaxis" => "{\"Value\":true,\"ErrorNumber\":0}",
-                "tracking" or "atpark" => "{\"Value\":false,\"ErrorNumber\":0}",
+                "tracking" => $"{{\"Value\":{(Tracking ? "true" : "false")},\"ErrorNumber\":0}}",
+                "atpark" => "{\"Value\":false,\"ErrorNumber\":0}",
                 "slewing" => $"{{\"Value\":{(IsSlewing ? "true" : "false")},\"ErrorNumber\":0}}",
                 "ispulseguiding" => $"{{\"Value\":{(IsPulseGuiding ? "true" : "false")},\"ErrorNumber\":0}}",
                 "canpulseguide" => $"{{\"Value\":{(CanPulseGuide ? "true" : "false")},\"ErrorNumber\":0}}",

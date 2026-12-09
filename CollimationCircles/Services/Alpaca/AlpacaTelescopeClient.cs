@@ -260,7 +260,7 @@ namespace CollimationCircles.Services.Alpaca
             };
 
             // PulseGuide behaves the same on every server; MoveAxis rates are interpreted differently (INDI ignores the magnitude, ASCOM Device Hub rejects it).
-            if ((eastWestRate != 0d || northSouthRate != 0d) && await CanPulseGuideAsync(token).ConfigureAwait(false) == true)
+            if ((eastWestRate != 0d || northSouthRate != 0d) && await ShouldUsePulseGuideAsync(token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
                 StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate, token);
@@ -270,7 +270,8 @@ namespace CollimationCircles.Services.Alpaca
 
             if (eastWestRate != 0d && northSouthRate != 0d)
             {
-                if (await TryStartDiagonalMoveAxisMotionAsync(eastWestRate, northSouthRate, token).ConfigureAwait(false))
+                if (await TryStartDiagonalMoveAxisMotionAsync(eastWestRate, northSouthRate, token).ConfigureAwait(false)
+                    || await TryStartPulseGuideFallbackAsync(eastWestRate, northSouthRate, moveRate, token).ConfigureAwait(false))
                 {
                     return;
                 }
@@ -280,7 +281,8 @@ namespace CollimationCircles.Services.Alpaca
 
             if (eastWestRate != 0d)
             {
-                if (await TryStartSingleAxisMoveAxisMotionAsync(eastWestRate, preferredAxis: 0, token).ConfigureAwait(false))
+                if (await TryStartSingleAxisMoveAxisMotionAsync(eastWestRate, preferredAxis: 0, token).ConfigureAwait(false)
+                    || await TryStartPulseGuideFallbackAsync(eastWestRate, northSouthRate, moveRate, token).ConfigureAwait(false))
                 {
                     return;
                 }
@@ -290,12 +292,57 @@ namespace CollimationCircles.Services.Alpaca
 
             if (northSouthRate != 0d)
             {
-                if (await TryStartSingleAxisMoveAxisMotionAsync(northSouthRate, preferredAxis: 1, token).ConfigureAwait(false))
+                if (await TryStartSingleAxisMoveAxisMotionAsync(northSouthRate, preferredAxis: 1, token).ConfigureAwait(false)
+                    || await TryStartPulseGuideFallbackAsync(eastWestRate, northSouthRate, moveRate, token).ConfigureAwait(false))
                 {
                     return;
                 }
 
                 throw new InvalidOperationException("Selected mount does not support MoveAxis or PulseGuide for north-south motion.");
+            }
+        }
+
+        private async Task<bool> TryStartPulseGuideFallbackAsync(double eastWestRate, double northSouthRate, double moveRate, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (await CanPulseGuideAsync(token).ConfigureAwait(false) != true)
+            {
+                return false;
+            }
+
+            token.ThrowIfCancellationRequested();
+            StartPulseGuideMotion(eastWestRate, northSouthRate, moveRate, token);
+            return true;
+        }
+
+        // Servers such as INDI refuse PulseGuide unless the mount is tracking; an unknown tracking state does not rule it out.
+        private async Task<bool> ShouldUsePulseGuideAsync(CancellationToken token)
+        {
+            if (await CanPulseGuideAsync(token).ConfigureAwait(false) != true)
+            {
+                return false;
+            }
+
+            try
+            {
+                return await SendGetOptionalBoolAsync("tracking", token).ConfigureAwait(false) != false;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (MotionStoppedException)
+            {
+                throw;
+            }
+            catch (StaleTelescopeSelectionException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                logger.Debug(ex, "Could not read Tracking state.");
+                return true;
             }
         }
 
