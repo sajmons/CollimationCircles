@@ -339,6 +339,39 @@ public class TelescopeMotionCommandTests
     }
 
     [Fact]
+    public Task RejectedPark_RevertsParkedToggle() =>
+        RunOnUiThread(RejectedParkRevertsParkedToggleAsync);
+
+    private static async Task RejectedParkRevertsParkedToggleAsync()
+    {
+        // The server rejects the park request, so the toggle must return to its previous state.
+        var handler = new MotionHandler { RejectPark = true };
+        using var http = new HttpClient(handler);
+        using var statusHttp = new HttpClient(new PausedStatusHandler());
+        var client = new AlpacaTelescopeClient(http);
+        var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
+        mount.ConnectionStatus = true;
+        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        try
+        {
+            await SelectMountAsync(viewModel, mount);
+
+            viewModel.TelescopeParked = true;
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (viewModel.TelescopeParked && DateTime.UtcNow < deadline)
+                await Task.Delay(20);
+
+            Assert.False(viewModel.TelescopeParked);
+            Assert.Contains(handler.Requests, request => request.Endpoint == "park");
+            Assert.True(viewModel.CanHoldTelescopeDirection);
+        }
+        finally
+        {
+            viewModel.IsServerConnected = false;
+        }
+    }
+
+    [Fact]
     public Task StartThenRelease_UpdatesMovementStateAndStopsMotion() =>
         RunOnUiThread(StartThenReleaseAsync);
 
@@ -592,6 +625,7 @@ public class TelescopeMotionCommandTests
         public bool RejectMoveAxisWithInvocationError { get; init; }
         public bool CanPulseGuide { get; init; }
         public bool Tracking { get; init; }
+        public bool RejectPark { get; init; }
         public bool IsSlewing { get; init; }
         public bool IsPulseGuiding { get; init; }
         public bool PulseStateNotImplemented { get; init; }
@@ -617,6 +651,8 @@ public class TelescopeMotionCommandTests
                 return Json("{\"ErrorNumber\":1025,\"ErrorMessage\":\"Method not implemented\"}", HttpStatusCode.BadRequest);
             if (request.Method == HttpMethod.Get && endpoint == "canpulseguide" && PulseCapabilityNotImplemented)
                 return Json("{\"ErrorNumber\":1025,\"ErrorMessage\":\"Method not implemented\"}", HttpStatusCode.BadRequest);
+            if (endpoint == "park" && RejectPark)
+                return Json("{\"ErrorNumber\":1035,\"ErrorMessage\":\"Park rejected\"}");
             if (endpoint == "moveaxis" && RejectMoveAxisWithInvocationError && !body.Split('&').Contains("Rate=0"))
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"ErrorNumber\":-2146233069,\"ErrorMessage\":\"Exception has been thrown by the target of an invocation.\"}", Encoding.UTF8, "application/json") };
             if (endpoint == "moveaxis" && FailAxisOneStop && body.Split('&').Contains("Axis=1") && body.Split('&').Contains("Rate=0"))
@@ -653,7 +689,7 @@ public class TelescopeMotionCommandTests
                 "canpulseguide" => $"{{\"Value\":{(CanPulseGuide ? "true" : "false")},\"ErrorNumber\":0}}",
                 "focallength" or "aperturediameter" => "{\"Value\":1.0,\"ErrorNumber\":0}",
                 "axisrates" => "{\"Value\":[{\"Minimum\":0.1,\"Maximum\":2.0}],\"ErrorNumber\":0}",
-                "moveaxis" or "abortslew" or "pulseguide" => "{\"ErrorNumber\":0}",
+                "moveaxis" or "abortslew" or "pulseguide" or "park" or "unpark" => "{\"ErrorNumber\":0}",
                 _ => throw new InvalidOperationException($"Unexpected request: {endpoint}.")
             };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };

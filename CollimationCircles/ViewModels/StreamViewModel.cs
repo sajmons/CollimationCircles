@@ -911,6 +911,7 @@ namespace CollimationCircles.ViewModels
 
         private async Task SetTrackingStateAsync(bool enabled)
         {
+            var mount = SelectedTelescopeMount;
             await telescopeSettingsGate.WaitAsync();
             try
             {
@@ -928,6 +929,12 @@ namespace CollimationCircles.ViewModels
             catch (Exception ex)
             {
                 logger.Error(ex, "Failed to change telescope tracking state");
+                if (ReferenceEquals(mount, SelectedTelescopeMount))
+                {
+                    suppressTelescopeStateDispatch = true;
+                    TelescopeTracking = !enabled;
+                    suppressTelescopeStateDispatch = false;
+                }
             }
             finally
             {
@@ -938,6 +945,7 @@ namespace CollimationCircles.ViewModels
 
         private async Task SetParkedStateAsync(bool parked)
         {
+            var mount = SelectedTelescopeMount;
             await telescopeSettingsGate.WaitAsync();
             try
             {
@@ -963,6 +971,12 @@ namespace CollimationCircles.ViewModels
             catch (Exception ex)
             {
                 logger.Error(ex, "Failed to change telescope parked state");
+                if (ReferenceEquals(mount, SelectedTelescopeMount))
+                {
+                    suppressTelescopeStateDispatch = true;
+                    TelescopeParked = !parked;
+                    suppressTelescopeStateDispatch = false;
+                }
             }
             finally
             {
