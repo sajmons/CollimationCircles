@@ -243,6 +243,7 @@ namespace CollimationCircles.Services.Alpaca
                     if (!selection.Focuser.TryUseEndpoint(selection.EndpointRevision, () => stopUnconfirmed = false))
                         throw new InvalidOperationException("Focuser endpoint changed.");
                 }
+                logger.Info($"Focuser moved by {steps} step(s) to target {target}; position={result?.ToString() ?? "unknown"}.");
                 return result;
             }
             catch (Exception ex) when (ex is not FocuserMotionUnconfirmedException && IsStopUnconfirmed)
@@ -300,6 +301,7 @@ namespace CollimationCircles.Services.Alpaca
                     if (!selection.Focuser.TryUseEndpoint(selection.EndpointRevision, () => stopUnconfirmed = false))
                         throw new FocuserMotionUnconfirmedException("Focuser endpoint changed while confirming halt.");
                 }
+                logger.Info("Focuser halt confirmed.");
             }
             catch (Exception ex) when (ex is not FocuserMotionUnconfirmedException)
             {
