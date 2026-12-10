@@ -194,9 +194,12 @@
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Verbindung zum Alpaca-Server getrennt.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionFailure">Die Trennung vom Alpaca-Server konnte nicht bestätigt werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Verbindung zum Alpaca-Server fehlgeschlagen. Prüfen Sie Adresse und Port und versuchen Sie es erneut.</system:String>
+    <system:String x:Key="Text.DuplicateServer">Dieser Alpaca-Server ist bereits in der Liste. Ändern Sie Adresse oder Port.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Verbindung zum Gerät fehlgeschlagen. Prüfen Sie Gerät und Treiber und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Verbindung zum Gerät konnte nicht getrennt werden. Prüfen Sie Gerät und Treiber und versuchen Sie es erneut.</system:String>
+    <system:String x:Key="Text.AlpacaDeviceDisconnectRefused">Der Server hält dieses Gerät verbunden und erlaubt das Trennen über Alpaca nicht. Trennen Sie es auf dem Server (zum Beispiel in einem INDI-Client). Sie können weiterhin zu einem anderen Gerät wechseln.</system:String>
     <system:String x:Key="Text.DeviceGroupConflict">Gerätewechsel fehlgeschlagen. Beenden Sie aktive Vorgänge, prüfen Sie den Verbindungsstatus und versuchen Sie es erneut.</system:String>
+    <system:String x:Key="Text.FocuserMoveOutOfRange">Der Fokussierer kann sich nicht so weit bewegen. Die gewünschte Position liegt außerhalb seines Bereichs; verwenden Sie eine kleinere Schrittweite.</system:String>
     <system:String x:Key="Text.DeviceIdentityChangedManualStop">Die Geräteidentität hat sich geändert, während möglicherweise noch eine Bewegung läuft. Stoppen Sie diese über die Bedienelemente des Geräts und prüfen Sie das Gerät vor einer erneuten Verbindung.</system:String>
     <system:String x:Key="Text.TelescopeMount">Montierung:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Nachführung</system:String>

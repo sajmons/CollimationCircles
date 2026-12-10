@@ -1,3 +1,4 @@
+using CollimationCircles.Devices;
 using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
@@ -15,22 +16,23 @@ public class ImageSourceSwitchTests
     public async Task ScreenSource_StartReceivesOnlyGenerationAndStopsAlpacaFirst()
     {
         var calls = new List<string>();
-        var alpaca = new FakeAlpaca(calls);
+        var alpaca = new FakeAlpacaImageSource(calls);
         var screen = new FakeLocalSource(calls);
-        var control = new CameraControlService(alpaca, screen);
+        var control = Service(alpaca, screen);
         var camera = new Camera { APIType = APIType.ScreenCapture };
 
+        await control.StartCamera(AlpacaCamera(), 1);
+        calls.Clear();
         await control.StartCamera(camera, 42);
         Assert.Equal(new[] { "alpaca-stop", "screen-start" }, calls);
         Assert.Equal(42, screen.Generation);
-        Assert.Same(camera, alpaca.StoppedCamera);
     }
 
     [Fact]
     public async Task UnsupportedScreenSource_IsRejectedWithoutStoppingCamera()
     {
         var calls = new List<string>();
-        var control = new CameraControlService(new FakeAlpaca(calls), null);
+        var control = Service(new FakeAlpacaImageSource(calls), null);
         await Assert.ThrowsAsync<InvalidOperationException>(() => control.StartCamera(new Camera { APIType = APIType.ScreenCapture }, 1));
         Assert.Empty(calls);
     }
@@ -39,9 +41,12 @@ public class ImageSourceSwitchTests
     public async Task FailedAlpacaStop_PreventsScreenStart()
     {
         var calls = new List<string>();
-        var alpaca = new FakeAlpaca(calls) { FailStop = true };
-        var control = new CameraControlService(alpaca, new FakeLocalSource(calls));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => control.StartCamera(new Camera { APIType = APIType.ScreenCapture }, 1));
+        var alpaca = new FakeAlpacaImageSource(calls);
+        var control = Service(alpaca, new FakeLocalSource(calls));
+        await control.StartCamera(AlpacaCamera(), 1);
+        calls.Clear();
+        alpaca.FailStop = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => control.StartCamera(new Camera { APIType = APIType.ScreenCapture }, 2));
         Assert.Equal(new[] { "alpaca-stop" }, calls);
     }
 
@@ -50,8 +55,8 @@ public class ImageSourceSwitchTests
     {
         var calls = new List<string>();
         var screen = new FakeLocalSource(calls) { FailStop = true };
-        var control = new CameraControlService(new FakeAlpaca(calls), screen);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => control.StartCamera(new Camera { APIType = APIType.Alpaca }, 1));
+        var control = Service(new FakeAlpacaImageSource(calls), screen);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => control.StartCamera(AlpacaCamera(), 1));
         Assert.Equal(new[] { "screen-stop" }, calls);
     }
 
@@ -59,23 +64,24 @@ public class ImageSourceSwitchTests
     public async Task Stop_StopsBothSourcesEvenWhenSelectedCameraChanges()
     {
         var calls = new List<string>();
-        var alpaca = new FakeAlpaca(calls);
-        var control = new CameraControlService(alpaca, new FakeLocalSource(calls));
-        var selected = new Camera { APIType = APIType.Alpaca };
+        var alpaca = new FakeAlpacaImageSource(calls);
+        var control = Service(alpaca, new FakeLocalSource(calls));
+        await control.StartCamera(AlpacaCamera(), 1);
+        calls.Clear();
+        var selected = new Camera { APIType = APIType.Alpaca, ServerAddress = "localhost", ServerPort = 11111, DeviceNumber = 3 };
         await control.StopCamera(selected);
         Assert.Equal(new[] { "screen-stop", "alpaca-stop" }, calls);
-        Assert.Same(selected, alpaca.StoppedCamera);
     }
 
     [Fact]
     public async Task SwitchBetweenScreenAndAlpaca_RejectsLateFramesFromBothPriorGenerations()
     {
         var calls = new List<string>();
-        var alpaca = new FakeAlpaca(calls);
+        var alpaca = new FakeAlpacaImageSource(calls);
         var screen = new FakeLocalSource(calls);
-        var service = new CameraService(new CameraControlService(alpaca, screen));
+        var service = new CameraService(Service(alpaca, screen));
         var screenCamera = new Camera { APIType = APIType.ScreenCapture };
-        var alpacaCamera = new Camera { APIType = APIType.Alpaca };
+        var alpacaCamera = AlpacaCamera();
         try
         {
             await service.Play(screenCamera);
@@ -99,7 +105,7 @@ public class ImageSourceSwitchTests
             WeakReferenceMessenger.Default.Send(new MatMessage(image, third, display: false));
             using var latest = service.GetLatestFrame();
             Assert.Equal(11, latest!.At<byte>(0, 0));
-            Assert.Equal(new[] { "alpaca-stop", "screen-start", "screen-stop", "alpaca-start", "alpaca-stop", "screen-start" }, calls);
+            Assert.Equal(new[] { "screen-start", "screen-stop", "alpaca-start", "alpaca-stop", "screen-start" }, calls);
         }
         finally
         {
@@ -112,11 +118,11 @@ public class ImageSourceSwitchTests
     public async Task UnconfirmedScreenStop_BlocksAlpacaUntilStopRetrySucceeds()
     {
         var calls = new List<string>();
-        var alpaca = new FakeAlpaca(calls);
+        var alpaca = new FakeAlpacaImageSource(calls);
         var screen = new FakeLocalSource(calls);
-        var service = new CameraService(new CameraControlService(alpaca, screen));
+        var service = new CameraService(Service(alpaca, screen));
         var screenCamera = new Camera { APIType = APIType.ScreenCapture };
-        var alpacaCamera = new Camera { APIType = APIType.Alpaca };
+        var alpacaCamera = AlpacaCamera();
         try
         {
             await service.Play(screenCamera);
@@ -142,6 +148,11 @@ public class ImageSourceSwitchTests
         }
     }
 
+    private static CameraControlService Service(FakeAlpacaImageSource alpaca, ILocalImageSource? screen) =>
+        new(new ImageSourceProviderRegistry([alpaca]), screen);
+
+    private static Camera AlpacaCamera() => new() { APIType = APIType.Alpaca, ServerAddress = "localhost", ServerPort = 11111 };
+
     private sealed class FakeLocalSource(List<string> calls) : ILocalImageSource
     {
         public long Generation { get; private set; }
@@ -153,24 +164,5 @@ public class ImageSourceSwitchTests
             if (FailStop) throw new InvalidOperationException("Screen stop failed");
             return Task.CompletedTask;
         }
-    }
-
-    private sealed class FakeAlpaca(List<string> calls) : IAlpacaCameraClient
-    {
-        public long Generation { get; private set; }
-        public Camera? StoppedCamera { get; private set; }
-        public bool FailStop { get; init; }
-        public bool IsConnected => true;
-        public Task<List<Camera>> Connect(string address, int port) => throw new InvalidOperationException("Unexpected discovery");
-        public Task Disconnect() => throw new InvalidOperationException("Unexpected disconnect");
-        public Task Start(Camera camera, long generation) { calls.Add("alpaca-start"); Generation = generation; return Task.CompletedTask; }
-        public Task Stop(Camera camera)
-        {
-            calls.Add("alpaca-stop");
-            StoppedCamera = camera;
-            if (FailStop) throw new InvalidOperationException("Alpaca stop failed");
-            return Task.CompletedTask;
-        }
-        public void SetControl(Camera camera, ControlType controlName, double value) => throw new InvalidOperationException("Unexpected control");
     }
 }

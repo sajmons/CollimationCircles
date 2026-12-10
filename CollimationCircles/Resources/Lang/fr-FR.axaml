@@ -194,9 +194,12 @@
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Déconnexion du serveur Alpaca effectuée.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionFailure">La déconnexion du serveur Alpaca n'a pas pu être confirmée. Vérifiez la connexion et réessayez.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Impossible de se connecter au serveur Alpaca. Vérifiez l’adresse et le port, puis réessayez.</system:String>
+    <system:String x:Key="Text.DuplicateServer">Ce serveur Alpaca figure déjà dans la liste. Modifiez l’adresse ou le port.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Impossible de connecter l’appareil. Vérifiez l’appareil et son pilote, puis réessayez.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Impossible de déconnecter l’appareil. Vérifiez l’appareil et son pilote, puis réessayez.</system:String>
+    <system:String x:Key="Text.AlpacaDeviceDisconnectRefused">Le serveur garde cet appareil connecté et n’autorise pas sa déconnexion via Alpaca. Déconnectez-le sur le serveur (par exemple dans un client INDI). Vous pouvez toujours passer à un autre appareil.</system:String>
     <system:String x:Key="Text.DeviceGroupConflict">Impossible de changer d’appareil. Arrêtez toute opération en cours, vérifiez l’état de connexion et réessayez.</system:String>
+    <system:String x:Key="Text.FocuserMoveOutOfRange">Le focuser ne peut pas se déplacer aussi loin. La position demandée est hors de sa plage ; utilisez un pas plus petit.</system:String>
     <system:String x:Key="Text.DeviceIdentityChangedManualStop">L’identité de l’appareil a changé alors qu’un mouvement peut encore être actif. Arrêtez-le avec les commandes de l’appareil et vérifiez celui-ci avant de vous reconnecter.</system:String>
     <system:String x:Key="Text.TelescopeMount">Monture :</system:String>
     <system:String x:Key="Text.TelescopeTracking">Suivi</system:String>

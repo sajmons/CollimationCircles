@@ -53,15 +53,13 @@ namespace CollimationCircles.ViewModels
         }
 
         public bool CanControlCamera => SelectedCamera?.CanOperate is true &&
-            (SelectedCamera.APIType is not APIType.Alpaca || IsServerConnected);
+            (SelectedCamera.APIType is not APIType.Alpaca || ServerOf(SelectedCamera)?.IsConnected is true);
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(BinningIncreaseCommand))]
         [NotifyCanExecuteChangedFor(nameof(BinningDecreaseCommand))]
         [NotifyCanExecuteChangedFor(nameof(ResetControlsCommand))]
         [NotifyCanExecuteChangedFor(nameof(PlayPauseCommand))]
-        [NotifyCanExecuteChangedFor(nameof(ToggleServerConnectionCommand))]
-        [NotifyPropertyChangedFor(nameof(CanEditServer))]
         private bool isPlaying = false;
 
         [ObservableProperty]
@@ -86,31 +84,19 @@ namespace CollimationCircles.ViewModels
 
         private readonly Camera? screenCaptureCamera;
 
-        [ObservableProperty]
-        string alpacaServerAddress = "127.0.0.1";
+        public ObservableCollection<AlpacaServerItem> AlpacaServers { get; } = [];
 
-        [ObservableProperty]
-        int alpacaServerPort = 11111;
+        // At least one server is connected.
+        public bool IsServerConnected => AlpacaServers.Any(server => server.IsConnected);
 
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(ConnectButtonText))]
-        [NotifyPropertyChangedFor(nameof(CanEditServer))]
-        [NotifyPropertyChangedFor(nameof(CanControlCamera))]
-        [NotifyCanExecuteChangedFor(nameof(PlayPauseCommand))]
-        [NotifyPropertyChangedFor(nameof(CanControlTelescope))]
-        [NotifyPropertyChangedFor(nameof(CanHoldTelescopeDirection))]
-        [NotifyPropertyChangedFor(nameof(CanControlFocuser))]
-        [NotifyPropertyChangedFor(nameof(CanMoveFocuser))]
-        private bool isServerConnected;
+        public bool HasMultipleConnectedServers => AlpacaServers.Count(server => server.IsConnected) > 1;
 
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(CanEditServer))]
-        [NotifyCanExecuteChangedFor(nameof(ToggleServerConnectionCommand))]
-        [NotifyPropertyChangedFor(nameof(CanControlTelescope))]
-        [NotifyPropertyChangedFor(nameof(CanHoldTelescopeDirection))]
-        [NotifyPropertyChangedFor(nameof(CanControlFocuser))]
-        [NotifyPropertyChangedFor(nameof(CanMoveFocuser))]
-        private bool isServerBusy;
+        // A device belongs to the server it was discovered on; the same device number on another server is another device.
+        private AlpacaServerItem? ServerOf(DiscoveredDevice? device) =>
+            device is null ? null : AlpacaServers.FirstOrDefault(server => server.Matches(device));
+
+        private bool IsServerReadyFor(DiscoveredDevice? device) =>
+            ServerOf(device) is { IsConnected: true, IsBusy: false };
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasTelescopeMounts))]
@@ -159,17 +145,12 @@ namespace CollimationCircles.ViewModels
         [ObservableProperty]
         private string captureProgressText = string.Empty;
 
-        public string ConnectButtonText => ResSvc.TryGetString(IsServerConnected ? "Disconnect" : "Connect");
-
-        public bool CanEditServer => !IsServerConnected && !IsServerBusy && (!IsPlaying || SelectedCamera?.APIType is APIType.ScreenCapture);
-
         public bool HasTelescopeMounts => TelescopeMounts.Count > 0;
 
         private readonly INotificationService notificationService;
 
         public bool CanControlTelescope =>
-            IsServerConnected
-            && !IsServerBusy
+            IsServerReadyFor(SelectedTelescopeMount)
             && (!IsTelescopeBusy || telescopeMotionTransition)
             && SelectedTelescopeMount?.CanOperate is true
             && HasTelescopeMounts;
@@ -207,8 +188,14 @@ namespace CollimationCircles.ViewModels
             FullAddress = this.cameraService.FullAddress;
 
             PinVideoWindowToMainWindow = settingsViewModel.PinVideoWindowToMainWindow;
-            alpacaServerAddress = settingsViewModel.AlpacaServerAddress;
-            AlpacaServerPort = settingsViewModel.AlpacaServerPort;
+            AlpacaServers.CollectionChanged += AlpacaServers_CollectionChanged;
+            foreach (var server in settingsViewModel.GetAlpacaServers())
+            {
+                if (!AlpacaServers.Any(item => item.IsSameEndpoint(server.Address, server.Port)))
+                {
+                    AlpacaServers.Add(new AlpacaServerItem(server.Address, server.Port));
+                }
+            }
 
             WeakReferenceMessenger.Default.Register<CameraStateMessage>(this, (r, m) =>
             {
@@ -449,16 +436,58 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        partial void OnIsServerConnectedChanged(bool value)
+        private void AlpacaServers_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
+            if (e.OldItems is not null)
+            {
+                foreach (AlpacaServerItem server in e.OldItems)
+                {
+                    server.PropertyChanged -= AlpacaServer_PropertyChanged;
+                }
+            }
+            if (e.NewItems is not null)
+            {
+                foreach (AlpacaServerItem server in e.NewItems)
+                {
+                    server.PropertyChanged += AlpacaServer_PropertyChanged;
+                }
+            }
+            RaiseServerStateChanged();
+        }
+
+        private void AlpacaServer_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (sender is not AlpacaServerItem server)
+            {
+                return;
+            }
+            if (e.PropertyName == nameof(AlpacaServerItem.IsConnected))
+            {
+                RaiseServerStateChanged();
+                UpdateServerMonitoring(server, server.IsConnected);
+            }
+            else if (e.PropertyName == nameof(AlpacaServerItem.IsBusy))
+            {
+                RaiseServerStateChanged();
+            }
+        }
+
+        private void RaiseServerStateChanged()
+        {
+            OnPropertyChanged(nameof(IsServerConnected));
+            OnPropertyChanged(nameof(HasMultipleConnectedServers));
+            OnPropertyChanged(nameof(CanControlCamera));
             OnPropertyChanged(nameof(CanControlTelescope));
+            OnPropertyChanged(nameof(CanHoldTelescopeDirection));
+            OnPropertyChanged(nameof(CanControlFocuser));
+            OnPropertyChanged(nameof(CanMoveFocuser));
             OnPropertyChanged(nameof(CanHaltFocuser));
+            PlayPauseCommand.NotifyCanExecuteChanged();
             BinningIncreaseCommand.NotifyCanExecuteChanged();
             BinningDecreaseCommand.NotifyCanExecuteChanged();
             ResetControlsCommand.NotifyCanExecuteChanged();
             StartTelescopeMotionCommand.NotifyCanExecuteChanged();
             StopTelescopeMotionCommand.NotifyCanExecuteChanged();
-            UpdateDeviceStatusMonitoring(value);
         }
 
         private void MediaPlayer_Opening()
@@ -497,12 +526,6 @@ namespace CollimationCircles.ViewModels
             Guard.IsNotNull(SelectedCamera);
 
             logger.Info($"PlayPause clicked: camera='{SelectedCamera.Name}', APIType={SelectedCamera.APIType}, FullAddress='{FullAddress}'");
-
-            if (SelectedCamera.APIType is APIType.Alpaca)
-            {
-                SelectedCamera.ServerAddress = AlpacaServerAddress.Trim();
-                SelectedCamera.ServerPort = AlpacaServerPort;
-            }
 
             if (!IsPlaying)
             {
@@ -604,16 +627,29 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        [RelayCommand(CanExecute = nameof(CanExecuteToggleServer))]
-        private async Task ToggleServerConnection()
+        // Always enabled: pressing it while connected stops activity and disconnects every device of that server before the server itself.
+        [RelayCommand(AllowConcurrentExecutions = true)]
+        private async Task ToggleServerConnection(AlpacaServerItem? server)
         {
-            var connecting = !IsServerConnected;
-            IsServerBusy = true;
+            if (server is null)
+            {
+                return;
+            }
+            if (server.IsBusy)
+            {
+                logger.Info("Ignored the server connection request because another one is in progress.");
+                return;
+            }
+            var connecting = !server.IsConnected;
+            var address = server.TrimmedAddress;
+            var port = server.Port;
+            server.IsBusy = true;
             try
             {
-                if (IsServerConnected)
+                if (server.IsConnected)
                 {
-                    if (IsFocuserBusy)
+                    var focuserOnServer = SelectedFocuser is { } focuser && focuser.IsOnServer(address, port);
+                    if (IsFocuserBusy && (focuserOnServer || SelectedFocuser is null))
                     {
                         if (SelectedFocuser is not null)
                             ReportDeviceGroupConflict(SelectedFocuser);
@@ -624,20 +660,23 @@ namespace CollimationCircles.ViewModels
                         }
                         return;
                     }
-                    if (IsFocuserMoving && !await TryHaltFocuserAsync())
+                    if (focuserOnServer && IsFocuserMoving && !await TryHaltFocuserAsync())
                     {
                         return;
                     }
-                    await StopTelescopeMotion();
-                    if (IsTelescopeMoving)
+                    if (SelectedTelescopeMount is { } mount && mount.IsOnServer(address, port))
                     {
-                        return;
+                        await StopTelescopeMotion();
+                        if (IsTelescopeMoving)
+                        {
+                            return;
+                        }
                     }
-                    if (IsPlaying && SelectedCamera?.APIType is APIType.Alpaca)
+                    if (IsPlaying && SelectedCamera is { APIType: APIType.Alpaca } playing && playing.IsOnServer(address, port))
                     {
                         try
                         {
-                            await cameraService.Stop(SelectedCamera);
+                            await cameraService.Stop(playing);
                         }
                         catch (Exception ex)
                         {
@@ -645,69 +684,65 @@ namespace CollimationCircles.ViewModels
                             return;
                         }
                     }
-                    UpdateDeviceStatusMonitoring(false);
+                    await DisconnectAllDevicesAsync(address, port);
+                    UpdateServerMonitoring(server, false);
 
                     try
                     {
-                        await cameraControlService.DisconnectServer();
+                        await cameraControlService.DisconnectServer(address, port);
                     }
                     catch (Exception ex)
                     {
                         logger.Error(ex, "Could not confirm Alpaca server disconnection.");
-                        foreach (var camera in AlpacaCameras)
+                        foreach (var camera in AlpacaCameras.Where(camera => camera.IsOnServer(address, port)))
                         {
                             camera.ConnectionStatus = null;
                             camera.OperationError = true;
                         }
-                        UpdateDeviceStatusMonitoring(true);
+                        UpdateServerMonitoring(server, true);
                         notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("AlpacaServerDisconnectionFailure"));
                         return;
                     }
-                    CameraList = BuildCameraList([]);
-                    if (SelectedCamera?.APIType is APIType.Alpaca)
-                    {
-                        SelectedCamera = null;
-                    }
-                    await ResetTelescopeStateAsync();
-                    ResetFocuserState();
-                    IsServerConnected = false;
+                    RemoveServerCameras(address, port);
+                    await ReleaseTelescopeServerAsync(address, port);
+                    await ReleaseFocuserServerAsync(address, port);
+                    server.IsConnected = false;
                     notificationService.ShowSuccess(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("AlpacaServerDisconnectionSuccess"));
                     return;
                 }
 
-                var address = AlpacaServerAddress.Trim();
-                var port = AlpacaServerPort;
-                SettingsViewModel.AlpacaServerAddress = address;
-                SettingsViewModel.AlpacaServerPort = port;
+                if (AlpacaServers.Any(other => !ReferenceEquals(other, server) && other.IsSameEndpoint(address, port)))
+                {
+                    connecting = false;
+                    notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("DuplicateServer"));
+                    return;
+                }
+                PersistServers();
 
                 var cameras = await Task.Run(() => cameraControlService.ConnectServer(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
-                CameraList = BuildCameraList(cameras);
+                AddServerCameras(cameras, address, port);
                 await RefreshTelescopeMountsAsync(address, port);
                 await RefreshFocusersAsync(address, port);
-                IsServerConnected = true;
+                server.IsConnected = true;
             }
             catch (TimeoutException ex)
             {
-                logger.Warn(ex, $"Connection to Alpaca server {AlpacaServerAddress}:{AlpacaServerPort} timed out");
-                IsServerConnected = false;
-                await ResetTelescopeStateAsync();
-                ResetFocuserState();
+                logger.Warn(ex, $"Connection to Alpaca server {address}:{port} timed out");
+                await DropServerAsync(server, address, port);
             }
             catch (Exception ex)
             {
                 logger.Error(ex, "Alpaca server connect/disconnect failed");
-                IsServerConnected = false;
-                await ResetTelescopeStateAsync();
-                ResetFocuserState();
+                await DropServerAsync(server, address, port);
             }
             finally
             {
-                IsServerBusy = false;
+                server.IsBusy = false;
             }
 
             if (connecting)
             {
-                if (IsServerConnected)
+                if (server.IsConnected)
                 {
                     notificationService.ShowSuccess(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("AlpacaServerConnectionSuccess"));
                 }
@@ -718,8 +753,87 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        private bool CanExecuteToggleServer() =>
-            ViewModelCommandGuards.CanToggleServer(IsServerBusy, IsPlaying, SelectedCamera);
+        private async Task DropServerAsync(AlpacaServerItem server, string address, int port)
+        {
+            server.IsConnected = false;
+            RemoveServerCameras(address, port);
+            await ReleaseTelescopeServerAsync(address, port);
+            await ReleaseFocuserServerAsync(address, port);
+        }
+
+        private void AddServerCameras(IEnumerable<Camera> cameras, string address, int port)
+        {
+            foreach (var camera in cameras)
+            {
+                StampServer(camera, address, port);
+                CameraList.Add(camera);
+            }
+
+            if (CameraList.LastOrDefault() is Camera last)
+            {
+                notificationService.ShowInfo(ResSvc.TryGetString("ImageSourceDiscovered"), last.Name);
+            }
+        }
+
+        private void RemoveServerCameras(string address, int port)
+        {
+            var owned = CameraList.Where(camera => camera.APIType is APIType.Alpaca && camera.IsOnServer(address, port)).ToArray();
+            if (SelectedCamera is { } selected && owned.Contains(selected))
+            {
+                SelectedCamera = null;
+            }
+            foreach (var camera in owned)
+            {
+                CameraList.Remove(camera);
+            }
+        }
+
+        // Discovery services stamp the server; this only covers devices that arrive without it.
+        private static void StampServer(DiscoveredDevice device, string address, int port)
+        {
+            if (string.IsNullOrEmpty(device.ServerAddress))
+            {
+                device.ServerAddress = address;
+                device.ServerPort = port;
+            }
+        }
+
+        [RelayCommand]
+        private void AddServer()
+        {
+            var port = AlpacaServerSetting.DefaultPort;
+            while (AlpacaServers.Any(server => server.IsSameEndpoint(AlpacaServerSetting.DefaultAddress, port)))
+            {
+                port++;
+            }
+            TryAddServer(AlpacaServerSetting.DefaultAddress, port);
+        }
+
+        internal bool TryAddServer(string address, int port)
+        {
+            if (AlpacaServers.Any(server => server.IsSameEndpoint(address, port)))
+            {
+                notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("DuplicateServer"));
+                return false;
+            }
+            AlpacaServers.Add(new AlpacaServerItem(address, port));
+            PersistServers();
+            return true;
+        }
+
+        [RelayCommand]
+        private void RemoveServer(AlpacaServerItem? server)
+        {
+            if (server is null || !server.CanEdit)
+            {
+                return;
+            }
+            AlpacaServers.Remove(server);
+            PersistServers();
+        }
+
+        private void PersistServers() =>
+            SettingsViewModel.SetAlpacaServers(AlpacaServers.Select(server => new AlpacaServerSetting(server.TrimmedAddress, server.Port)));
 
         private bool CanExecuteTelescopeMotion() =>
             ViewModelCommandGuards.CanStartTelescopeMotion(CanControlTelescope, IsTelescopeBusy, IsTelescopeMoving, TelescopeParked);
@@ -1009,31 +1123,71 @@ namespace CollimationCircles.ViewModels
             try
             {
                 var mounts = await Task.Run(() => telescopeControlService.DiscoverMountsAsync(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
-                TelescopeMounts = new ObservableCollection<TelescopeMount>(mounts);
+                foreach (var mount in mounts)
+                {
+                    StampServer(mount, address, port);
+                }
+                ReplaceServerMounts(address, port, mounts);
             }
             catch (TimeoutException ex)
             {
                 logger.Warn(ex, $"Telescope mount discovery on Alpaca server {address}:{port} timed out");
-                await ResetTelescopeStateAsync();
+                await ReleaseTelescopeServerAsync(address, port);
             }
             catch (Exception ex)
             {
                 logger.Error(ex, "Failed to discover telescope mounts");
-                await ResetTelescopeStateAsync();
+                await ReleaseTelescopeServerAsync(address, port);
             }
         }
 
-        private Task ResetTelescopeStateAsync()
+        private void ReplaceServerMounts(string address, int port, IEnumerable<TelescopeMount> mounts)
         {
+            foreach (var stale in TelescopeMounts.Where(mount => mount.IsOnServer(address, port)).ToArray())
+            {
+                if (ReferenceEquals(stale, SelectedTelescopeMount))
+                {
+                    SelectedTelescopeMount = null;
+                }
+                TelescopeMounts.Remove(stale);
+            }
+            foreach (var mount in mounts)
+            {
+                TelescopeMounts.Add(mount);
+            }
+        }
+
+        // Drops one server's mounts and session; a selection on another server is left alone.
+        private async Task ReleaseTelescopeServerAsync(string address, int port)
+        {
+            try
+            {
+                await telescopeControlService.ReleaseServerAsync(address, port);
+            }
+            catch (Exception ex)
+            {
+                logger.Warn(ex, "Could not release the telescope session of Alpaca server {0}:{1}.", address, port);
+                return;
+            }
             suppressTelescopeStateDispatch = true;
-            TelescopeMounts = [];
-            SelectedTelescopeMount = null;
-            TelescopeTracking = false;
-            TelescopeParked = false;
-            IsTelescopeMoving = false;
-            suppressTelescopeStateDispatch = false;
-            telescopeControlService.ClearSelectedMount();
-            return Task.CompletedTask;
+            try
+            {
+                if (SelectedTelescopeMount is { } selected && selected.IsOnServer(address, port))
+                {
+                    SelectedTelescopeMount = null;
+                    TelescopeTracking = false;
+                    TelescopeParked = false;
+                    IsTelescopeMoving = false;
+                }
+                foreach (var mount in TelescopeMounts.Where(mount => mount.IsOnServer(address, port)).ToArray())
+                {
+                    TelescopeMounts.Remove(mount);
+                }
+            }
+            finally
+            {
+                suppressTelescopeStateDispatch = false;
+            }
         }
 
         private TelescopeDirection MapDirection(TelescopeDirection requestedDirection)
@@ -1071,10 +1225,9 @@ namespace CollimationCircles.ViewModels
             return mapped;
         }
 
+        // Raised whenever the video window closes, which happens on every camera stop; server monitoring belongs to the server connection and must keep running.
         public void OnClosed()
         {
-            UpdateDeviceStatusMonitoring(false);
-            //SettingsDialogViewModel = null;
         }
 
         partial void OnSelectedCameraChanged(Camera? oldValue, Camera? newValue)
@@ -1096,8 +1249,6 @@ namespace CollimationCircles.ViewModels
                 FullAddress = string.Empty;
             }
             OnPropertyChanged(nameof(CanControlCamera));
-            OnPropertyChanged(nameof(CanEditServer));
-            ToggleServerConnectionCommand.NotifyCanExecuteChanged();
             BinningIncreaseCommand.NotifyCanExecuteChanged();
             BinningDecreaseCommand.NotifyCanExecuteChanged();
             ResetControlsCommand.NotifyCanExecuteChanged();

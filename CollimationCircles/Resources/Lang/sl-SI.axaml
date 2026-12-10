@@ -194,9 +194,12 @@
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Povezava s strežnikom Alpaca je prekinjena.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionFailure">Odklopa od strežnika Alpaca ni bilo mogoče potrditi. Preverite povezavo in poskusite znova.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Povezava s strežnikom Alpaca ni uspela. Preverite naslov in vrata ter poskusite znova.</system:String>
+    <system:String x:Key="Text.DuplicateServer">Ta strežnik Alpaca je že na seznamu. Spremenite naslov ali vrata.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Povezava z napravo ni uspela. Preverite napravo in gonilnik ter poskusite znova.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Prekinitev povezave z napravo ni uspela. Preverite napravo in gonilnik ter poskusite znova.</system:String>
+    <system:String x:Key="Text.AlpacaDeviceDisconnectRefused">Strežnik drži to napravo povezano in prekinitve povezave prek protokola Alpaca ne dovoli. Napravo odklopite na strežniku (na primer v odjemalcu INDI). Še vedno lahko preklopite na drugo napravo.</system:String>
     <system:String x:Key="Text.DeviceGroupConflict">Menjava naprav ni uspela. Ustavite aktivno delovanje, preverite povezavo naprav in poskusite znova.</system:String>
+    <system:String x:Key="Text.FocuserMoveOutOfRange">Fokuser se ne more premakniti toliko. Zahtevani položaj je izven njegovega območja; uporabite manjši korak.</system:String>
     <system:String x:Key="Text.DeviceIdentityChangedManualStop">Identiteta naprave se je spremenila, gibanje pa je morda še aktivno. Ustavite ga z lastnimi kontrolami naprave in pred ponovno povezavo preverite napravo.</system:String>
     <system:String x:Key="Text.TelescopeMount">Montaža:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Sledenje</system:String>

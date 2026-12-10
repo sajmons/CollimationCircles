@@ -21,8 +21,8 @@ public class TelescopeSelectionVersionTests
             var telescope = new PausedSelection();
             var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), telescope,
                 new AlpacaDeviceStatusService(new HttpClient()), new CameraService(new FrameLifecycleTests.FakeControl()));
-            var first = new TelescopeMount { Name = "first", DeviceNumber = 1 };
-            var second = new TelescopeMount { Name = "second", DeviceNumber = 2 };
+            var first = new TelescopeMount { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "first", DeviceNumber = 1 };
+            var second = new TelescopeMount { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "second", DeviceNumber = 2 };
             double oldFocal = viewModel.SettingsViewModel.TelescopeFocalLengthMm;
             double oldAperture = viewModel.SettingsViewModel.TelescopeApertureMm;
             try
@@ -90,6 +90,11 @@ public class TelescopeSelectionVersionTests
         public Task<List<TelescopeMount>> DiscoverMountsAsync(string address, int port) => Task.FromResult(new List<TelescopeMount>());
         public void SelectMount(TelescopeMount mount) => selected = mount;
         public void ClearSelectedMount() => selected = null;
+        public Task ReleaseServerAsync(string address, int port)
+        {
+            if (selected is { } mount && mount.IsOnServer(address, port)) selected = null;
+            return Task.CompletedTask;
+        }
         public async Task StartMotion(TelescopeDirection direction, double speed, CancellationToken token)
         {
             if (!PauseMotion) return;

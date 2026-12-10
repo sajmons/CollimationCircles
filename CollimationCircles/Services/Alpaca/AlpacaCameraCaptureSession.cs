@@ -1,5 +1,6 @@
 using ASCOM.Alpaca.Clients;
 using ASCOM.Common.Alpaca;
+using CollimationCircles.Devices;
 using CollimationCircles.Messages;
 using CollimationCircles.Extensions;
 using CollimationCircles.Models;
@@ -19,358 +20,152 @@ using CollimationCircles.Helper;
 
 namespace CollimationCircles.Services.Alpaca
 {
-    internal class AlpacaCameraClient : IAlpacaCameraClient
+    internal sealed class AlpacaCameraCaptureSession : IImageSourceSession, ICameraImageSession
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
         private static string Res(string key) => Ioc.Default.GetRequiredService<IResourceService>().TryGetString(key);
 
-        private const double DefaultExposureSec = 1;
-        private const int DefaultBinning = 2;
-        private const int MaxDirectProbeDeviceNumber = 7;
-        private const int DiscoveryTimeoutSeconds = 5;
         private const short MaxFallbackProbeBin = 4;
 
-        private static readonly HttpClient defaultHttpClient = AlpacaHttpClientFactory.Create(TimeSpan.FromSeconds(DiscoveryTimeoutSeconds));
-        private readonly HttpClient httpClient;
+        private readonly ImageSourceIdentity identity;
+        private readonly AlpacaCameraTarget target;
+        private readonly IAlpacaCameraControlsSource controlsSource;
+        private readonly IAlpacaCameraDiscovery discovery;
 
+        private readonly SemaphoreSlim gate = new(1, 1);
         private readonly object sync = new();
+        private bool requiresStop;
+        private bool disposed;
 
         private AlpacaCamera? device;
         private CancellationTokenSource? cts;
         private Task? loop;
 
-        private int requestedBin = DefaultBinning;
+        private int? deviceNumber;
+        private CameraControlCapabilities? capabilities;
+        private int requestedBin = CameraControlDefaults.DefaultBinning;
         private double requestedGain;
-        private double requestedExposureSec = DefaultExposureSec;
+        private double requestedExposureSec = CameraControlDefaults.DefaultExposureSeconds;
         private bool gainSupported;
         private bool driverPrefersBinnedRoi;
         private BayerPatternMode effectiveBayerPattern = BayerPatternMode.None;
 
-        private bool connected;
-        private CancellationTokenSource? probeCts;
-
-        public AlpacaCameraClient() : this(defaultHttpClient) { }
-
-        internal AlpacaCameraClient(HttpClient httpClient)
+        public AlpacaCameraCaptureSession(ImageSourceIdentity identity, AlpacaCameraTarget target, IAlpacaCameraControlsSource controlsSource, IAlpacaCameraDiscovery discovery)
         {
-            this.httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+            this.identity = identity ?? throw new ArgumentNullException(nameof(identity));
+            this.target = target ?? throw new ArgumentNullException(nameof(target));
+            this.controlsSource = controlsSource ?? throw new ArgumentNullException(nameof(controlsSource));
+            this.discovery = discovery ?? throw new ArgumentNullException(nameof(discovery));
         }
 
-        public bool IsConnected => connected;        
+        public ImageSourceIdentity Identity => identity;
 
-        public async Task<List<Camera>> Connect(string address, int port)
+        public int DeviceNumber
         {
-            await Disconnect();
-            probeCts = new CancellationTokenSource();
+            get { lock (sync) return deviceNumber ?? throw new InvalidOperationException("The Alpaca camera has not been started."); }
+        }
 
-            logger.Info($"Connecting to Alpaca server at {address}:{port}");
+        public CameraControlCapabilities Capabilities
+        {
+            get { lock (sync) return capabilities ?? throw new InvalidOperationException("The Alpaca camera has not been started."); }
+        }
 
+        public async Task StartAsync(long generation, CancellationToken cancellationToken)
+        {
+            await gate.WaitAsync(cancellationToken);
             try
             {
-                var cameras = await DiscoverAsync(address, port, probeCts.Token);
-                connected = true;
-                logger.Info($"Connected to Alpaca server at {address}:{port}, found {cameras.Count} camera(s)");
-                return cameras;
+                ObjectDisposedException.ThrowIf(disposed, this);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (requiresStop) throw new InvalidOperationException("The Alpaca camera must be stopped before it can be started again.");
+                // A failed start can leave the device half open, so stopping stays required until it succeeds.
+                requiresStop = true;
+                await Start(generation, cancellationToken);
             }
-            catch (Exception ex)
-            {
-                logger.Warn(ex, $"Alpaca connection failed for {address}:{port}");
-                throw;
-            }
+            finally { gate.Release(); }
         }
 
-        public async Task Disconnect()
+        public async Task StopAsync(CancellationToken cancellationToken)
         {
-            var wasConnected = connected;
-            probeCts?.Cancel();
-
-            if (!wasConnected && device is null)
-            {
-                return;
-            }
-
-            logger.Info("Disconnecting from Alpaca server");
-            await Stop(new Camera());
-            connected = false;
-        }
-
-        private async Task<List<Camera>> DiscoverAsync(string address, int port, CancellationToken token = default)
-        {
-            var (cameras, discoveryError) = await GetConfiguredCamerasAsync(address, port);
-
-            if (discoveryError is null)
-            {
-                return cameras;
-            }
-
-            if (discoveryError is HttpRequestException { StatusCode: null } or OperationCanceledException)
-            {
-                throw new InvalidOperationException($"Alpaca discovery failed for {address}:{port}.", discoveryError);
-            }
-
-            logger.Warn($"Alpaca HTTP configureddevices discovery failed for {address}:{port}. Trying direct camera endpoint probing.");
-            cameras = await ProbeCamerasByDeviceNumberAsync(address, port, MaxDirectProbeDeviceNumber, token);
-            if (cameras.Count == 0)
-            {
-                throw new InvalidOperationException($"Alpaca discovery failed for {address}:{port}.", discoveryError);
-            }
-
-            return cameras;
-        }
-
-        private async Task<(List<Camera> Cameras, Exception? Error)> GetConfiguredCamerasAsync(string address, int port)
-        {
-            var endpoint = BuildConfiguredDevicesEndpoint(address, port);
-
+            await gate.WaitAsync(cancellationToken);
             try
             {
-                using var response = await httpClient.GetAsync(endpoint, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
-                response.EnsureSuccessStatusCode();
-
-                await using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-                using var json = await JsonDocument.ParseAsync(stream).ConfigureAwait(false);
-
-                if (TryReadErrorNumber(json.RootElement, out var errorNumber) && errorNumber != 0)
-                {
-                    var message = TryReadString(json.RootElement, "ErrorMessage") ?? "Unknown error";
-                    logger.Warn($"Alpaca configureddevices request failed for {address}:{port}. ErrorNumber={errorNumber}, ErrorMessage={message}");
-                    return (new List<Camera>(), new InvalidOperationException($"Alpaca discovery error {errorNumber}: {message}"));
-                }
-
-                if (!TryGetDeviceArray(json.RootElement, out var devicesElement))
-                {
-                    return (new List<Camera>(), new InvalidOperationException("Alpaca discovery response does not contain a device list."));
-                }
-
-                var cameras = new List<Camera>();
-                foreach (var item in devicesElement.EnumerateArray())
-                {
-                    var deviceType = TryReadString(item, "DeviceType");
-                    if (!string.Equals(deviceType, "Camera", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    if (!TryReadInt(item, "DeviceNumber", out var deviceNumber))
-                    {
-                        continue;
-                    }
-
-                    var name = TryReadString(item, "DeviceName");
-                    var uniqueId = TryReadString(item, "UniqueID") ?? TryReadString(item, "UniqueId") ?? string.Empty;
-
-                    cameras.Add(new Camera
-                    {
-                        Index = cameras.Count,
-                        Name = string.IsNullOrWhiteSpace(name) ? Res("DefaultCameraName").F(deviceNumber) : name,
-                        APIType = APIType.Alpaca,
-                        ServerAddress = address,
-                        ServerPort = port,
-                        DeviceNumber = deviceNumber,
-                        AlpacaUniqueId = uniqueId
-                    });
-                }
-
-                logger.Info($"Alpaca HTTP configureddevices discovery found {cameras.Count} camera(s) at {address}:{port}");
-                return (cameras.OrderBy(c => c.Name ?? string.Empty).ToList(), null);
+                ObjectDisposedException.ThrowIf(disposed, this);
+                if (!requiresStop) return;
+                cancellationToken.ThrowIfCancellationRequested();
+                await Stop();
+                requiresStop = false;
             }
-            catch (Exception ex)
-            {
-                logger.Debug(ex, $"Alpaca HTTP configureddevices discovery failed for {address}:{port}");
-                return (new List<Camera>(), ex);
-            }
+            finally { gate.Release(); }
         }
 
-        private static Uri BuildConfiguredDevicesEndpoint(string address, int port)
+        public async ValueTask DisposeAsync()
         {
-            var host = address.Trim().Trim('[', ']');
-            if (IPAddress.TryParse(host, out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+            await gate.WaitAsync();
+            try
             {
-                host = $"[{host}]";
-            }
-
-            return new Uri($"http://{host}:{port}/management/v1/configureddevices");
-        }
-
-        private static bool TryGetDeviceArray(JsonElement root, out JsonElement devices)
-        {
-            if (root.ValueKind == JsonValueKind.Array)
-            {
-                devices = root;
-                return true;
-            }
-
-            if (TryGetProperty(root, "Value", out var value) && value.ValueKind == JsonValueKind.Array)
-            {
-                devices = value;
-                return true;
-            }
-
-            devices = default;
-            return false;
-        }
-
-        private static bool TryReadErrorNumber(JsonElement element, out int value)
-        {
-            return TryReadInt(element, "ErrorNumber", out value);
-        }
-
-        private static bool TryReadInt(JsonElement element, string propertyName, out int value)
-        {
-            value = default;
-            if (!TryGetProperty(element, propertyName, out var property))
-            {
-                return false;
-            }
-
-            return property.ValueKind switch
-            {
-                JsonValueKind.Number => property.TryGetInt32(out value),
-                JsonValueKind.String => int.TryParse(property.GetString(), out value),
-                _ => false
-            };
-        }
-
-        private static string? TryReadString(JsonElement element, string propertyName)
-        {
-            if (!TryGetProperty(element, propertyName, out var property))
-            {
-                return null;
-            }
-
-            if (property.ValueKind == JsonValueKind.String)
-            {
-                return property.GetString();
-            }
-
-            return property.ValueKind switch
-            {
-                JsonValueKind.Number => property.GetRawText(),
-                JsonValueKind.True => bool.TrueString,
-                JsonValueKind.False => bool.FalseString,
-                _ => null
-            };
-        }
-
-        private static bool TryGetProperty(JsonElement element, string propertyName, out JsonElement value)
-        {
-            foreach (var property in element.EnumerateObject())
-            {
-                if (string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
+                if (disposed) return;
+                if (requiresStop)
                 {
-                    value = property.Value;
-                    return true;
+                    await Stop();
+                    requiresStop = false;
                 }
+                disposed = true;
             }
-
-            value = default;
-            return false;
+            finally { gate.Release(); }
         }
 
-        private static async Task<List<Camera>> ProbeCamerasByDeviceNumberAsync(string address, int port, int maxDeviceNumber, CancellationToken token)
+        private async Task Start(long generation, CancellationToken cancellationToken)
         {
-            var cameras = new List<Camera>();
-
-            for (int deviceNumber = 0; deviceNumber <= maxDeviceNumber; deviceNumber++)
+            List<Camera>? current = null;
+            Exception? discoveryError = null;
+            try
             {
-                token.ThrowIfCancellationRequested();
-                var dev = new AlpacaCamera(ServiceType.Http, address, port, deviceNumber, true, null);
-                try
-                {
-                    var cameraName = await Task.Run(() =>
-                    {
-                        dev.Connected = true;
-                        return dev.Name;
-                    });
-
-                    cameras.Add(new Camera
-                    {
-                        Index = cameras.Count,
-                        Name = string.IsNullOrWhiteSpace(cameraName) ? Res("DefaultCameraName").F(deviceNumber) : cameraName,
-                        APIType = APIType.Alpaca,
-                        ServerAddress = address,
-                        ServerPort = port,
-                        DeviceNumber = deviceNumber
-                    });
-                }
-                catch (ASCOM.DriverException ex) when (IsExpectedProbeMiss(ex))
-                {
-                    logger.Trace($"Alpaca camera probe skipped for {address}:{port} device {deviceNumber}: {ex.Message}");
-                }
-                catch (TimeoutException ex)
-                {
-                    logger.Warn($"Alpaca server {address}:{port} is unreachable, aborting probe: {ex.Message}");
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    logger.Debug($"Alpaca camera probe failed for {address}:{port} device {deviceNumber}: {ex.Message}");
-                }
-                finally
-                {
-                    try { dev.Connected = false; } catch { }
-                    DisposeQuietly(dev);
-                }
+                current = await discovery.ReadConfiguredAsync(target.Host, target.Port, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                discoveryError = ex;
             }
 
-            logger.Info($"Direct camera probing found {cameras.Count} camera(s) at {address}:{port}");
-            return cameras;
-        }
+            int number = AlpacaCameraIdentity.ResolveDeviceNumber(target, current, discoveryError);
 
-        private static bool IsExpectedProbeMiss(ASCOM.DriverException ex)
-        {
-            return ex.Message.Contains("\"ErrorNumber\":1003", StringComparison.OrdinalIgnoreCase)
-                || ex.Message.Contains("\"ErrorNumber\":1004", StringComparison.OrdinalIgnoreCase);
-        }
-
-        public async Task Start(Camera camera, long generation)
-        {
-            await Stop(camera);
-
-            if (!connected)
-            {
-                throw new InvalidOperationException("Not connected to an Alpaca server.");
-            }
-
-            var (current, discoveryError) = await GetConfiguredCamerasAsync(camera.ServerAddress, camera.ServerPort);
-            if (discoveryError is null)
-            {
-                var match = AlpacaCameraIdentity.Resolve(camera, current);
-                if (match.DeviceNumber != camera.DeviceNumber)
-                    logger.Info($"Alpaca device number for '{camera.Name}' changed from {camera.DeviceNumber} to {match.DeviceNumber}");
-                AlpacaCameraIdentity.UpdateEndpoint(camera, match);
-            }
-            else if (!string.IsNullOrWhiteSpace(camera.AlpacaUniqueId))
-            {
-                throw new InvalidOperationException("Cannot verify the selected Alpaca camera identity.", discoveryError);
-            }
-
-            logger.Info($"Connecting to Alpaca camera at {camera.ServerAddress}:{camera.ServerPort}, device number {camera.DeviceNumber}");
-            var dev = new AlpacaCamera(ServiceType.Http, camera.ServerAddress, camera.ServerPort, camera.DeviceNumber, true, null);
+            logger.Info($"Connecting to Alpaca camera at {target.Host}:{target.Port}, device number {number}");
+            var dev = new AlpacaCamera(ServiceType.Http, target.Host, target.Port, number, true, null);
             device = dev;
             dev.ImageArrayTransferType = ImageArrayTransferType.BestAvailable;
 
             try
             {
-                camera.Controls = await Task.Run(() =>
+                await Task.Run(() => dev.Connected = true, cancellationToken);
+                var read = await controlsSource.ReadAsync(target.Connection, number, cancellationToken);
+                // Binning above 1 is not always reported; probing is only needed when the properties say 1.
+                var maxBin = read.MaxBinning > 1 ? read.MaxBinning : await Task.Run(() => GetMaxSupportedBin(dev), cancellationToken);
+                var final = read with { MaxBinning = maxBin };
+                var defaults = CameraControlDefaults.From(final);
+                lock (sync)
                 {
-                    dev.Connected = true;
-                    return BuildControls(camera, dev);
-                });
+                    requestedBin = defaults.Binning;
+                    requestedGain = defaults.Gain;
+                    requestedExposureSec = defaults.ExposureSeconds;
+                    gainSupported = final.Gain is not null;
+                    deviceNumber = number;
+                    capabilities = final;
+                }
             }
             catch (TimeoutException ex)
             {
-                logger.Error(ex, $"Timed out connecting to Alpaca camera at {camera.ServerAddress}:{camera.ServerPort}. Check that the server is running and reachable.");
+                logger.Error(ex, $"Timed out connecting to Alpaca camera at {target.Host}:{target.Port}. Check that the server is running and reachable.");
                 throw;
             }
             catch (Exception ex)
             {
-                logger.Error(ex, $"Failed to connect to Alpaca camera at {camera.ServerAddress}:{camera.ServerPort}, device number {camera.DeviceNumber}");
+                logger.Error(ex, $"Failed to connect to Alpaca camera at {target.Host}:{target.Port}, device number {number}");
                 throw;
             }
 
-            logger.Info($"Connected to Alpaca camera '{camera.Name}'");
+            logger.Info($"Connected to Alpaca camera at {target.Host}:{target.Port}, device number {number}");
             driverPrefersBinnedRoi = false;
             PublishCameraScale(dev, generation);
             ResolveImageMetadata(dev);
@@ -511,7 +306,7 @@ namespace CollimationCircles.Services.Alpaca
             }
         }
 
-        public async Task Stop(Camera camera)
+        private async Task Stop()
         {
             var source = cts;
             var task = loop;
@@ -548,7 +343,7 @@ namespace CollimationCircles.Services.Alpaca
             }
         }
 
-        public void SetControl(Camera camera, ControlType controlName, double value)
+        public void SetControl(ControlType controlName, double value)
         {
             lock (sync)
             {
@@ -567,70 +362,6 @@ namespace CollimationCircles.Services.Alpaca
             }
         }
 
-        private List<ICameraControl> BuildControls(Camera camera, AlpacaCamera dev)
-        {
-            var controls = new List<ICameraControl>();
-
-            var maxBin = GetMaxSupportedBin(dev);
-            var currentBin = Math.Clamp(DefaultBinning, 1, maxBin);
-            requestedBin = currentBin;
-            var bin = new CameraControl(ControlType.Binning, camera);
-            bin.ApplyDiscoveredState(1, maxBin, 1, currentBin, currentBin, false, false, string.Empty, ControlValueType.Int);
-            controls.Add(bin);
-
-            gainSupported = false;
-            try
-            {
-                int min = 0;
-                int max = 100;
-                int cur = 0;
-                bool gainInfoFound = false;
-
-                try { min = dev.GainMin; gainInfoFound = true; } catch { }
-                try { max = dev.GainMax; gainInfoFound = true; } catch { }
-                try { cur = dev.Gain; gainInfoFound = true; } catch { cur = min; }
-
-                if (gainInfoFound)
-                {
-                    if (max < min)
-                    {
-                        (min, max) = (max, min);
-                    }
-
-                    cur = Math.Clamp(cur, min, max);
-
-                    var gain = new CameraControl(ControlType.Gain, camera);
-                    gain.ApplyDiscoveredState(min, max, 1, min, cur, false, false, string.Empty, ControlValueType.Int);
-                    requestedGain = cur;
-                    gainSupported = true;
-                    controls.Add(gain);
-                }
-                else
-                {
-                    logger.Info("Alpaca camera does not expose readable gain metadata, gain control will not be shown.");
-                }
-            }
-            catch (Exception ex)
-            {
-                logger.Info($"Alpaca camera gain initialization failed: {ex.Message}");
-            }
-
-            double minSec = 0.001, maxSec = 10;
-            try
-            {
-                minSec = Math.Max(0.001, dev.ExposureMin);
-                maxSec = Math.Max(minSec, Math.Min(dev.ExposureMax, 60));
-            }
-            catch { }
-            double defSec = Math.Clamp(DefaultExposureSec, minSec, maxSec);
-            requestedExposureSec = defSec;
-            var exp = new CameraControl(ControlType.ExposureTime, camera);
-            exp.ApplyDiscoveredState(minSec, maxSec, 0.01, defSec, defSec, false, false, string.Empty, ControlValueType.Int);
-            controls.Add(exp);
-
-            return controls;
-        }
-        
         private static int GetMaxSupportedBin(AlpacaCamera dev)
         {
             var maxBin = 1;

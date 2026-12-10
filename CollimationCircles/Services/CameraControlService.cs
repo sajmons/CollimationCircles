@@ -5,6 +5,8 @@ using CollimationCircles.Services.ScreenCapturing;
 using CommunityToolkit.Diagnostics;
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace CollimationCircles.Services
@@ -13,18 +15,45 @@ namespace CollimationCircles.Services
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
-        private readonly IAlpacaCameraClient alpacaCamera;
+        private readonly IImageSourceProviderRegistry imageSources;
+        private readonly IAlpacaCameraDiscovery discovery;
         private readonly ILocalImageSource? screenCapture;
+        private IImageSourceSession? alpacaSession;
+        private ConnectionIdentity? alpacaSessionServer;
+        private readonly object serversSync = new();
+        private readonly Dictionary<ConnectionIdentity, ServerState> servers = new();
 
-        public CameraControlService(IImageSourceProviderRegistry imageSources) : this(new AlpacaCameraClient(),
-            ScreenCaptureBackendFactory.IsSupported ? new RegisteredScreenCaptureSource(imageSources) : null)
+        private sealed class ServerState(CancellationTokenSource discovery)
+        {
+            public CancellationTokenSource Discovery { get; } = discovery;
+            public bool Connected { get; set; }
+        }
+
+        public CameraControlService(IImageSourceProviderRegistry imageSources, IAlpacaCameraDiscovery discovery)
+            : this(imageSources, discovery,
+                ScreenCaptureBackendFactory.IsSupported ? new RegisteredScreenCaptureSource(imageSources) : null)
         {
         }
 
-        internal CameraControlService(IAlpacaCameraClient alpacaCamera, ILocalImageSource? screenCapture)
+        internal CameraControlService(IImageSourceProviderRegistry imageSources, ILocalImageSource? screenCapture, IAlpacaCameraDiscovery? discovery = null)
+            : this(imageSources, discovery ?? new UnavailableCameraDiscovery(), screenCapture)
         {
-            this.alpacaCamera = alpacaCamera ?? throw new ArgumentNullException(nameof(alpacaCamera));
+        }
+
+        private CameraControlService(IImageSourceProviderRegistry imageSources, IAlpacaCameraDiscovery discovery, ILocalImageSource? screenCapture)
+        {
+            this.imageSources = imageSources ?? throw new ArgumentNullException(nameof(imageSources));
+            this.discovery = discovery ?? throw new ArgumentNullException(nameof(discovery));
             this.screenCapture = screenCapture;
+        }
+
+        private sealed class UnavailableCameraDiscovery : IAlpacaCameraDiscovery
+        {
+            public Task<List<Camera>> DiscoverAsync(string address, int port, CancellationToken cancellationToken) =>
+                throw new InvalidOperationException("Alpaca camera discovery is not configured.");
+
+            public Task<List<Camera>> ReadConfiguredAsync(string address, int port, CancellationToken cancellationToken) =>
+                throw new InvalidOperationException("Alpaca camera discovery is not configured.");
         }
 
         public void Set(ControlType controlName, double value, Camera camera)
@@ -36,20 +65,74 @@ namespace CollimationCircles.Services
 
             if (camera.APIType is APIType.Alpaca)
             {
-                alpacaCamera.SetControl(camera, controlName, value);
+                if (alpacaSession is ICameraImageSession cameraSession)
+                {
+                    cameraSession.SetControl(controlName, value);
+                }
+                else
+                {
+                    logger.Info($"Camera control set ignored, no active camera session: control={controlName}");
+                }
             }
         }
 
-        public bool IsServerConnected => alpacaCamera.IsConnected;
+        public bool IsServerConnected
+        {
+            get { lock (serversSync) return servers.Values.Any(server => server.Connected); }
+        }
+
+        public bool IsServerConnectedTo(string address, int port)
+        {
+            var key = AlpacaDeviceProvider.Identity(address, port);
+            lock (serversSync) return servers.TryGetValue(key, out var server) && server.Connected;
+        }
 
         public async Task<List<Camera>> ConnectServer(string address, int port)
         {
-            return await alpacaCamera.Connect(address, port);
+            var key = AlpacaDeviceProvider.Identity(address, port);
+            await DisconnectServer(address, port);
+            var source = new CancellationTokenSource();
+            var state = new ServerState(source);
+            lock (serversSync) servers[key] = state;
+
+            logger.Info($"Connecting to Alpaca server at {address}:{port}");
+            try
+            {
+                var cameras = await discovery.DiscoverAsync(address, port, source.Token);
+                lock (serversSync)
+                {
+                    // A disconnect that raced the discovery has already replaced or removed this state.
+                    if (servers.TryGetValue(key, out var current) && ReferenceEquals(current, state)) state.Connected = true;
+                }
+                logger.Info($"Connected to Alpaca server at {address}:{port}, found {cameras.Count} camera(s)");
+                return cameras;
+            }
+            catch (Exception ex)
+            {
+                logger.Warn(ex, $"Alpaca connection failed for {address}:{port}");
+                throw;
+            }
         }
 
-        public async Task DisconnectServer()
+        public async Task DisconnectServer(string address, int port)
         {
-            await alpacaCamera.Disconnect();
+            var key = AlpacaDeviceProvider.Identity(address, port);
+            ServerState? state;
+            lock (serversSync)
+            {
+                servers.Remove(key, out state);
+            }
+            if (state is not null)
+            {
+                try { state.Discovery.Cancel(); } catch (ObjectDisposedException) { }
+                state.Discovery.Dispose();
+            }
+
+            if (alpacaSession is not null && alpacaSessionServer == key)
+            {
+                logger.Info($"Disconnecting from Alpaca server at {address}:{port}");
+                await StopAlpacaAsync();
+            }
         }
 
         public async Task StartCamera(Camera camera, long generation)
@@ -60,7 +143,7 @@ namespace CollimationCircles.Services
                 {
                     throw new InvalidOperationException("Screen capture is not supported on this platform.");
                 }
-                await alpacaCamera.Stop(camera);
+                await StopAlpacaAsync();
                 await screenCapture.Start(generation);
                 return;
             }
@@ -72,50 +155,67 @@ namespace CollimationCircles.Services
                     await screenCapture.Stop();
                 }
 
-                try
-                {
-                    await alpacaCamera.Start(camera, generation);
-                    return;
-                }
-                catch (Exception ex) when (IsDeviceNotFoundError(ex))
-                {
-                    logger.Warn(ex, $"Alpaca device not found for '{camera.Name}' (DeviceNumber={camera.DeviceNumber}) at {camera.ServerAddress}:{camera.ServerPort}. Attempting rediscovery and retry.");
-
-                    await RediscoverAndRetargetSelectedCameraAsync(camera);
-
-                    await alpacaCamera.Start(camera, generation);
-                    return;
-                }
+                await StartAlpacaAsync(camera, generation);
+                return;
             }
 
             throw new InvalidOperationException($"Unsupported camera source: {camera.APIType}.");
         }
 
-        private async Task RediscoverAndRetargetSelectedCameraAsync(Camera selected)
+        private async Task StartAlpacaAsync(Camera camera, long generation)
         {
-            var cameras = await alpacaCamera.Connect(selected.ServerAddress, selected.ServerPort);
-            if (cameras.Count == 0)
+            var previous = Interlocked.Exchange(ref alpacaSession, null);
+            if (previous is not null)
             {
-                throw new InvalidOperationException($"Rediscovery found no Alpaca cameras at {selected.ServerAddress}:{selected.ServerPort}.");
+                try
+                {
+                    await previous.StopAsync(CancellationToken.None);
+                }
+                catch
+                {
+                    // An unconfirmed stop keeps the old session so the next stop can retry it.
+                    Interlocked.CompareExchange(ref alpacaSession, previous, null);
+                    throw;
+                }
+                await previous.DisposeAsync();
             }
 
-            var candidate = AlpacaCameraIdentity.Resolve(selected, cameras);
+            var session = await imageSources.OpenAsync(AlpacaCameraIdentity.ImageSource(camera), CancellationToken.None);
+            alpacaSession = session;
+            alpacaSessionServer = AlpacaDeviceProvider.Identity(camera.ServerAddress, camera.ServerPort);
+            await session.StartAsync(generation, CancellationToken.None);
 
-            var previousName = selected.Name;
-            var previousDeviceNumber = selected.DeviceNumber;
-
-            AlpacaCameraIdentity.UpdateEndpoint(selected, candidate);
-
-            logger.Info($"Retargeted Alpaca camera from '{previousName}'#{previousDeviceNumber} to '{selected.Name}'#{selected.DeviceNumber} at {selected.ServerAddress}:{selected.ServerPort}.");
+            if (session is ICameraImageSession cameraSession)
+            {
+                // The session resolved the current device number itself; a renumbered camera keeps its identity.
+                var previousNumber = camera.DeviceNumber;
+                AlpacaCameraIdentity.UpdateEndpoint(camera, cameraSession.DeviceNumber);
+                if (previousNumber != camera.DeviceNumber)
+                {
+                    logger.Info($"Alpaca device number for '{camera.Name}' changed from {previousNumber} to {camera.DeviceNumber}");
+                }
+                camera.Controls = CameraControlsBuilder.Build(camera, cameraSession.Capabilities);
+            }
         }
 
-        private static bool IsDeviceNotFoundError(Exception ex)
+        private async Task StopAlpacaAsync()
         {
-            var message = ex.ToString();
+            var session = Interlocked.Exchange(ref alpacaSession, null);
+            if (session is null)
+            {
+                return;
+            }
 
-            return message.Contains("ErrorNumber\":1003", StringComparison.OrdinalIgnoreCase)
-                   || message.Contains("Device not found", StringComparison.OrdinalIgnoreCase)
-                   || message.Contains("HTTP Completion Status: NotFound", StringComparison.OrdinalIgnoreCase);
+            try
+            {
+                await session.StopAsync(CancellationToken.None);
+            }
+            catch
+            {
+                Interlocked.CompareExchange(ref alpacaSession, session, null);
+                throw;
+            }
+            await session.DisposeAsync();
         }
 
         public async Task StopCamera(Camera camera)
@@ -125,7 +225,7 @@ namespace CollimationCircles.Services
             {
                 await screenCapture.Stop();
             }
-            await alpacaCamera.Stop(camera);
+            await StopAlpacaAsync();
         }
 
         public void SetAuto(ControlType propertyname, bool isAuto, Camera camera)

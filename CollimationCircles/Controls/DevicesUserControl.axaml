@@ -19,7 +19,11 @@
     <UserControl.Resources>
         <DataTemplate x:Key="DeviceTemplate" x:DataType="models:DiscoveredDevice">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource ControlSpacing}">
-                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ServerLabel}" Opacity="0.7"
+                               IsVisible="{ReflectionBinding $parent[UserControl].DataContext.HasMultipleConnectedServers}" />
+                </StackPanel>
                 <Grid Grid.Column="1">
                     <Button Content="{DynamicResource Text.Connect}" Opacity="0" IsHitTestVisible="False" Focusable="False" />
                     <Button Content="{DynamicResource Text.Disconnect}" Opacity="0" IsHitTestVisible="False" Focusable="False" />

@@ -57,10 +57,10 @@ namespace CollimationCircles.ViewModels
         public bool HasFocusers => Focusers.Count > 0;
 
         public bool CanControlFocuser =>
-            ViewModelCommandGuards.CanControlFocuser(IsServerConnected, IsServerBusy, IsFocuserBusy, SelectedFocuser, HasFocusers);
+            ViewModelCommandGuards.CanControlFocuser(ServerOf(SelectedFocuser)?.IsConnected is true, ServerOf(SelectedFocuser)?.IsBusy is true, IsFocuserBusy, SelectedFocuser, HasFocusers);
 
         public bool CanMoveFocuser => ViewModelCommandGuards.CanMoveFocuser(CanControlFocuser, IsFocuserMoving);
-        public bool CanHaltFocuser => ViewModelCommandGuards.CanHaltFocuser(IsServerConnected, SelectedFocuser, IsFocuserMoving);
+        public bool CanHaltFocuser => ViewModelCommandGuards.CanHaltFocuser(ServerOf(SelectedFocuser)?.IsConnected is true, SelectedFocuser, IsFocuserMoving);
 
         partial void OnFocusersChanged(ObservableCollection<Focuser>? oldValue, ObservableCollection<Focuser> newValue)
         {
@@ -187,6 +187,14 @@ namespace CollimationCircles.ViewModels
                     }
                 }
             }
+            catch (FocuserMoveRefusedException ex)
+            {
+                if (motionVersion == focuserMotionVersion && pendingFocuserHalts == 0)
+                {
+                    logger.Warn(ex, $"Focuser move by {steps} steps was refused.");
+                    notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("FocuserMoveOutOfRange"));
+                }
+            }
             catch (Exception ex)
             {
                 if (motionVersion == focuserMotionVersion && pendingFocuserHalts == 0)
@@ -248,27 +256,59 @@ namespace CollimationCircles.ViewModels
             try
             {
                 var found = await Task.Run(() => focuserControlService.DiscoverFocusersAsync(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
-                Focusers = new ObservableCollection<Focuser>(found);
+                foreach (var focuser in found)
+                {
+                    StampServer(focuser, address, port);
+                }
+                foreach (var stale in Focusers.Where(focuser => focuser.IsOnServer(address, port)).ToArray())
+                {
+                    if (ReferenceEquals(stale, SelectedFocuser))
+                    {
+                        SelectedFocuser = null;
+                    }
+                    Focusers.Remove(stale);
+                }
+                foreach (var focuser in found)
+                {
+                    Focusers.Add(focuser);
+                }
             }
             catch (TimeoutException ex)
             {
                 logger.Warn(ex, $"Focuser discovery on Alpaca server {address}:{port} timed out");
-                ResetFocuserState();
+                await ReleaseFocuserServerAsync(address, port);
             }
             catch (Exception ex)
             {
                 logger.Error(ex, "Failed to discover focusers");
-                ResetFocuserState();
+                await ReleaseFocuserServerAsync(address, port);
             }
         }
 
-        private void ResetFocuserState()
+        // Drops one server's focusers and session; a selection on another server is left alone.
+        // The view state is kept when the service refuses to release (for example an unconfirmed stop).
+        private async Task<bool> ReleaseFocuserServerAsync(string address, int port)
         {
-            focuserControlService.ClearSelectedFocuser();
-            IsFocuserMoving = false;
-            Focusers = [];
-            SelectedFocuser = null;
-            FocuserPosition = null;
+            try
+            {
+                await focuserControlService.ReleaseServerAsync(address, port);
+            }
+            catch (Exception ex)
+            {
+                logger.Warn(ex, "Could not release the focuser session of Alpaca server {0}:{1}.", address, port);
+                return false;
+            }
+            if (SelectedFocuser is { } selected && selected.IsOnServer(address, port))
+            {
+                IsFocuserMoving = false;
+                SelectedFocuser = null;
+                FocuserPosition = null;
+            }
+            foreach (var focuser in Focusers.Where(focuser => focuser.IsOnServer(address, port)).ToArray())
+            {
+                Focusers.Remove(focuser);
+            }
+            return true;
         }
     }
 }

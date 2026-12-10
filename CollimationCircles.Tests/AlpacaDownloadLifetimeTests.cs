@@ -10,7 +10,7 @@ public class AlpacaDownloadLifetimeTests
         var download = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellation = new CancellationTokenSource();
         var progressCalls = 0;
-        var operation = AlpacaCameraClient.AwaitDownloadAsync(download.Task, () =>
+        var operation = AlpacaCameraCaptureSession.AwaitDownloadAsync(download.Task, () =>
         {
             progressCalls++;
             cancellation.Cancel();
@@ -27,7 +27,7 @@ public class AlpacaDownloadLifetimeTests
     public async Task CompletedDownload_ReturnsImageWithoutProgress()
     {
         var calls = 0;
-        var result = await AlpacaCameraClient.AwaitDownloadAsync(Task.FromResult(42), () => calls++, CancellationToken.None);
+        var result = await AlpacaCameraCaptureSession.AwaitDownloadAsync(Task.FromResult(42), () => calls++, CancellationToken.None);
         Assert.Equal(42, result);
         Assert.Equal(0, calls);
     }
@@ -37,7 +37,7 @@ public class AlpacaDownloadLifetimeTests
     {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var operation = AlpacaCameraClient.AwaitDownloadAsync(Task.FromResult(42), () => throw new InvalidOperationException(), cancellation.Token);
+        var operation = AlpacaCameraCaptureSession.AwaitDownloadAsync(Task.FromResult(42), () => throw new InvalidOperationException(), cancellation.Token);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operation);
     }
 
@@ -46,7 +46,7 @@ public class AlpacaDownloadLifetimeTests
     {
         var download = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellation = new CancellationTokenSource();
-        var operation = AlpacaCameraClient.AwaitDownloadAsync(download.Task, cancellation.Cancel, cancellation.Token);
+        var operation = AlpacaCameraCaptureSession.AwaitDownloadAsync(download.Task, cancellation.Cancel, cancellation.Token);
         Assert.False(operation.IsCompleted);
         var failure = new InvalidOperationException("download failed");
         download.SetException(failure);
@@ -58,7 +58,7 @@ public class AlpacaDownloadLifetimeTests
     {
         var download = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         var failure = new InvalidOperationException("progress failed");
-        var operation = AlpacaCameraClient.AwaitDownloadAsync(download.Task, () => throw failure, CancellationToken.None);
+        var operation = AlpacaCameraCaptureSession.AwaitDownloadAsync(download.Task, () => throw failure, CancellationToken.None);
         Assert.False(operation.IsCompleted);
         download.SetResult(42);
         Assert.Same(failure, await Assert.ThrowsAsync<InvalidOperationException>(() => operation));

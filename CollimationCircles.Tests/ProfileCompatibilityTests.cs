@@ -31,10 +31,15 @@ public class ProfileCompatibilityTests
             .AddSingleton<IDeviceProvider, CollimationCircles.Services.Alpaca.AlpacaDeviceProvider>()
             .AddSingleton<IDeviceProviderRegistry, DeviceProviderRegistry>()
             .AddSingleton<IDeviceFeatureAdapter<IDeviceStatusFeature>, CollimationCircles.Services.Alpaca.AlpacaDeviceStatusFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IFocuserMotionCommands>, CollimationCircles.Services.Alpaca.AlpacaFocuserMotionFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IFocuserPositionFeature>, CollimationCircles.Services.Alpaca.AlpacaFocuserPositionFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IMountStateFeature>, CollimationCircles.Services.Alpaca.AlpacaMountStateFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IMountInfoFeature>, CollimationCircles.Services.Alpaca.AlpacaMountInfoFeatureAdapter>()
             .AddSingleton(typeof(IDeviceFeatureRegistry<>), typeof(DeviceFeatureRegistry<>))
             .AddSingleton<IDeviceStatusService, CollimationCircles.Services.Alpaca.ProviderRoutedDeviceStatusService>()
-            .AddTransient<IFocuserControlService, CollimationCircles.Services.Alpaca.AlpacaFocuserClient>()
-            .AddTransient<ITelescopeControlService, CollimationCircles.Services.Alpaca.AlpacaTelescopeClient>()
+            .AddSingleton<IFocuserControlService, CollimationCircles.Services.Alpaca.ProviderFocuserControlService>()
+            .AddSingleton<IDeviceFeatureAdapter<IMountMotionCommands>, CollimationCircles.Services.Alpaca.AlpacaMountMotionFeatureAdapter>()
+            .AddSingleton<ITelescopeControlService, CollimationCircles.Services.Alpaca.ProviderTelescopeControlService>()
             .AddSingleton(DispatchProxy.Create<IDialogService, TestDialogProxy>())
             .AddSingleton(DispatchProxy.Create<ICameraService, CameraServiceProxy>())
             .AddSingleton<IAnalysisFrameSource>(services => new CameraFrameSource(
@@ -44,7 +49,7 @@ public class ProfileCompatibilityTests
             .AddSingleton<FrameLifecycleTests.FakeControl>()
             .AddSingleton<CameraService>(provider => new CameraService(provider.GetRequiredService<FrameLifecycleTests.FakeControl>()))
             .AddSingleton<CameraCommandLifecycleTests.Notifications>()
-            .AddSingleton<StreamViewModel>(provider => new StreamViewModel(provider.GetRequiredService<CameraCommandLifecycleTests.Notifications>(), new CollimationCircles.Services.Alpaca.AlpacaTelescopeClient(), new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()), provider.GetRequiredService<CameraService>()))
+            .AddSingleton<StreamViewModel>(provider => new StreamViewModel(provider.GetRequiredService<CameraCommandLifecycleTests.Notifications>(), new UnselectedTelescopeControl(), new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()), provider.GetRequiredService<CameraService>()))
             .AddSingleton<CameraControlsViewModel>()
             .BuildServiceProvider();
         Ioc.Default.ConfigureServices(services);

@@ -1,5 +1,6 @@
 using CollimationCircles.Devices;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
@@ -58,7 +59,7 @@ internal sealed class AlpacaDeviceProvider : IDeviceProvider
         return new DeviceIdentity(connection, $"{type}/{number.ToString(CultureInfo.InvariantCulture)}");
     }
 
-    private static DeviceIdentity DiscoveredIdentity(ConnectionIdentity connection, DeviceStatusKind kind, int number, string? uniqueId)
+    internal static DeviceIdentity DiscoveredIdentity(ConnectionIdentity connection, DeviceStatusKind kind, int number, string? uniqueId)
     {
         var endpoint = Identity(connection, kind, number);
         if (string.IsNullOrWhiteSpace(uniqueId)) return endpoint;
@@ -79,6 +80,7 @@ internal sealed class AlpacaDeviceProvider : IDeviceProvider
         private bool disposed;
         private int observing;
         private readonly Dictionary<DeviceIdentity, Endpoint> discovered = new();
+        private readonly ConcurrentDictionary<(DeviceIdentity, Type), object> deviceState = new();
         private long discoveryRevision;
         private bool hasDiscovered;
 
@@ -92,6 +94,19 @@ internal sealed class AlpacaDeviceProvider : IDeviceProvider
         }
 
         public ConnectionIdentity Connection { get; }
+
+        internal Uri BaseUri => uri;
+
+        internal long DiscoveryRevision { get { lock (sync) return discoveryRevision; } }
+
+        internal HttpClient Http => discoveryClient;
+
+        // Per-device state lives as long as this connection, so safety flags are shared by every feature created for the device.
+        internal T GetDeviceState<T>(DeviceIdentity identity, Func<T> create) where T : class
+        {
+            lock (sync) ObjectDisposedException.ThrowIf(disposed, this);
+            return (T)deviceState.GetOrAdd((identity, typeof(T)), _ => create());
+        }
 
         internal CancellationTokenSource Link(CancellationToken token)
         {
@@ -127,6 +142,15 @@ internal sealed class AlpacaDeviceProvider : IDeviceProvider
             }
         }
 
+        internal bool TryGetEndpoint(DeviceIdentity identity, out Endpoint? endpoint)
+        {
+            lock (sync)
+            {
+                ObjectDisposedException.ThrowIf(disposed, this);
+                return discovered.TryGetValue(identity, out endpoint);
+            }
+        }
+
         private (DeviceStatusKind Kind, int Number, long? Revision) Resolve(DeviceIdentity identity)
         {
             if (!TryResolve(identity, out var kind, out var number, out var revision))
@@ -134,7 +158,7 @@ internal sealed class AlpacaDeviceProvider : IDeviceProvider
             return (kind, number, revision);
         }
 
-        private void EnsureCurrent(long? revision)
+        internal void EnsureCurrent(long? revision)
         {
             lock (sync)
             {

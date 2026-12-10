@@ -6,6 +6,12 @@ namespace CollimationCircles.Models
     public abstract partial class DiscoveredDevice : ObservableObject
     {
         public string Name { get; set; } = string.Empty;
+        public string ServerAddress { get; set; } = string.Empty;
+        public int ServerPort { get; set; }
+
+        public bool HasServer => !string.IsNullOrEmpty(ServerAddress);
+
+        public string ServerLabel => HasServer ? $"{ServerAddress}:{ServerPort}" : string.Empty;
         private readonly object endpointLock = new();
         private int deviceNumber;
         private long endpointRevision;
@@ -23,6 +29,12 @@ namespace CollimationCircles.Models
                 }
             }
         }
+
+        // Devices on different servers are different devices even when their numbers or unique IDs match.
+        public bool IsOnServer(string address, int port) =>
+            ServerPort == port && string.Equals(NormalizeServerAddress(ServerAddress), NormalizeServerAddress(address), StringComparison.OrdinalIgnoreCase);
+
+        public static string NormalizeServerAddress(string? address) => (address ?? string.Empty).Trim().Trim('[', ']');
 
         internal (int Number, long Revision) CaptureEndpoint()
         {

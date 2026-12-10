@@ -2,6 +2,7 @@ using CollimationCircles.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -11,6 +12,24 @@ namespace CollimationCircles.ViewModels
     {
         private readonly SemaphoreSlim deviceGroupGate = new(1, 1);
         private readonly DeviceGroupConnectionCoordinator deviceGroupConnectionCoordinator = new();
+
+        // A server can refuse to disconnect a device (INDI Alpaca Server ignores Alpaca disconnects for cameras); retrying would only repeat the failure and its notification.
+        private const long RefusedDisconnect = long.MaxValue;
+        private readonly ConditionalWeakTable<DiscoveredDevice, StrongBox<long>> reconcileDisconnectFailures = new();
+
+        internal TimeSpan ReconcileRetryDelay { get; set; } = TimeSpan.FromSeconds(60);
+
+        private bool IsReconcileBackoff(DiscoveredDevice device) =>
+            reconcileDisconnectFailures.TryGetValue(device, out var failedAt) &&
+            (failedAt.Value == RefusedDisconnect || Environment.TickCount64 - failedAt.Value < ReconcileRetryDelay.TotalMilliseconds);
+
+        // A camera the server keeps connected is not used by the app once another camera is active, so it must not block switching.
+        private bool IsKeptConnectedByServer(DiscoveredDevice device) =>
+            device is Camera { IsConnected: true } &&
+            reconcileDisconnectFailures.TryGetValue(device, out var refused) && refused.Value == RefusedDisconnect;
+
+        private async Task<bool> ReleasePeerForSwitchAsync(DiscoveredDevice device) =>
+            IsKeptConnectedByServer(device) || await DisconnectForSwitchAsync(device) || IsKeptConnectedByServer(device);
 
         private IEnumerable<DiscoveredDevice> DeviceGroup(DiscoveredDevice device) => device switch
         {
@@ -70,7 +89,7 @@ namespace CollimationCircles.ViewModels
 
                 if (connect)
                 {
-                    var result = await deviceGroupConnectionCoordinator.EnsureExclusiveConnectAsync(device, group, DisconnectForSwitchAsync);
+                    var result = await deviceGroupConnectionCoordinator.EnsureExclusiveConnectAsync(device, group, ReleasePeerForSwitchAsync);
                     if (result.Outcome == ExclusiveConnectOutcome.Conflict)
                     {
                         ReportDeviceGroupConflict(result.ConflictDevice ?? device);
@@ -114,11 +133,13 @@ namespace CollimationCircles.ViewModels
             }
             if (!device.CanDisconnect)
             {
+                logger.Warn("Device {0} cannot be disconnected now: local operation={1}, change in progress={2}.", device.Name, device.LocalOperationInProgress, device.ConnectionChangeInProgress);
                 return false;
             }
             await SetDeviceConnectionAsync(device, false);
             if (!device.IsDisconnected)
             {
+                logger.Warn("Device {0} is still not disconnected: connected={1}, error={2}.", device.Name, device.ConnectionStatus, device.OperationError);
                 return false;
             }
             if (ReferenceEquals(device, SelectedGroupDevice(device)))
@@ -128,12 +149,63 @@ namespace CollimationCircles.ViewModels
             return true;
         }
 
+        internal TimeSpan ServerDisconnectDevicesTimeout { get; set; } = TimeSpan.FromSeconds(15);
+
+        // An unresponsive server must not keep the button from closing the connection; cancelling the server's monitoring token releases whatever is still waiting.
+        private async Task DisconnectAllDevicesAsync(string address, int port)
+        {
+            try
+            {
+                await DisconnectAllDevicesCoreAsync(address, port).WaitAsync(ServerDisconnectDevicesTimeout);
+            }
+            catch (TimeoutException)
+            {
+                logger.Warn("Disconnecting devices timed out; closing the server connection anyway.");
+            }
+        }
+
+        // A device that cannot be confirmed disconnected is reported by SetDeviceConnectionAsync; it must not keep the server connected.
+        private async Task DisconnectAllDevicesCoreAsync(string address, int port)
+        {
+            await deviceGroupGate.WaitAsync();
+            try
+            {
+                var devices = TelescopeMounts.Cast<DiscoveredDevice>()
+                    .Concat(AlpacaCameras)
+                    .Concat(Focusers)
+                    .Where(device => device.IsConnected && device.IsOnServer(address, port))
+                    .ToArray();
+                foreach (var device in devices)
+                {
+                    try
+                    {
+                        if (!await DisconnectForSwitchAsync(device))
+                        {
+                            logger.Warn("Device {0} was not disconnected before closing the server connection.", device.Name);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.Error(ex, "Could not disconnect device {0} before closing the server connection.", device.Name);
+                    }
+                }
+            }
+            finally
+            {
+                deviceGroupGate.Release();
+            }
+        }
+
         private async Task ReconcileConnectedDevicesAsync()
         {
             foreach (var group in new IEnumerable<DiscoveredDevice>[] { CameraList, TelescopeMounts, Focusers })
             {
                 var devices = group.ToArray();
                 var connected = devices.Where(device => device.IsConnected).ToArray();
+                foreach (var disconnected in devices.Except(connected))
+                {
+                    reconcileDisconnectFailures.Remove(disconnected);
+                }
                 if (devices.Length == 0)
                 {
                     continue;
@@ -155,8 +227,21 @@ namespace CollimationCircles.ViewModels
                 var keep = connected.FirstOrDefault(device => ReferenceEquals(device, selected)) ?? connected.FirstOrDefault();
                 foreach (var extra in connected.Where(device => !ReferenceEquals(device, keep)))
                 {
+                    if (IsKeptConnectedByServer(extra))
+                    {
+                        continue;
+                    }
+                    if (IsReconcileBackoff(extra))
+                    {
+                        keep = null;
+                        break;
+                    }
                     if (!await DisconnectForSwitchAsync(extra))
                     {
+                        if (!reconcileDisconnectFailures.TryGetValue(extra, out _))
+                        {
+                            reconcileDisconnectFailures.Add(extra, new StrongBox<long>(Environment.TickCount64));
+                        }
                         if (!extra.OperationError)
                         {
                             ReportDeviceGroupConflict(extra);
@@ -164,6 +249,7 @@ namespace CollimationCircles.ViewModels
                         keep = null;
                         break;
                     }
+                    reconcileDisconnectFailures.Remove(extra);
                 }
                 if (keep is not null || (selected?.IsConnected is not true && selected is not Camera { IsPlaying: true }))
                 {
@@ -175,7 +261,9 @@ namespace CollimationCircles.ViewModels
         private void ReportDeviceGroupConflict(DiscoveredDevice device)
         {
             device.OperationError = true;
-            logger.Warn("Could not enforce exclusive connection for device {0}.", device.Name);
+            logger.Warn("Could not enforce exclusive connection for device {0}. Group state: {1}", device.Name,
+                string.Join("; ", DeviceGroup(device).Select(peer =>
+                    $"{peer.Name} #{peer.DeviceNumber}@{peer.ServerAddress}:{peer.ServerPort} connected={peer.ConnectionStatus} activity={peer.ActivityInProgress} local={peer.LocalOperationInProgress} changing={peer.ConnectionChangeInProgress} playing={(peer as Camera)?.IsPlaying}")));
             notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("DeviceGroupConflict"));
         }
     }

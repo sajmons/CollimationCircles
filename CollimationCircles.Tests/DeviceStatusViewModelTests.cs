@@ -22,21 +22,21 @@ public class DeviceStatusViewModelTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var status = new UncooperativeStatus();
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new AlpacaTelescopeClient(), status,
+            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(), status,
                 new CameraService(new FrameLifecycleTests.FakeControl()));
-            var oldCamera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 1, ConnectionStatus = false };
-            var newCamera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 2 };
+            var oldCamera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 1, ConnectionStatus = false };
+            var newCamera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 2 };
             var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             newCamera.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DiscoveredDevice.ConnectionStatus)) updated.TrySetResult(); };
             try
             {
                 viewModel.CameraList.Add(oldCamera);
-                viewModel.IsServerConnected = true;
+                viewModel.FirstServer().IsConnected = true;
                 await status.OldStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 viewModel.CameraList.Clear();
                 viewModel.CameraList.Add(newCamera);
-                viewModel.IsServerConnected = true;
+                viewModel.FirstServer().IsConnected = true;
                 await updated.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 Assert.False(newCamera.ConnectionStatus);
 
@@ -44,7 +44,7 @@ public class DeviceStatusViewModelTests
                 var command = (Task)method.Invoke(viewModel, [oldCamera, true])!;
                 Assert.False(command.IsCompleted);
                 Assert.Equal(0, status.Commands);
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 await command.WaitAsync(TimeSpan.FromSeconds(5));
                 status.ReleaseOld.TrySetResult();
                 await status.OldReturned.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -59,7 +59,7 @@ public class DeviceStatusViewModelTests
             finally
             {
                 status.ReleaseOld.TrySetResult();
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -104,12 +104,12 @@ public class DeviceStatusViewModelTests
             var provider = new AlpacaDeviceProvider(new AlpacaDeviceStatusService(http), http, TimeSpan.Zero);
             var status = new ProviderRoutedDeviceStatusService(new DeviceProviderRegistry([provider]),
                 new DeviceFeatureRegistry<IDeviceStatusFeature>([new AlpacaDeviceStatusFeatureAdapter()]));
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new AlpacaTelescopeClient(), status,
+            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(), status,
                 new CameraService(new FrameLifecycleTests.FakeControl()));
-            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
             try
             {
-                viewModel.IsServerConnected = true;
+                viewModel.FirstServer().IsConnected = true;
                 var method = typeof(StreamViewModel).GetMethod("SetDeviceConnectionAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 await ((Task)method.Invoke(viewModel, [camera, true])!).WaitAsync(TimeSpan.FromSeconds(5));
                 Assert.Equal(new[] { "PUT /api/v1/camera/7/connected", "GET /api/v1/camera/7/connected" }, handler.Requests);
@@ -118,7 +118,7 @@ public class DeviceStatusViewModelTests
             }
             finally
             {
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -132,20 +132,20 @@ public class DeviceStatusViewModelTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var status = new CancelledStatus(false, false);
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new AlpacaTelescopeClient(), status,
+            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(), status,
                 new CameraService(new FrameLifecycleTests.FakeControl()));
-            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
             var field = typeof(StreamViewModel).GetField("deviceStatusLocks", BindingFlags.Instance | BindingFlags.NonPublic)!;
             var locks = (ConditionalWeakTable<DiscoveredDevice, SemaphoreSlim>)field.GetValue(viewModel)!;
             var deviceLock = locks.GetValue(camera, _ => new SemaphoreSlim(1, 1));
             await deviceLock.WaitAsync();
             try
             {
-                viewModel.IsServerConnected = true;
+                viewModel.FirstServer().IsConnected = true;
                 var method = typeof(StreamViewModel).GetMethod("SetDeviceConnectionAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 var operation = (Task)method.Invoke(viewModel, [camera, true])!;
                 Assert.False(operation.IsCompleted);
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 await operation.WaitAsync(TimeSpan.FromSeconds(5));
                 Assert.False(camera.ConnectionStatus);
                 Assert.False(camera.OperationError);
@@ -155,7 +155,7 @@ public class DeviceStatusViewModelTests
             finally
             {
                 deviceLock.Release();
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -177,23 +177,23 @@ public class DeviceStatusViewModelTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var status = new CancelledStatus(pauseRead, ignoreCancellation);
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new AlpacaTelescopeClient(), status,
+            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(), status,
                 new CameraService(new FrameLifecycleTests.FakeControl()));
-            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = !connect };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = !connect };
             try
             {
-                viewModel.IsServerConnected = true;
+                viewModel.FirstServer().IsConnected = true;
                 var method = typeof(StreamViewModel).GetMethod("SetDeviceConnectionAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 var operation = (Task)method.Invoke(viewModel, [camera, connect])!;
                 await status.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 status.Release.TrySetResult();
                 await operation.WaitAsync(TimeSpan.FromSeconds(5));
                 Assert.Null(camera.ConnectionStatus);
                 Assert.True(camera.OperationError);
                 Assert.False(camera.ConnectionChangeInProgress);
                 Assert.Equal(pauseRead ? 1 : 0, status.Reads);
-                var target = new Camera { APIType = APIType.Alpaca, DeviceNumber = 8, ConnectionStatus = false };
+                var target = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 8, ConnectionStatus = false };
                 var result = await new DeviceGroupConnectionCoordinator().EnsureExclusiveConnectAsync(target, [camera, target],
                     _ => throw new InvalidOperationException("Unknown peer must not be disconnected blindly"));
                 Assert.Equal(ExclusiveConnectOutcome.Conflict, result.Outcome);
@@ -201,7 +201,7 @@ public class DeviceStatusViewModelTests
             finally
             {
                 status.Release.TrySetResult();
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -219,15 +219,15 @@ public class DeviceStatusViewModelTests
             var handler = new ConnectionHandler(reportedConnected);
             using var http = new HttpClient(handler);
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var viewModel = new StreamViewModel(notifications, new AlpacaTelescopeClient(),
+            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(),
                 new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()))
             {
                 DeviceConnectionConfirmationDelay = TimeSpan.Zero
             };
-            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
             try
             {
-                viewModel.IsServerConnected = true;
+                viewModel.FirstServer().IsConnected = true;
                 var method = typeof(StreamViewModel).GetMethod("SetDeviceConnectionAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 await ((Task)method.Invoke(viewModel, [camera, true])!).WaitAsync(TimeSpan.FromSeconds(5));
                 var expected = new List<string> { "PUT /api/v1/camera/7/connected", "GET /api/v1/camera/7/connected" };
@@ -240,7 +240,7 @@ public class DeviceStatusViewModelTests
             }
             finally
             {
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -261,14 +261,14 @@ public class DeviceStatusViewModelTests
             var status = new FakeStatus(outcome);
             var notifications = new CameraCommandLifecycleTests.Notifications();
             var cameraService = new CameraService(new FrameLifecycleTests.FakeControl());
-            var viewModel = new StreamViewModel(notifications, new AlpacaTelescopeClient(), status, cameraService)
+            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(), status, cameraService)
             {
                 DeviceConnectionConfirmationDelay = TimeSpan.Zero
             };
-            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false };
             try
             {
-                viewModel.IsServerConnected = true;
+                viewModel.FirstServer().IsConnected = true;
                 var method = typeof(StreamViewModel).GetMethod("SetDeviceConnectionAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 await ((Task)method.Invoke(viewModel, [camera, true])!).WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -294,7 +294,7 @@ public class DeviceStatusViewModelTests
             }
             finally
             {
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -313,8 +313,8 @@ public class DeviceStatusViewModelTests
         {
             var status = new FakeStatus(outcome);
             var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(),
-                new AlpacaTelescopeClient(), status, new CameraService(new FrameLifecycleTests.FakeControl()));
-            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false, IsPlaying = true };
+                new UnselectedTelescopeControl(), status, new CameraService(new FrameLifecycleTests.FakeControl()));
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false, IsPlaying = true };
             using var concurrency = new SemaphoreSlim(1);
             try
             {
@@ -346,8 +346,8 @@ public class DeviceStatusViewModelTests
         {
             var status = new FakeStatus("busy");
             var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(),
-                new AlpacaTelescopeClient(), status, new CameraService(new FrameLifecycleTests.FakeControl()));
-            var camera = new Camera { APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false, IsPlaying = false };
+                new UnselectedTelescopeControl(), status, new CameraService(new FrameLifecycleTests.FakeControl()));
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, APIType = APIType.Alpaca, DeviceNumber = 7, ConnectionStatus = false, IsPlaying = false };
             using var concurrency = new SemaphoreSlim(1);
             try
             {

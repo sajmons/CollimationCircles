@@ -6,18 +6,6 @@ namespace CollimationCircles.Tests;
 public class ViewModelCommandGuardsTests
 {
     [Fact]
-    public void CanToggleServer_FollowsBusyPlayingAndScreenCaptureRules()
-    {
-        var alpacaCamera = new Camera { APIType = APIType.Alpaca };
-        var screenCamera = new Camera { APIType = APIType.ScreenCapture };
-
-        Assert.False(ViewModelCommandGuards.CanToggleServer(true, false, null));
-        Assert.True(ViewModelCommandGuards.CanToggleServer(false, false, null));
-        Assert.False(ViewModelCommandGuards.CanToggleServer(false, true, alpacaCamera));
-        Assert.True(ViewModelCommandGuards.CanToggleServer(false, true, screenCamera));
-    }
-
-    [Fact]
     public void CanStartTelescopeMotion_RequiresControlAndIdleAndUnparkedState()
     {
         Assert.True(ViewModelCommandGuards.CanStartTelescopeMotion(true, false, false, false));

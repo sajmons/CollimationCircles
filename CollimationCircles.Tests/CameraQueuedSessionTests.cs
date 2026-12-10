@@ -63,7 +63,8 @@ public class CameraQueuedSessionTests
         public long LastGeneration { get; private set; }
         public bool IsServerConnected => true;
         public Task<List<Camera>> ConnectServer(string address, int port) => Task.FromResult(new List<Camera>());
-        public Task DisconnectServer() => Task.CompletedTask;
+        public bool IsServerConnectedTo(string address, int port) => true;
+        public Task DisconnectServer(string address, int port) => Task.CompletedTask;
         public Task StartCamera(Camera camera, long generation)
         {
             Started.Add(camera);

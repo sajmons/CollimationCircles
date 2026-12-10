@@ -24,39 +24,82 @@
             <Setter Property="Background" Value="DarkRed" />
             <Setter Property="Foreground" Value="White" />
         </Style>
-    </UserControl.Styles>
+            <Style Selector="Button.serverToggle">
+                <Setter Property="Content" Value="{DynamicResource Text.Connect}" />
+            </Style>
+            <Style Selector="Button.serverToggle.connected">
+                <Setter Property="Content" Value="{DynamicResource Text.Disconnect}" />
+            </Style>
+            <Style Selector="ItemsControl.serverList">
+                <Setter Property="ItemsPanel">
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{DynamicResource ControlSpacing}" />
+                    </ItemsPanelTemplate>
+                </Setter>
+            </Style>
+        </UserControl.Styles>
 
-    <GroupBox
-        Header="{DynamicResource Text.AlpacaServerNotificationTitle}" >
-        <Grid
-            RowDefinitions="Auto,Auto,Auto"
-            RowSpacing="{DynamicResource ControlSpacing}"
-            ColumnDefinitions="70*,30*"
-            ColumnSpacing="{DynamicResource ControlSpacing}">
-            <TextBox
-                Grid.Row="1"
-                Grid.Column="0"
-                IsEnabled="{Binding CanEditServer}"
-                Text="{Binding AlpacaServerAddress,
-                UpdateSourceTrigger=PropertyChanged}" />
-            <NumericUpDown
-                Grid.Row="1"
-                Grid.Column="2"
-                ShowButtonSpinner="False"
-                IsEnabled="{Binding CanEditServer}"
-                Value="{Binding AlpacaServerPort, UpdateSourceTrigger=PropertyChanged}"
-                Minimum="1"
-                Maximum="65535"
-                Increment="1" />
-            <Button
-                Grid.Row="2"
-                Grid.ColumnSpan="2"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Center"
-                Classes="serverToggle"
-                Classes.connected="{Binding IsServerConnected}"
-                Content="{Binding ConnectButtonText}"
-                Command="{Binding ToggleServerConnectionCommand}" />
-        </Grid>
-    </GroupBox>
-</UserControl>
+        <GroupBox
+            Header="{DynamicResource Text.AlpacaServerNotificationTitle}" >
+            <StackPanel Spacing="{DynamicResource ControlSpacing}">
+                <ItemsControl Classes="serverList" ItemsSource="{Binding AlpacaServers}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AlpacaServerItem">
+                            <Grid
+                                RowDefinitions="Auto,Auto"
+                                RowSpacing="{DynamicResource ControlSpacing}"
+                                ColumnDefinitions="70*,30*"
+                                ColumnSpacing="{DynamicResource ControlSpacing}">
+                                <TextBox
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    IsEnabled="{Binding CanEdit}"
+                                    Text="{Binding Address,
+                                    UpdateSourceTrigger=PropertyChanged}" />
+                                <NumericUpDown
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    ShowButtonSpinner="False"
+                                    IsEnabled="{Binding CanEdit}"
+                                    Value="{Binding Port, UpdateSourceTrigger=PropertyChanged}"
+                                    Minimum="1"
+                                    Maximum="65535"
+                                    Increment="1" />
+                                <Grid
+                                    Grid.Row="1"
+                                    Grid.ColumnSpan="2"
+                                    ColumnDefinitions="*,Auto"
+                                    ColumnSpacing="{DynamicResource ControlSpacing}">
+                                    <Button
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Center"
+                                        Classes="serverToggle"
+                                        Classes.connected="{Binding IsConnected}"
+                                        Command="{ReflectionBinding $parent[UserControl].DataContext.ToggleServerConnectionCommand}"
+                                        CommandParameter="{Binding .}" />
+                                    <Button
+                                        Grid.Column="1"
+                                        Theme="{DynamicResource ToolbarButton}"
+                                        IsEnabled="{Binding CanEdit}"
+                                        Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveServerCommand}"
+                                        CommandParameter="{Binding .}"
+                                        ToolTip.Tip="{DynamicResource Text.RemoveItem}">
+                                        <PathIcon
+                                            Width="{DynamicResource PathIconWidth}"
+                                            Height="{DynamicResource PathIconHeight}"
+                                            Foreground="{DynamicResource Color2}"
+                                            Data="{StaticResource IconData.Remove}" />
+                                    </Button>
+                                </Grid>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Content="{DynamicResource Text.Add}"
+                    Command="{Binding AddServerCommand}" />
+            </StackPanel>
+        </GroupBox>
+    </UserControl>

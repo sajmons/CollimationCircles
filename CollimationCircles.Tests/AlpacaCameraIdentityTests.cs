@@ -1,23 +1,64 @@
+using CollimationCircles.Devices;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CollimationCircles.Services.Alpaca;
-using System.Net;
-using System.Net.Http;
 
 namespace CollimationCircles.Tests;
 
 public class AlpacaCameraIdentityTests
 {
     [Fact]
-    public void Resolve_UsesUniqueIdentityRatherThanSameNameOrOldNumber()
+    public void ImageSource_FollowsUniqueIdAcrossRenumbering()
+    {
+        Assert.Equal(AlpacaCameraIdentity.ImageSource(Camera(1, "id-a", "Camera")), AlpacaCameraIdentity.ImageSource(Camera(4, "id-a", "Camera")));
+        Assert.NotEqual(AlpacaCameraIdentity.ImageSource(Camera(1, "id-a", "Camera")), AlpacaCameraIdentity.ImageSource(Camera(1, "id-b", "Camera")));
+        Assert.NotEqual(AlpacaCameraIdentity.ImageSource(Camera(1, "", "Camera")), AlpacaCameraIdentity.ImageSource(Camera(2, "", "Camera")));
+    }
+
+    [Fact]
+    public void TryParseTarget_ReadsUniqueIdAndEndpointIdentities()
+    {
+        Assert.True(AlpacaCameraIdentity.TryParseTarget(AlpacaCameraIdentity.ImageSource(Camera(1, "id/a b%", "Camera")).Device, out var byId));
+        Assert.Equal("id/a b%", byId.UniqueId);
+        Assert.Null(byId.DeviceNumber);
+        Assert.Equal("localhost", byId.Host);
+        Assert.Equal(11111, byId.Port);
+
+        Assert.True(AlpacaCameraIdentity.TryParseTarget(AlpacaCameraIdentity.ImageSource(Camera(7, "", "Camera")).Device, out var byNumber));
+        Assert.Null(byNumber.UniqueId);
+        Assert.Equal(7, byNumber.DeviceNumber);
+    }
+
+    [Theory]
+    [InlineData("telescope/1")]
+    [InlineData("focuser/uid/x")]
+    [InlineData("camera/uid/")]
+    [InlineData("camera/uid")]
+    [InlineData("camera/-1")]
+    [InlineData("camera/01")]
+    [InlineData("camera/1/2")]
+    [InlineData("camera")]
+    public void TryParseTarget_RejectsOtherKindsAndMalformedIds(string sourceId)
+    {
+        var device = new DeviceIdentity(AlpacaDeviceProvider.Identity("localhost", 11111), sourceId);
+        Assert.False(AlpacaCameraIdentity.TryParseTarget(device, out _));
+    }
+
+    [Fact]
+    public void TryParseTarget_RejectsOtherProvider()
+    {
+        var device = new DeviceIdentity(new ConnectionIdentity("other", "http://localhost:11111/"), "camera/1");
+        Assert.False(AlpacaCameraIdentity.TryParseTarget(device, out _));
+    }
+
+    [Fact]
+    public void ResolveDeviceNumber_UsesUniqueIdentityRatherThanSameNameOrOldNumber()
     {
         var selected = Camera(1, "id-a", "Same name");
         selected.ConnectionStatus = true;
-        var wrong = Camera(1, "id-b", "Same name");
-        var right = Camera(4, "id-a", "Renamed");
-        var match = AlpacaCameraIdentity.Resolve(selected, [wrong, right]);
-        Assert.Same(right, match);
-        AlpacaCameraIdentity.UpdateEndpoint(selected, match);
+        var number = AlpacaCameraIdentity.ResolveDeviceNumber(Target(selected), [Camera(1, "id-b", "Same name"), Camera(4, "id-a", "Renamed")], null);
+        Assert.Equal(4, number);
+        AlpacaCameraIdentity.UpdateEndpoint(selected, number);
         Assert.Equal(4, selected.DeviceNumber);
         Assert.Null(selected.ConnectionStatus);
         Assert.Equal("id-a", selected.AlpacaUniqueId);
@@ -25,71 +66,170 @@ public class AlpacaCameraIdentityTests
     }
 
     [Fact]
-    public void Resolve_WithoutUniqueIdKeepsOriginalEndpointEvenWhenNameMatchesElsewhere()
+    public void ResolveDeviceNumber_WithoutUniqueIdKeepsOriginalEndpointEvenWhenNameMatchesElsewhere()
     {
         var selected = Camera(1, "", "Camera");
+        var target = Target(selected);
         var wrong = Camera(4, "", "Camera");
         var right = Camera(1, "", "Renamed");
-        Assert.Same(right, AlpacaCameraIdentity.Resolve(selected, [wrong, right]));
-        Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.Resolve(selected, [wrong]));
-        Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.UpdateEndpoint(selected, wrong));
+        Assert.Equal(1, AlpacaCameraIdentity.ResolveDeviceNumber(target, [wrong, right], null));
+        Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.ResolveDeviceNumber(target, [wrong], null));
+        Assert.Equal(1, AlpacaCameraIdentity.ResolveDeviceNumber(target, null, new InvalidOperationException("Discovery failed")));
+        Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.UpdateEndpoint(selected, 4));
         Assert.Equal(1, selected.DeviceNumber);
+    }
+
+    [Fact]
+    public void ResolveDeviceNumber_RejectsMissingDuplicateOrUnverifiableUniqueIdentity()
+    {
+        var target = Target(Camera(1, "id-a", "Camera"));
+        var screen = new Camera { APIType = APIType.ScreenCapture, AlpacaUniqueId = "id-a" };
+        Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.ResolveDeviceNumber(target, [Camera(1, "id-b", "Camera"), screen], null));
+        Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.ResolveDeviceNumber(target, [Camera(2, "id-a", "Camera"), Camera(3, "id-a", "Camera")], null));
+        var failure = new InvalidOperationException("Discovery failed");
+        var unverifiable = Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.ResolveDeviceNumber(target, null, failure));
+        Assert.Same(failure, unverifiable.InnerException);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CameraClient_StartRejectsDifferentOrUnverifiableIdentityBeforeConnectingDevice(bool discoveryFails)
+    public async Task CaptureSession_StartRejectsDifferentOrUnverifiableIdentityBeforeConnectingDevice(bool discoveryFails)
     {
-        var handler = new ChangingDiscoveryHandler(discoveryFails);
-        using var http = new HttpClient(handler);
-        var client = new AlpacaCameraClient(http);
-        var camera = Assert.Single(await client.Connect("localhost", 11111));
-        Assert.Equal("id-a", camera.AlpacaUniqueId);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => client.Start(camera, 1));
-        Assert.Equal(2, handler.Requests);
-        Assert.Equal(1, camera.DeviceNumber);
-        Assert.Equal("id-a", camera.AlpacaUniqueId);
+        var discovery = new FakeCameraDiscovery(discoveryFails ? null : [Camera(1, "id-b", "Camera")]);
+        var controls = new CountingControlsSource();
+        await using var session = await OpenSession(Camera(1, "id-a", "Camera"), discovery, controls);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => session.StartAsync(1, CancellationToken.None));
+        Assert.Equal(1, discovery.ReadRequests);
+        Assert.Equal(0, controls.Reads);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CaptureSession_StartRejectsUnrelatedDeviceAndDoesNotConnectIt(bool hasUniqueId)
+    {
+        var discovery = new FakeCameraDiscovery([Camera(3, "id-b", "Camera")]);
+        var controls = new CountingControlsSource();
+        await using var session = await OpenSession(Camera(1, hasUniqueId ? "id-a" : "", "Camera"), discovery, controls);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => session.StartAsync(7, CancellationToken.None));
+        Assert.Equal(1, discovery.ReadRequests);
+        Assert.Equal(0, controls.Reads);
     }
 
     [Fact]
-    public void Resolve_RejectsMissingDuplicateOrOtherServerIdentity()
+    public async Task Start_AppliesRenumberedDeviceNumberAndBuildsControlsFromCapabilities()
     {
-        var selected = Camera(1, "id-a", "Camera");
-        var differentId = Camera(1, "id-b", "Camera");
-        var duplicate1 = Camera(2, "id-a", "Camera");
-        var duplicate2 = Camera(3, "id-a", "Camera");
-        var otherServer = Camera(4, "id-a", "Camera");
-        otherServer.ServerAddress = "other-host";
-        Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.Resolve(selected, [differentId]));
-        Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.Resolve(selected, [duplicate1, duplicate2]));
-        Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.Resolve(selected, [otherServer]));
-        Assert.Equal(1, selected.DeviceNumber);
-    }
+        _ = ProfileCompatibilityTests.ServicesConfigured.Value;
+        var selected = Camera(1, "id-a", "Same name");
+        selected.ConnectionStatus = true;
+        var provider = new FakeAlpacaImageSource { DeviceNumber = 4, Capabilities = new CameraControlCapabilities(4, new CameraGainRange(10, 100, 30), new CameraExposureRange(0.5, 10)) };
+        await Service(provider).StartCamera(selected, 7);
 
-    [Fact]
-    public async Task Retry_UsesSameUniqueIdentityAndNeverFirstOrSameName()
-    {
-        var selected = Camera(1, "id-a", "Camera");
-        var client = new RetryClient([Camera(1, "id-b", "Camera"), Camera(4, "id-a", "Renamed")]);
-        var service = new CameraControlService(client, null);
-        await service.StartCamera(selected, 7);
-        Assert.Equal(new[] { 1, 4 }, client.StartedNumbers);
         Assert.Equal(4, selected.DeviceNumber);
+        Assert.Null(selected.ConnectionStatus);
         Assert.Equal("id-a", selected.AlpacaUniqueId);
+        Assert.Equal(AlpacaCameraIdentity.ImageSource(Camera(1, "id-a", "Same name")), provider.OpenedIdentity);
+        Assert.Equal(7, provider.Generation);
+        Assert.Equal([ControlType.Binning, ControlType.Gain, ControlType.ExposureTime], selected.Controls.Select(control => ((CameraControl)control).Name));
+        var bin = (CameraControl)selected.Controls[0];
+        Assert.Equal((1, 4, 2), (bin.Min, bin.Max, bin.Value));
+        var gain = (CameraControl)selected.Controls[1];
+        Assert.Equal((10, 100, 30), (gain.Min, gain.Max, gain.Value));
+        var exposure = (CameraControl)selected.Controls[2];
+        Assert.Equal((0.5, 10, 1), (exposure.Min, exposure.Max, exposure.Value));
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Retry_RejectsUnrelatedDeviceAndDoesNotStartIt(bool hasUniqueId)
+    [Fact]
+    public async Task Start_SameDeviceNumberKeepsConnectionStatusAndOmitsUnreadableGain()
     {
-        var selected = Camera(1, hasUniqueId ? "id-a" : "", "Camera");
-        var client = new RetryClient([Camera(3, "id-b", "Camera")]);
-        var service = new CameraControlService(client, null);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.StartCamera(selected, 7));
-        Assert.Equal(new[] { 1 }, client.StartedNumbers);
+        _ = ProfileCompatibilityTests.ServicesConfigured.Value;
+        var selected = Camera(1, "id-a", "Camera");
+        selected.ConnectionStatus = true;
+        var provider = new FakeAlpacaImageSource { DeviceNumber = 1, Capabilities = new CameraControlCapabilities(1, null, new CameraExposureRange(2, 5)) };
+        await Service(provider).StartCamera(selected, 1);
+
+        Assert.True(selected.ConnectionStatus);
+        Assert.Equal([ControlType.Binning, ControlType.ExposureTime], selected.Controls.Select(control => ((CameraControl)control).Name));
+        Assert.Equal(1, ((CameraControl)selected.Controls[0]).Value);
+        Assert.Equal(2, ((CameraControl)selected.Controls[1]).Value);
+    }
+
+    [Fact]
+    public async Task Start_RejectsDeviceNumberChangeWithoutUniqueId()
+    {
+        var selected = Camera(1, "", "Camera");
+        var provider = new FakeAlpacaImageSource { DeviceNumber = 2, Capabilities = new CameraControlCapabilities(1, null, new CameraExposureRange(0.001, 10)) };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Service(provider).StartCamera(selected, 1));
         Assert.Equal(1, selected.DeviceNumber);
+        Assert.Empty(selected.Controls);
+    }
+
+    [Fact]
+    public async Task ServerConnection_TracksDiscoveryOutcomeAndDisconnect()
+    {
+        var service = Service(new FakeAlpacaImageSource(), new FakeCameraDiscovery([Camera(1, "id-a", "Camera")]));
+        Assert.False(service.IsServerConnected);
+
+        Assert.Single(await service.ConnectServer("localhost", 11111));
+        Assert.True(service.IsServerConnected);
+        Assert.True(service.IsServerConnectedTo("localhost", 11111));
+
+        Assert.Single(await service.ConnectServer("localhost", 11112));
+        await service.DisconnectServer("localhost", 11111);
+        Assert.True(service.IsServerConnected);
+        Assert.False(service.IsServerConnectedTo("localhost", 11111));
+        Assert.True(service.IsServerConnectedTo("localhost", 11112));
+
+        await service.DisconnectServer("localhost", 11112);
+        Assert.False(service.IsServerConnected);
+
+        var failing = Service(new FakeAlpacaImageSource(), new FakeCameraDiscovery(null));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => failing.ConnectServer("localhost", 11111));
+        Assert.False(failing.IsServerConnected);
+    }
+
+    [Fact]
+    public void ImageSource_DiffersForTheSameDeviceOnAnotherServer()
+    {
+        var other = Camera(1, "id-a", "Camera");
+        other.ServerAddress = "other";
+        Assert.NotEqual(AlpacaCameraIdentity.ImageSource(Camera(1, "id-a", "Camera")), AlpacaCameraIdentity.ImageSource(other));
+        Assert.Equal("other", Target(other).Host);
+        Assert.Equal("localhost", Target(Camera(1, "id-a", "Camera")).Host);
+    }
+
+    [Fact]
+    public async Task DisconnectServer_StopsTheActiveSessionOnlyWhenItBelongsToThatServer()
+    {
+        _ = ProfileCompatibilityTests.ServicesConfigured.Value;
+        var selected = Camera(1, "id-a", "Camera");
+        var provider = new FakeAlpacaImageSource { DeviceNumber = 1, Capabilities = new CameraControlCapabilities(1, null, new CameraExposureRange(0.5, 10)) };
+        var service = Service(provider, new FakeCameraDiscovery([selected]));
+        await service.ConnectServer("localhost", 11111);
+        await service.ConnectServer("localhost", 11112);
+        await service.StartCamera(selected, 1);
+
+        await service.DisconnectServer("localhost", 11112);
+        Assert.Equal(0, provider.Stops);
+
+        await service.DisconnectServer("localhost", 11111);
+        Assert.Equal(1, provider.Stops);
+    }
+
+    private static CameraControlService Service(FakeAlpacaImageSource provider, IAlpacaCameraDiscovery? discovery = null) =>
+        new(new ImageSourceProviderRegistry([provider]), null, discovery);
+
+    private static async Task<IImageSourceSession> OpenSession(Camera camera, IAlpacaCameraDiscovery discovery, IAlpacaCameraControlsSource controls)
+    {
+        var provider = new AlpacaImageSourceProvider(discovery, controls);
+        return await provider.OpenAsync(AlpacaCameraIdentity.ImageSource(camera), CancellationToken.None);
+    }
+
+    private static AlpacaCameraTarget Target(Camera camera)
+    {
+        Assert.True(AlpacaCameraIdentity.TryParseTarget(AlpacaCameraIdentity.ImageSource(camera).Device, out var target));
+        return target;
     }
 
     private static Camera Camera(int number, string id, string name) => new()
@@ -102,39 +242,14 @@ public class AlpacaCameraIdentityTests
         Name = name
     };
 
-    private sealed class RetryClient(List<Camera> discovered) : IAlpacaCameraClient
+    private sealed class CountingControlsSource : IAlpacaCameraControlsSource
     {
-        public List<int> StartedNumbers { get; } = [];
-        public bool IsConnected => true;
-        public Task<List<Camera>> Connect(string address, int port)
-        {
-            Assert.Equal("localhost", address);
-            Assert.Equal(11111, port);
-            return Task.FromResult(discovered);
-        }
-        public Task Disconnect() => throw new InvalidOperationException("Unexpected disconnect");
-        public Task Start(Camera camera, long generation)
-        {
-            StartedNumbers.Add(camera.DeviceNumber);
-            if (StartedNumbers.Count == 1) throw new InvalidOperationException("Device not found");
-            return Task.CompletedTask;
-        }
-        public Task Stop(Camera camera) => Task.CompletedTask;
-        public void SetControl(Camera camera, ControlType controlName, double value) => throw new InvalidOperationException("Unexpected control");
-    }
+        public int Reads { get; private set; }
 
-    private sealed class ChangingDiscoveryHandler(bool failSecond) : HttpMessageHandler
-    {
-        public int Requests { get; private set; }
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        public Task<CameraControlCapabilities> ReadAsync(ConnectionIdentity connection, int deviceNumber, CancellationToken cancellationToken)
         {
-            Assert.Equal("/management/v1/configureddevices", request.RequestUri!.AbsolutePath);
-            Requests++;
-            if (Requests == 2 && failSecond)
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
-            string id = Requests == 1 ? "id-a" : "id-b";
-            string json = $"{{\"ErrorNumber\":0,\"Value\":[{{\"DeviceType\":\"Camera\",\"DeviceNumber\":1,\"DeviceName\":\"Camera\",\"UniqueID\":\"{id}\"}}]}}";
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
+            Reads++;
+            throw new InvalidOperationException("Unexpected controls read");
         }
     }
 }

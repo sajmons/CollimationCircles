@@ -208,9 +208,12 @@
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Disconnected from the Alpaca server.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionFailure">Could not confirm disconnection from the Alpaca server. Check the connection and try again.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Could not connect to the Alpaca server. Check the address and port and try again.</system:String>
+    <system:String x:Key="Text.DuplicateServer">This Alpaca server is already in the list. Change the address or port.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Could not connect to the device. Check the device and driver, then try again.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Could not disconnect the device. Check the device and driver, then try again.</system:String>
+    <system:String x:Key="Text.AlpacaDeviceDisconnectRefused">The server keeps this device connected and does not allow disconnecting it through Alpaca. Disconnect it on the server (for example in an INDI client). You can still switch to another device.</system:String>
     <system:String x:Key="Text.DeviceGroupConflict">Could not switch devices. Stop any active operation and check device connection status, then try again.</system:String>
+    <system:String x:Key="Text.FocuserMoveOutOfRange">The focuser cannot move that far. The requested position is outside its range; use a smaller step.</system:String>
     <system:String x:Key="Text.DeviceIdentityChangedManualStop">The device identity changed while motion may still be active. Stop it using its own controls and verify the device before reconnecting.</system:String>
     <system:String x:Key="Text.TelescopeMount">Mount:</system:String>
     <system:String x:Key="Text.TelescopeTracking">Tracking</system:String>

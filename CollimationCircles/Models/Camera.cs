@@ -9,8 +9,6 @@ namespace CollimationCircles.Models
         public int SensorWidth { get; set; }
         public int SensorHeight { get; set; }
         public APIType APIType { get; set; }
-        public string ServerAddress { get; set; } = string.Empty;
-        public int ServerPort { get; set; }
         public string AlpacaUniqueId { get; set; } = string.Empty;
 
         [ObservableProperty]

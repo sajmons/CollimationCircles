@@ -175,6 +175,7 @@ namespace CollimationCircles.ViewModels
         [ObservableProperty]
         private string lastSelectedCamera = string.Empty;
 
+        // Kept for settings written before the server list existed; the list is migrated from them when it is missing.
         [JsonProperty]
         [ObservableProperty]
         private string alpacaServerAddress = "127.0.0.1";
@@ -182,6 +183,11 @@ namespace CollimationCircles.ViewModels
         [JsonProperty]
         [ObservableProperty]
         private int alpacaServerPort = 11111;
+
+        // Null means the settings predate the list.
+        [JsonProperty]
+        [ObservableProperty]
+        private List<AlpacaServerSetting>? alpacaServers;
 
         [JsonProperty]
         [ObservableProperty]
@@ -437,6 +443,21 @@ namespace CollimationCircles.ViewModels
             SettingsDialogViewModel = null;
         }
 
+        // Settings written before the server list existed carry a single address and port.
+        public IReadOnlyList<AlpacaServerSetting> GetAlpacaServers() =>
+            AlpacaServers ?? [new AlpacaServerSetting(AlpacaServerAddress, AlpacaServerPort)];
+
+        public void SetAlpacaServers(IEnumerable<AlpacaServerSetting> servers)
+        {
+            var list = servers.ToList();
+            AlpacaServers = list;
+            if (list.Count > 0)
+            {
+                AlpacaServerAddress = list[0].Address;
+                AlpacaServerPort = list[0].Port;
+            }
+        }
+
         internal void SaveState()
         {
             AppService.SaveState(this);
@@ -488,6 +509,7 @@ namespace CollimationCircles.ViewModels
                     LastSelectedCamera = vm.LastSelectedCamera;
                     AlpacaServerAddress = vm.AlpacaServerAddress;
                     AlpacaServerPort = vm.AlpacaServerPort;
+                    AlpacaServers = vm.AlpacaServers;
                     Profiles = vm.Profiles;
 
                     if (!DockInMainWindow)

@@ -216,7 +216,8 @@ public class FrameLifecycleTests
         public Camera? FailStopCamera { get; set; }
         public bool IsServerConnected => true;
         public Task<List<Camera>> ConnectServer(string address, int port) => Task.FromResult(new List<Camera>());
-        public Task DisconnectServer() => Task.CompletedTask;
+        public bool IsServerConnectedTo(string address, int port) => true;
+        public Task DisconnectServer(string address, int port) => Task.CompletedTask;
         public async Task StartCamera(Camera camera, long generation)
         {
             Generation = generation;

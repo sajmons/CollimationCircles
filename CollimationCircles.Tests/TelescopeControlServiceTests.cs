@@ -17,7 +17,7 @@ public class TelescopeControlServiceTests
         _ = ProfileCompatibilityTests.ServicesConfigured.Value;
         await ProfileCompatibilityTests.Session.Dispatch(() =>
         {
-            Assert.IsType<AlpacaTelescopeClient>(Ioc.Default.GetRequiredService<ITelescopeControlService>());
+            Assert.IsType<ProviderTelescopeControlService>(Ioc.Default.GetRequiredService<ITelescopeControlService>());
             var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications());
             WeakReferenceMessenger.Default.UnregisterAll(viewModel);
         }, CancellationToken.None);
@@ -33,7 +33,7 @@ public class TelescopeControlServiceTests
             service.StartResult.SetResult();
             using var http = new HttpClient(new PausedStatusHandler());
             var viewModel = CreateViewModel(service, http, new CameraCommandLifecycleTests.Notifications());
-            var mount = new TelescopeMount { ConnectionStatus = true };
+            var mount = new TelescopeMount { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, ConnectionStatus = true };
             try
             {
                 Select(viewModel, mount);
@@ -53,7 +53,7 @@ public class TelescopeControlServiceTests
             }
             finally
             {
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -69,7 +69,7 @@ public class TelescopeControlServiceTests
             var service = new FakeTelescopeControl();
             using var http = new HttpClient(new PausedStatusHandler());
             var viewModel = CreateViewModel(service, http, new CameraCommandLifecycleTests.Notifications());
-            var mount = new TelescopeMount { ConnectionStatus = true };
+            var mount = new TelescopeMount { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, ConnectionStatus = true };
             try
             {
                 Select(viewModel, mount);
@@ -87,7 +87,7 @@ public class TelescopeControlServiceTests
             finally
             {
                 service.StartResult.TrySetResult();
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -108,7 +108,7 @@ public class TelescopeControlServiceTests
             using var http = new HttpClient(new PausedStatusHandler());
             var notifications = new CameraCommandLifecycleTests.Notifications();
             var viewModel = CreateViewModel(service, http, notifications);
-            var mount = new TelescopeMount { ConnectionStatus = true };
+            var mount = new TelescopeMount { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, ConnectionStatus = true };
             try
             {
                 Select(viewModel, mount);
@@ -121,7 +121,7 @@ public class TelescopeControlServiceTests
             }
             finally
             {
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -133,7 +133,7 @@ public class TelescopeControlServiceTests
 
     private static void Select(StreamViewModel viewModel, TelescopeMount mount)
     {
-        viewModel.IsServerConnected = true;
+        viewModel.FirstServer().IsConnected = true;
         viewModel.TelescopeMounts.Add(mount);
         viewModel.SelectedTelescopeMount = mount;
         Assert.False(viewModel.IsTelescopeBusy);
@@ -153,6 +153,11 @@ public class TelescopeControlServiceTests
         public Task<List<TelescopeMount>> DiscoverMountsAsync(string address, int port) => throw new InvalidOperationException("Unexpected discovery");
         public void SelectMount(TelescopeMount mount) => Selected = mount;
         public void ClearSelectedMount() => Selected = null;
+        public Task ReleaseServerAsync(string address, int port)
+        {
+            if (Selected is { } selected && selected.IsOnServer(address, port)) Selected = null;
+            return Task.CompletedTask;
+        }
         public Task StartMotion(TelescopeDirection direction, double speed, CancellationToken token)
         {
             Direction = direction;

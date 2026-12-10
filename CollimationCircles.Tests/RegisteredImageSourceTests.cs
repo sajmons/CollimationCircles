@@ -13,18 +13,23 @@ public class RegisteredImageSourceTests
     public RegisteredImageSourceTests() => _ = ProfileCompatibilityTests.ServicesConfigured.Value;
 
     [Fact]
-    public void ProductionRegistration_ResolvesCameraControlAndOnlyRegistersSupportedScreenProvider()
+    public void ProductionRegistration_ResolvesCameraControlAndRegistersAlpacaAndSupportedScreenProviders()
     {
         using var services = new ServiceCollection()
+            .AddSingleton(new System.Net.Http.HttpClient())
+            .AddSingleton(provider => new AlpacaDeviceStatusService(provider.GetRequiredService<System.Net.Http.HttpClient>()))
+            .AddSingleton<IDeviceProvider, AlpacaDeviceProvider>()
+            .AddSingleton<IDeviceProviderRegistry, DeviceProviderRegistry>()
+            .AddSingleton(typeof(IDeviceFeatureRegistry<>), typeof(DeviceFeatureRegistry<>))
             .AddImageSources()
+            .AddAlpacaImageSource()
             .AddSingleton<ICameraControlService, CameraControlService>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         Assert.IsType<CameraControlService>(services.GetRequiredService<ICameraControlService>());
         var providers = services.GetServices<IImageSourceProvider>().ToArray();
-        if (ScreenCaptureBackendFactory.IsSupported)
-            Assert.IsType<ScreenCaptureImageSourceProvider>(Assert.Single(providers));
-        else
-            Assert.Empty(providers);
+        Assert.Single(providers, provider => provider is AlpacaImageSourceProvider);
+        Assert.Equal(ScreenCaptureBackendFactory.IsSupported ? 1 : 0, providers.Count(provider => provider is ScreenCaptureImageSourceProvider));
+        Assert.Equal(ScreenCaptureBackendFactory.IsSupported ? 2 : 1, providers.Length);
     }
 
     [Fact]
@@ -71,11 +76,11 @@ public class RegisteredImageSourceTests
     {
         var source = new FakeLocalSource { FailStop = true };
         int created = 0;
-        var registry = new ImageSourceProviderRegistry([new ScreenCaptureImageSourceProvider(() => true, () => { created++; return source; })]);
-        var alpaca = new FakeAlpaca();
-        var service = new CameraService(new CameraControlService(alpaca, new RegisteredScreenCaptureSource(registry)));
+        var alpaca = new FakeAlpacaImageSource();
+        var registry = new ImageSourceProviderRegistry([new ScreenCaptureImageSourceProvider(() => true, () => { created++; return source; }), alpaca]);
+        var service = new CameraService(new CameraControlService(registry, new RegisteredScreenCaptureSource(registry)));
         var screen = new Camera { APIType = APIType.ScreenCapture };
-        var camera = new Camera { APIType = APIType.Alpaca };
+        var camera = new Camera { APIType = APIType.Alpaca, ServerAddress = "localhost", ServerPort = 11111 };
         try
         {
             await service.Play(screen);
@@ -105,11 +110,11 @@ public class RegisteredImageSourceTests
     public async Task RegisteredScreenAndAlpacaSwitch_RejectsFramesFromPriorSessions()
     {
         var source = new FakeLocalSource();
-        var registry = new ImageSourceProviderRegistry([new ScreenCaptureImageSourceProvider(() => true, () => source)]);
-        var alpaca = new FakeAlpaca();
-        var service = new CameraService(new CameraControlService(alpaca, new RegisteredScreenCaptureSource(registry)));
+        var alpaca = new FakeAlpacaImageSource();
+        var registry = new ImageSourceProviderRegistry([new ScreenCaptureImageSourceProvider(() => true, () => source), alpaca]);
+        var service = new CameraService(new CameraControlService(registry, new RegisteredScreenCaptureSource(registry)));
         var screen = new Camera { APIType = APIType.ScreenCapture };
-        var camera = new Camera { APIType = APIType.Alpaca };
+        var camera = new Camera { APIType = APIType.Alpaca, ServerAddress = "localhost", ServerPort = 11111 };
         try
         {
             await service.Play(screen);
@@ -278,18 +283,6 @@ public class RegisteredImageSourceTests
             if (FailStop) throw new InvalidOperationException("Stop failed");
             return Task.CompletedTask;
         }
-    }
-
-    private sealed class FakeAlpaca : IAlpacaCameraClient
-    {
-        public int Starts { get; private set; }
-        public long Generation { get; private set; }
-        public bool IsConnected => true;
-        public Task<List<Camera>> Connect(string address, int port) => throw new InvalidOperationException();
-        public Task Disconnect() => throw new InvalidOperationException();
-        public Task Start(Camera camera, long generation) { Starts++; Generation = generation; return Task.CompletedTask; }
-        public Task Stop(Camera camera) => Task.CompletedTask;
-        public void SetControl(Camera camera, ControlType controlName, double value) => throw new InvalidOperationException();
     }
 
     private sealed class FakeProvider(IImageSourceSession session, string providerId = "fake") : IImageSourceProvider

@@ -17,13 +17,13 @@ namespace CollimationCircles.ViewModels
         [ObservableProperty]
         private string telescopeDeclination = CelestialCoordinateFormatter.Unknown;
 
-        private async Task MonitorTelescopeCoordinatesAsync(CancellationToken token)
+        private async Task MonitorTelescopeCoordinatesAsync(string address, int port, CancellationToken token)
         {
             try
             {
                 while (true)
                 {
-                    await RefreshTelescopeCoordinatesAsync();
+                    await RefreshTelescopeCoordinatesAsync(address, port);
                     await Task.Delay(TelescopeCoordinatesInterval, token);
                 }
             }
@@ -32,13 +32,21 @@ namespace CollimationCircles.ViewModels
             }
             finally
             {
-                ResetTelescopeCoordinates();
+                // The mount of another server keeps its own monitor and readings.
+                if (SelectedTelescopeMount is not { } selected || selected.IsOnServer(address, port))
+                {
+                    ResetTelescopeCoordinates();
+                }
             }
         }
 
-        private async Task RefreshTelescopeCoordinatesAsync()
+        private async Task RefreshTelescopeCoordinatesAsync(string address, int port)
         {
             var mount = SelectedTelescopeMount;
+            if (mount is not null && !mount.IsOnServer(address, port))
+            {
+                return;
+            }
             if (mount is null || !mount.IsConnected)
             {
                 ResetTelescopeCoordinates();

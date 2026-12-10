@@ -15,8 +15,27 @@ namespace CollimationCircles.ViewModels
     {
         private readonly IDeviceStatusService deviceStatusService;
         private readonly ConditionalWeakTable<DiscoveredDevice, SemaphoreSlim> deviceStatusLocks = new();
-        private CancellationTokenSource? deviceStatusCancellation;
         private readonly HashSet<DiscoveredDevice> identityChangeWarnings = new();
+        private readonly ConditionalWeakTable<DiscoveredDevice, int[]> contradictingConnectionReads = new();
+
+        // Some servers answer from several processes with separate state, so a single read must not drop a known connection.
+        private const int ConnectionChangeConfirmations = 3;
+
+        private bool ConfirmPolledConnection(DiscoveredDevice device, bool observed)
+        {
+            var counter = contradictingConnectionReads.GetValue(device, _ => new int[1]);
+            if (device.ConnectionStatus is not true || observed)
+            {
+                counter[0] = 0;
+                return observed;
+            }
+            if (++counter[0] < ConnectionChangeConfirmations)
+            {
+                return true;
+            }
+            counter[0] = 0;
+            return observed;
+        }
 
         private void SelectedDevice_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -73,6 +92,8 @@ namespace CollimationCircles.ViewModels
         {
             if (connect ? !device.CanChangeConnection : !device.IsConnected || !device.CanDisconnect)
             {
+                logger.Warn("Cannot {0} device {1} now: connected={2}, activity={3}, local operation={4}, change in progress={5}.",
+                    connect ? "connect" : "disconnect", device.Name, device.ConnectionStatus, device.ActivityInProgress, device.LocalOperationInProgress, device.ConnectionChangeInProgress);
                 return;
             }
 
@@ -84,8 +105,10 @@ namespace CollimationCircles.ViewModels
                 return;
             }
 
-            if (!IsServerConnected || deviceStatusCancellation is null)
+            var server = ServerOf(device);
+            if (server is not { IsConnected: true, MonitorCancellation: { } monitorCancellation })
             {
+                logger.Warn("Cannot {0} device {1}: its server connection is not active (server found={2}).", connect ? "connect" : "disconnect", device.Name, server is not null);
                 return;
             }
             DeviceStatusKind type = device switch
@@ -95,13 +118,14 @@ namespace CollimationCircles.ViewModels
                 Camera camera when camera.APIType is APIType.Alpaca => DeviceStatusKind.Camera,
                 _ => throw new InvalidOperationException("Unsupported device type.")
             };
-            string address = AlpacaServerAddress.Trim();
-            int port = AlpacaServerPort;
-            var token = deviceStatusCancellation.Token;
+            string address = server.TrimmedAddress;
+            int port = server.Port;
+            var token = monitorCancellation.Token;
             var deviceLock = deviceStatusLocks.GetValue(device, _ => new SemaphoreSlim(1, 1));
             bool lockHeld = false;
             bool connectionRead = false;
             bool commandStarted = false;
+            bool disconnectRefused = false;
             device.ConnectionChangeInProgress = true;
             device.OperationError = false;
             try
@@ -110,6 +134,7 @@ namespace CollimationCircles.ViewModels
                 lockHeld = true;
                 var (deviceNumber, endpointRevision) = device.CaptureEndpoint();
                 commandStarted = true;
+                logger.Info("Requesting {0} of Alpaca {1} device {2} on {3}:{4}.", connect ? "connect" : "disconnect", type, deviceNumber, address, port);
                 await deviceStatusService.SetConnectionAsync(address, port, type, deviceNumber, connect, token);
                 token.ThrowIfCancellationRequested();
                 if (!device.IsCurrentEndpoint(endpointRevision))
@@ -128,10 +153,12 @@ namespace CollimationCircles.ViewModels
                 connectionRead = true;
                 if (device.ConnectionStatus != connect)
                 {
+                    disconnectRefused = !connect;
                     throw new DeviceStatusException($"Device reported connected={device.ConnectionStatus} after requesting connected={connect}.");
                 }
                 device.ActivityInProgress = false;
                 device.StatusError = false;
+                reconcileDisconnectFailures.Remove(device);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -140,6 +167,10 @@ namespace CollimationCircles.ViewModels
                     device.ConnectionStatus = null;
                     device.OperationError = true;
                     logger.Warn("Connection change cancelled before confirmation for {0} device {1}.", type, device.DeviceNumber);
+                }
+                else
+                {
+                    logger.Warn("Connection change for {0} device {1} was cancelled (command started={2}, state read={3}).", type, device.DeviceNumber, commandStarted, connectionRead);
                 }
             }
             catch (DeviceStatusException ex)
@@ -150,7 +181,12 @@ namespace CollimationCircles.ViewModels
                     device.ConnectionStatus = null;
                 }
                 device.OperationError = true;
-                notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString(connect ? "AlpacaDeviceConnectionFailure" : "AlpacaDeviceDisconnectionFailure"));
+                if (disconnectRefused)
+                {
+                    reconcileDisconnectFailures.AddOrUpdate(device, new StrongBox<long>(RefusedDisconnect));
+                }
+                notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"),
+                    ResSvc.TryGetString(connect ? "AlpacaDeviceConnectionFailure" : disconnectRefused ? "AlpacaDeviceDisconnectRefused" : "AlpacaDeviceDisconnectionFailure"));
             }
             finally
             {
@@ -162,17 +198,18 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        private void UpdateDeviceStatusMonitoring(bool connected)
+        private void UpdateServerMonitoring(AlpacaServerItem server, bool connected)
         {
-            deviceStatusCancellation?.Cancel();
-            deviceStatusCancellation?.Dispose();
-            deviceStatusCancellation = null;
+            server.MonitorCancellation?.Cancel();
+            server.MonitorCancellation?.Dispose();
+            server.MonitorCancellation = null;
 
             if (connected)
             {
-                deviceStatusCancellation = new CancellationTokenSource();
-                _ = MonitorDeviceStatusAsync(AlpacaServerAddress.Trim(), AlpacaServerPort, deviceStatusCancellation.Token);
-                _ = MonitorTelescopeCoordinatesAsync(deviceStatusCancellation.Token);
+                var cancellation = new CancellationTokenSource();
+                server.MonitorCancellation = cancellation;
+                _ = MonitorDeviceStatusAsync(server.TrimmedAddress, server.Port, cancellation.Token);
+                _ = MonitorTelescopeCoordinatesAsync(server.TrimmedAddress, server.Port, cancellation.Token);
             }
         }
 
@@ -188,9 +225,9 @@ namespace CollimationCircles.ViewModels
                     await deviceGroupGate.WaitAsync(token);
                     try
                     {
-                        var devices = TelescopeMounts.Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Telescope))
-                            .Concat(AlpacaCameras.Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Camera)))
-                            .Concat(Focusers.Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Focuser)))
+                        var devices = TelescopeMounts.Where(device => device.IsOnServer(address, port)).Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Telescope))
+                            .Concat(AlpacaCameras.Where(device => device.IsOnServer(address, port)).Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Camera)))
+                            .Concat(Focusers.Where(device => device.IsOnServer(address, port)).Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Focuser)))
                             .ToArray();
                         var pending = Task.WhenAll(devices.Select(device => RefreshDeviceStatusAsync(device.Device, device.Type, address, port, concurrency, token)));
                         _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None,
@@ -198,6 +235,11 @@ namespace CollimationCircles.ViewModels
                         await pending.WaitAsync(token);
                         token.ThrowIfCancellationRequested();
                         await ReconcileConnectedDevicesAsync();
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        // An unexpected failure must not silently end the status polling of the whole server.
+                        logger.Error(ex, "Device status monitoring of {0}:{1} failed; retrying.", address, port);
                     }
                     finally
                     {
@@ -224,10 +266,15 @@ namespace CollimationCircles.ViewModels
                 lockHeld = true;
                 var (deviceNumber, endpointRevision) = device.CaptureEndpoint();
                 requestedEndpointRevision = endpointRevision;
-                bool isConnected = await deviceStatusService.ReadConnectionAsync(address, port, type, deviceNumber, token);
+                bool observedConnected = await deviceStatusService.ReadConnectionAsync(address, port, type, deviceNumber, token);
                 token.ThrowIfCancellationRequested();
+                bool isConnected = ConfirmPolledConnection(device, observedConnected);
                 if (!device.TryUseEndpoint(endpointRevision, () => device.ConnectionStatus = isConnected)) return;
                 connectionRead = true;
+                if (isConnected != observedConnected)
+                {
+                    return;
+                }
                 bool busy = false;
                 if (isConnected)
                 {

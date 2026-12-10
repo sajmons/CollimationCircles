@@ -4,9 +4,6 @@ namespace CollimationCircles.ViewModels
 {
     internal static class ViewModelCommandGuards
     {
-        public static bool CanToggleServer(bool isServerBusy, bool isPlaying, Camera? selectedCamera) =>
-            !isServerBusy && (!isPlaying || selectedCamera?.APIType is APIType.ScreenCapture);
-
         public static bool CanStartTelescopeMotion(bool canControlTelescope, bool isTelescopeBusy, bool isTelescopeMoving, bool telescopeParked) =>
             canControlTelescope && !isTelescopeBusy && !isTelescopeMoving && !telescopeParked;
 

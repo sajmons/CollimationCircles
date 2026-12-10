@@ -6,12 +6,16 @@ using System.Threading.Tasks;
 
 namespace CollimationCircles.Services;
 
-// Transitional interface for the existing single-server selection and movement workflow.
+// Selection and movement workflow over any number of Alpaca servers; only one mount is selected at a time.
 internal interface ITelescopeControlService
 {
+    // Keeps one discovery session per server; discovering a server replaces only that server's session.
     Task<List<TelescopeMount>> DiscoverMountsAsync(string address, int port);
     void SelectMount(TelescopeMount mount);
+    // Clears the selection and releases the sessions of every server.
     void ClearSelectedMount();
+    // Releases one server's session and clears the selection when it belongs to that server.
+    Task ReleaseServerAsync(string address, int port);
     Task StartMotion(TelescopeDirection direction, double speed, CancellationToken token);
     Task StopMotion();
     Task<bool> GetTrackingAsync();

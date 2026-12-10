@@ -5,6 +5,7 @@ using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Input;
 using CollimationCircles.Controls;
+using CollimationCircles.Devices;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CollimationCircles.Services.Alpaca;
@@ -21,12 +22,22 @@ public class TelescopeMotionCommandTests
 {
     // The view model's default speed is 64x the sidereal rate.
     private static readonly string DefaultRate =
-        "Rate=" + TelescopeSpeedScale.ToDegreesPerSecond(64d).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        "Rate=" + DefaultSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static double DefaultSpeed => TelescopeSpeedScale.ToDegreesPerSecond(64d);
+
+    // A long poll interval keeps discovery to its first snapshot so it does not interfere with the requests under test.
+    private static ProviderTelescopeControlService CreateClient(HttpClient http) => new(
+        new DeviceProviderRegistry([new AlpacaDeviceProvider(new AlpacaDeviceStatusService(http), http, TimeSpan.FromMinutes(10))]),
+        new DeviceFeatureRegistry<IMountStateFeature>([new AlpacaMountStateFeatureAdapter()]),
+        new DeviceFeatureRegistry<IMountInfoFeature>([new AlpacaMountInfoFeatureAdapter()]),
+        new DeviceFeatureRegistry<IMountMotionCommands>([new AlpacaMountMotionFeatureAdapter(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1))]),
+        TimeSpan.FromMinutes(10));
 
     [Fact]
     public void TelescopeSpeeds_AreSiderealMultiplesUpToMaximum()
     {
-        var viewModel = new StreamViewModel(new TestNotifications(), new AlpacaTelescopeClient(new HttpClient(new MotionHandler())), new AlpacaDeviceStatusService(new HttpClient(new PausedStatusHandler())));
+        var viewModel = new StreamViewModel(new TestNotifications(), CreateClient(new HttpClient(new MotionHandler())), new AlpacaDeviceStatusService(new HttpClient(new PausedStatusHandler())));
         Assert.Equal(1d, viewModel.TelescopeSpeeds.First());
         Assert.Equal(800d, viewModel.TelescopeSpeeds.Last());
         Assert.Contains(viewModel.SelectedTelescopeSpeed, viewModel.TelescopeSpeeds);
@@ -42,7 +53,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler { PauseFirstMove = true };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
@@ -63,13 +74,16 @@ public class TelescopeMotionCommandTests
             await Task.WhenAll(start, stop).WaitAsync(TimeSpan.FromSeconds(5));
 
             var movement = handler.Requests.Where(request => request.Endpoint == "moveaxis").ToArray();
-            Assert.Equal(3, movement.Length);
+            Assert.Equal(4, movement.Length);
             Assert.Contains("Axis=0", movement[0].Body.Split('&'));
             Assert.Contains(DefaultRate, movement[0].Body.Split('&'));
+            // The released start undoes its first axis before the stop zeroes both axes.
             Assert.Contains("Axis=0", movement[1].Body.Split('&'));
             Assert.Contains("Rate=0", movement[1].Body.Split('&'));
-            Assert.Contains("Axis=1", movement[2].Body.Split('&'));
+            Assert.Contains("Axis=0", movement[2].Body.Split('&'));
             Assert.Contains("Rate=0", movement[2].Body.Split('&'));
+            Assert.Contains("Axis=1", movement[3].Body.Split('&'));
+            Assert.Contains("Rate=0", movement[3].Body.Split('&'));
             Assert.Single(handler.Requests, request => request.Endpoint == "abortslew");
             Assert.False(viewModel.IsTelescopeMoving);
             Assert.False(viewModel.IsTelescopeBusy);
@@ -79,7 +93,7 @@ public class TelescopeMotionCommandTests
         finally
         {
             handler.CompleteFirstMove.TrySetResult();
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -91,7 +105,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler { PauseFirstMove = true };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
@@ -105,7 +119,7 @@ public class TelescopeMotionCommandTests
             handler.CompleteFirstMove.TrySetResult();
             await start.WaitAsync(TimeSpan.FromSeconds(5));
             var moves = handler.Requests.Where(request => request.Endpoint == "moveaxis").ToArray();
-            Assert.Equal(3, moves.Length);
+            Assert.Equal(4, moves.Length);
             Assert.Contains(DefaultRate, moves[0].Body.Split('&'));
             Assert.All(moves.Skip(1), move => Assert.Contains("Rate=0", move.Body.Split('&')));
             Assert.False(viewModel.IsTelescopeMoving);
@@ -114,7 +128,7 @@ public class TelescopeMotionCommandTests
         finally
         {
             handler.CompleteFirstMove.TrySetResult();
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -127,7 +141,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler { PauseStartParkRead = true };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
@@ -149,7 +163,7 @@ public class TelescopeMotionCommandTests
         finally
         {
             handler.CompleteStartParkRead.TrySetResult();
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -161,7 +175,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler();
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var notifications = new TestNotifications();
@@ -182,22 +196,22 @@ public class TelescopeMotionCommandTests
         finally
         {
             handler.CompleteConnectionRead.TrySetResult();
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
     [Theory]
-    [InlineData(TelescopeDirection.Up, 1, false)]
-    [InlineData(TelescopeDirection.UpRight, 1, true)]
-    public Task ReleaseWhileReadingRates_DoesNotSendLateMovement(TelescopeDirection direction, int blockedAxis, bool firstAxisStarted) =>
-        RunOnUiThread(() => ReleaseWhileReadingRatesAsync(direction, blockedAxis, firstAxisStarted));
+    [InlineData(TelescopeDirection.Up, 1)]
+    [InlineData(TelescopeDirection.UpRight, 1)]
+    public Task ReleaseWhileReadingRates_DoesNotSendLateMovement(TelescopeDirection direction, int blockedAxis) =>
+        RunOnUiThread(() => ReleaseWhileReadingRatesAsync(direction, blockedAxis));
 
-    private static async Task ReleaseWhileReadingRatesAsync(TelescopeDirection direction, int blockedAxis, bool firstAxisStarted)
+    private static async Task ReleaseWhileReadingRatesAsync(TelescopeDirection direction, int blockedAxis)
     {
         var handler = new MotionHandler { PauseAxisRates = blockedAxis };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var notifications = new TestNotifications();
@@ -210,17 +224,8 @@ public class TelescopeMotionCommandTests
             var stop = viewModel.StopTelescopeMotionCommand.ExecuteAsync(null);
             await Task.WhenAll(start, stop).WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(handler.CompleteAxisRates.Task.IsCompleted);
-            var moves = handler.Requests.Where(request => request.Endpoint == "moveaxis").ToArray();
-            Assert.Equal(firstAxisStarted ? 3 : 0, moves.Length);
-            if (firstAxisStarted)
-            {
-                Assert.Contains("Axis=0", moves[0].Body.Split('&'));
-                Assert.Contains(DefaultRate, moves[0].Body.Split('&'));
-                Assert.Single(handler.Requests, request => request.Endpoint == "abortslew");
-            }
-            else
-                Assert.DoesNotContain(handler.Requests, request => request.Endpoint == "abortslew");
-            Assert.All(moves.Skip(firstAxisStarted ? 1 : 0), request => Assert.Contains("Rate=0", request.Body.Split('&')));
+            // All axis limits are read before the first movement is sent, so a release during the read sends nothing.
+            Assert.DoesNotContain(handler.Requests, request => request.Endpoint == "moveaxis" || request.Endpoint == "abortslew");
             Assert.False(viewModel.IsTelescopeMoving);
             Assert.False(viewModel.IsTelescopeBusy);
             Assert.False(mount.OperationError);
@@ -229,7 +234,7 @@ public class TelescopeMotionCommandTests
         finally
         {
             handler.CompleteAxisRates.TrySetResult();
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -252,7 +257,7 @@ public class TelescopeMotionCommandTests
         };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
@@ -270,7 +275,7 @@ public class TelescopeMotionCommandTests
         }
         finally
         {
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -279,13 +284,13 @@ public class TelescopeMotionCommandTests
     {
         var handler = new MotionHandler { CanPulseGuide = false, PulseStateNotImplemented = true };
         using var http = new HttpClient(handler);
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         client.SelectMount(mount);
 
-        await client.StartMotion(TelescopeDirection.Up, 0.5, CancellationToken.None);
+        await client.StartMotion(TelescopeDirection.Up, DefaultSpeed, CancellationToken.None);
 
-        Assert.Single(handler.Requests, request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0.5"));
+        Assert.Single(handler.Requests, request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains(DefaultRate));
         Assert.DoesNotContain(handler.Requests, request => request.Endpoint == "ispulseguiding");
         await client.StopMotion();
     }
@@ -295,11 +300,11 @@ public class TelescopeMotionCommandTests
     {
         var handler = new MotionHandler { CanPulseGuide = true, PulseStateNotImplemented = true, Tracking = true };
         using var http = new HttpClient(handler);
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         client.SelectMount(mount);
 
-        await client.StartMotion(TelescopeDirection.Up, 0.5, CancellationToken.None);
+        await client.StartMotion(TelescopeDirection.Up, DefaultSpeed, CancellationToken.None);
         await handler.PulseGuideStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Contains(handler.Requests, request => request.Endpoint == "pulseguide");
@@ -311,13 +316,13 @@ public class TelescopeMotionCommandTests
     {
         var handler = new MotionHandler { CanPulseGuide = true, PulseStateNotImplemented = true, Tracking = false };
         using var http = new HttpClient(handler);
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         client.SelectMount(mount);
 
-        await client.StartMotion(TelescopeDirection.Up, 0.5, CancellationToken.None);
+        await client.StartMotion(TelescopeDirection.Up, DefaultSpeed, CancellationToken.None);
 
-        Assert.Single(handler.Requests, request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains("Rate=0.5"));
+        Assert.Single(handler.Requests, request => request.Endpoint == "moveaxis" && request.Body.Split('&').Contains(DefaultRate));
         Assert.DoesNotContain(handler.Requests, request => request.Endpoint == "pulseguide");
         await client.StopMotion();
     }
@@ -331,7 +336,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler();
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
@@ -348,7 +353,7 @@ public class TelescopeMotionCommandTests
         }
         finally
         {
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -362,7 +367,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler { RejectPark = true };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
@@ -381,7 +386,7 @@ public class TelescopeMotionCommandTests
         }
         finally
         {
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -395,7 +400,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler { Tracking = false };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
@@ -413,7 +418,7 @@ public class TelescopeMotionCommandTests
         }
         finally
         {
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -426,7 +431,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler();
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
@@ -449,7 +454,7 @@ public class TelescopeMotionCommandTests
         }
         finally
         {
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -461,7 +466,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler { FailAxisOneStop = true };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var notifications = new TestNotifications();
@@ -476,11 +481,11 @@ public class TelescopeMotionCommandTests
             Assert.True(mount.LocalOperationInProgress);
             Assert.Contains(notifications.Errors, error => error.Message == "TelescopeStopUnconfirmed");
             Assert.True(viewModel.StopTelescopeMotionCommand.CanExecute(null));
-            await viewModel.ToggleServerConnectionCommand.ExecuteAsync(null);
+            await viewModel.ToggleServerConnectionCommand.ExecuteAsync(viewModel.FirstServer());
             Assert.True(viewModel.IsServerConnected);
             Assert.True(viewModel.IsTelescopeMoving);
             Assert.Same(mount, viewModel.SelectedTelescopeMount);
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
             Assert.False(viewModel.CanControlTelescope);
             Assert.True(viewModel.CanStopTelescope);
 
@@ -492,7 +497,7 @@ public class TelescopeMotionCommandTests
         }
         finally
         {
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -504,7 +509,7 @@ public class TelescopeMotionCommandTests
         var handler = new MotionHandler { RejectMoveAxisWithInvocationError = true, CanPulseGuide = true, Tracking = true };
         using var http = new HttpClient(handler);
         using var statusHttp = new HttpClient(new PausedStatusHandler());
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
@@ -540,7 +545,7 @@ public class TelescopeMotionCommandTests
         finally
         {
             window.Close();
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -556,10 +561,10 @@ public class TelescopeMotionCommandTests
         var status = new SwitchStatusHandler { ConfirmDisconnect = confirmDisconnect };
         using var http = new HttpClient(motion);
         using var statusHttp = new HttpClient(status);
-        var client = new AlpacaTelescopeClient(http);
+        var client = CreateClient(http);
         var previous = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         previous.ConnectionStatus = true;
-        var target = new TelescopeMount { Name = "Second mount", DeviceNumber = 1, ConnectionStatus = false };
+        var target = new TelescopeMount { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "Second mount", DeviceNumber = 1, ConnectionStatus = false };
         var notifications = new TestNotifications();
         var viewModel = new StreamViewModel(notifications, client, new AlpacaDeviceStatusService(statusHttp));
         try
@@ -593,7 +598,7 @@ public class TelescopeMotionCommandTests
         }
         finally
         {
-            viewModel.IsServerConnected = false;
+            viewModel.FirstServer().IsConnected = false;
         }
     }
 
@@ -616,7 +621,7 @@ public class TelescopeMotionCommandTests
                 selected.TrySetResult();
         }
 
-        viewModel.IsServerConnected = true;
+        viewModel.FirstServer().IsConnected = true;
         viewModel.TelescopeMounts.Add(mount);
         viewModel.PropertyChanged += OnPropertyChanged;
         try

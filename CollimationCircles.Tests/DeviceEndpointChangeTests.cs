@@ -19,7 +19,7 @@ public class DeviceEndpointChangeTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var status = new PausedStatus("unused", false);
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new AlpacaTelescopeClient(), status,
+            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(), status,
                 new CameraService(new FrameLifecycleTests.FakeControl()));
             var selected = Camera(1);
             var peer = Camera(2);
@@ -65,7 +65,7 @@ public class DeviceEndpointChangeTests
         {
             var status = new PausedStatus(stage, fail);
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var viewModel = new StreamViewModel(notifications, new AlpacaTelescopeClient(), status,
+            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(), status,
                 new CameraService(new FrameLifecycleTests.FakeControl()));
             var camera = Camera(1);
             using var concurrency = new SemaphoreSlim(1);
@@ -75,7 +75,7 @@ public class DeviceEndpointChangeTests
                 if (stage is "command" or "confirmation")
                 {
                     camera.ConnectionStatus = false;
-                    viewModel.IsServerConnected = true;
+                    viewModel.FirstServer().IsConnected = true;
                     var method = typeof(StreamViewModel).GetMethod("SetDeviceConnectionAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
                     operation = (Task)method.Invoke(viewModel, [camera, true])!;
                 }
@@ -87,8 +87,8 @@ public class DeviceEndpointChangeTests
                 }
 
                 await status.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-                AlpacaCameraIdentity.UpdateEndpoint(camera, Camera(8));
-                if (returnOriginal) AlpacaCameraIdentity.UpdateEndpoint(camera, Camera(1));
+                AlpacaCameraIdentity.UpdateEndpoint(camera, 8);
+                if (returnOriginal) AlpacaCameraIdentity.UpdateEndpoint(camera, 1);
                 status.Release.TrySetResult();
                 await operation.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -108,7 +108,39 @@ public class DeviceEndpointChangeTests
             finally
             {
                 status.Release.TrySetResult();
-                viewModel.IsServerConnected = false;
+                viewModel.FirstServer().IsConnected = false;
+                WeakReferenceMessenger.Default.UnregisterAll(viewModel);
+            }
+            return true;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Poll_IsolatedContradictingConnectionReadsDoNotFlipKnownState()
+    {
+        _ = ProfileCompatibilityTests.ServicesConfigured.Value;
+        await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
+        {
+            var status = new SequenceStatus(true, false, true, false, false, false);
+            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(), status,
+                new CameraService(new FrameLifecycleTests.FakeControl()));
+            var camera = Camera(1);
+            camera.ConnectionStatus = null;
+            using var concurrency = new SemaphoreSlim(1);
+            try
+            {
+                var method = typeof(StreamViewModel).GetMethod("RefreshDeviceStatusAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var observed = new List<bool?>();
+                for (int i = 0; i < 6; i++)
+                {
+                    await ((Task)method.Invoke(viewModel, [camera, DeviceStatusKind.Camera, "localhost", 11111, concurrency, CancellationToken.None])!).WaitAsync(TimeSpan.FromSeconds(5));
+                    observed.Add(camera.ConnectionStatus);
+                }
+
+                Assert.Equal(new bool?[] { true, true, true, true, true, false }, observed);
+            }
+            finally
+            {
                 WeakReferenceMessenger.Default.UnregisterAll(viewModel);
             }
             return true;
@@ -123,6 +155,18 @@ public class DeviceEndpointChangeTests
         ServerAddress = "localhost",
         ServerPort = 11111
     };
+
+    private sealed class SequenceStatus(params bool[] reads) : IDeviceStatusService
+    {
+        private int index;
+
+        public Task SetConnectionAsync(string address, int port, DeviceStatusKind kind, int number, bool connected, CancellationToken token) => throw new InvalidOperationException();
+
+        public Task<bool> ReadConnectionAsync(string address, int port, DeviceStatusKind kind, int number, CancellationToken token) =>
+            Task.FromResult(reads[index++]);
+
+        public Task<bool> ReadActivityAsync(string address, int port, DeviceStatusKind kind, int number, CancellationToken token) => Task.FromResult(false);
+    }
 
     private sealed class PausedStatus(string stage, bool fail) : IDeviceStatusService
     {
