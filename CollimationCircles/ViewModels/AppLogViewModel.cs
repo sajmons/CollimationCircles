@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using NLog;
 using NLog.Targets;
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -48,7 +49,7 @@ namespace CollimationCircles.ViewModels
         {
             if (memoryTarget == null) return;
 
-            var log = string.Join("\r\n", memoryTarget.Logs);
+            var log = string.Join("\r\n", memoryTarget.Logs.Reverse());
             LogContent = log;
         }
 
