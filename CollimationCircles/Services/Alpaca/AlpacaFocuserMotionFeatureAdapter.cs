@@ -9,8 +9,9 @@ using System.Threading.Tasks;
 
 namespace CollimationCircles.Services.Alpaca;
 
-// Alpaca implementation of IFocuserMotionCommands. Moves are only dispatched when no earlier move is unresolved,
-// and an ambiguous move permanently prevents a confirmed stop for the lifetime of the provider connection.
+// Alpaca implementation of IFocuserMotionCommands. Moves are only dispatched when no earlier move is unresolved.
+// An ambiguous move quarantines the focuser (FocuserQuarantine), which survives reconnects of the server
+// until an accepted halt and consecutive idle observations re-adopt it.
 internal sealed class AlpacaFocuserMotionFeatureAdapter : IDeviceFeatureAdapter<IFocuserMotionCommands>
 {
     public string ProviderId => AlpacaDeviceProvider.Id;
@@ -20,7 +21,7 @@ internal sealed class AlpacaFocuserMotionFeatureAdapter : IDeviceFeatureAdapter<
         feature = null;
         if (connection is not AlpacaDeviceProvider.ProviderConnection alpaca || connection.Connection != device.Connection) return false;
         if (!alpaca.TryResolve(device, out var kind, out _, out var revision) || kind != DeviceStatusKind.Focuser) return false;
-        var state = alpaca.GetDeviceState(device, () => new SafetyState());
+        var state = alpaca.GetDeviceState(device, () => new SafetyState { Indeterminate = FocuserQuarantine.IsQuarantined(device) });
         feature = new DeviceFeature<IFocuserMotionCommands>(device, new FocuserFeature(alpaca, device, revision, state));
         return true;
     }
@@ -90,6 +91,7 @@ internal sealed class AlpacaFocuserMotionFeatureAdapter : IDeviceFeatureAdapter<
                 catch (Exception)
                 {
                     lock (state.Sync) state.Indeterminate = true;
+                    FocuserQuarantine.Mark(identity);
                     return DeviceCommandDispatch.Indeterminate;
                 }
             }
@@ -171,7 +173,45 @@ internal sealed class AlpacaFocuserMotionFeatureAdapter : IDeviceFeatureAdapter<
                 version = state.HaltVersion;
             }
 
+            if (!await TryReadoptAsync(cancellationToken).ConfigureAwait(false)) return FocuserMotionObservation.Unknown;
             return await ObserveAsync(cancellationToken, () => state.HaltAccepted && version == state.HaltVersion).ConfigureAwait(false);
+        }
+
+        // Only a quarantined focuser whose halt was accepted can be re-adopted; the state is cleared once it has stayed idle.
+        private async Task<bool> TryReadoptAsync(CancellationToken cancellationToken)
+        {
+            lock (state.Sync)
+            {
+                if (!state.Indeterminate) return true;
+                if (state.Dispatching) return false;
+            }
+
+            try
+            {
+                var released = await FocuserQuarantine.TryReadoptAsync(identity, async token =>
+                {
+                    using var linked = connection.Link(token);
+                    var value = await GetValueAsync(ResolveNumber(), "ismoving", linked.Token).ConfigureAwait(false);
+                    return value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : (bool?)null;
+                }, cancellationToken).ConfigureAwait(false);
+                if (!released) return false;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex) when (IsRequestFailure(ex))
+            {
+                return false;
+            }
+
+            lock (state.Sync)
+            {
+                if (!state.HaltAccepted) return false;
+                state.Indeterminate = false;
+                state.Unresolved = false;
+            }
+            return true;
         }
 
         public Task<FocuserMotionObservation> ObserveQuiescenceAsync(CancellationToken cancellationToken) =>

@@ -261,6 +261,7 @@ public class ProfileCompatibilityTests
             "get_FullAddress" => fullAddress,
             "set_FullAddress" => fullAddress = (string)args![0]!,
             "get_IsPlaying" => false,
+            "TryUseGeneration" => false,
             _ => throw new InvalidOperationException($"Unexpected camera service call: {targetMethod?.Name}.")
         };
     }

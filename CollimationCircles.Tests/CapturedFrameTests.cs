@@ -112,6 +112,32 @@ public class CapturedFrameTests
     }
 
     [Fact]
+    public async Task Capture_CarriesTheBinningTheFrameWasTakenWith_AndZeroWhenUnknown()
+    {
+        var (camera, control, device) = await FrameLifecycleTests.StartAsync();
+        try
+        {
+            using var binned = new Mat(1, 1, MatType.CV_8UC1, Scalar.All(1));
+            WeakReferenceMessenger.Default.Send(new MatMessage(binned, control.Generation, sequence: 1, binning: 2));
+            using (var first = CameraFrameSource.Capture(camera))
+            {
+                Assert.NotNull(first);
+                Assert.Equal(2, first.Binning);
+            }
+
+            using var unknown = new Mat(1, 1, MatType.CV_8UC1, Scalar.All(2));
+            WeakReferenceMessenger.Default.Send(new MatMessage(unknown, control.Generation, sequence: 2));
+            using var second = CameraFrameSource.Capture(camera);
+            Assert.NotNull(second);
+            Assert.Equal(0, second.Binning);
+        }
+        finally
+        {
+            await camera.Stop(device);
+        }
+    }
+
+    [Fact]
     public async Task Capture_RemainsReadableAfterStopButCannotPublish()
     {
         var (camera, control, device) = await FrameLifecycleTests.StartAsync();

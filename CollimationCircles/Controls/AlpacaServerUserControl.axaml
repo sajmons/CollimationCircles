@@ -40,24 +40,36 @@
         </UserControl.Styles>
 
         <GroupBox
-            Header="{DynamicResource Text.AlpacaServerNotificationTitle}" >
+            Header="{DynamicResource Text.DeviceServers}" >
             <StackPanel Spacing="{DynamicResource ControlSpacing}">
                 <ItemsControl Classes="serverList" ItemsSource="{Binding AlpacaServers}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:AlpacaServerItem">
                             <Grid
-                                RowDefinitions="Auto,Auto"
+                                RowDefinitions="Auto,Auto,Auto"
                                 RowSpacing="{DynamicResource ControlSpacing}"
                                 ColumnDefinitions="70*,30*"
                                 ColumnSpacing="{DynamicResource ControlSpacing}">
-                                <TextBox
+                                <TextBlock
                                     Grid.Row="0"
+                                    Grid.ColumnSpan="2"
+                                    Opacity="0.7"
+                                    Text="{DynamicResource Text.DeviceProviderAlpaca}"
+                                    IsVisible="{Binding IsAlpaca}" />
+                                <TextBlock
+                                    Grid.Row="0"
+                                    Grid.ColumnSpan="2"
+                                    Opacity="0.7"
+                                    Text="{DynamicResource Text.DeviceProviderIndi}"
+                                    IsVisible="{Binding IsIndi}" />
+                                <TextBox
+                                    Grid.Row="1"
                                     Grid.Column="0"
                                     IsEnabled="{Binding CanEdit}"
                                     Text="{Binding Address,
                                     UpdateSourceTrigger=PropertyChanged}" />
                                 <NumericUpDown
-                                    Grid.Row="0"
+                                    Grid.Row="1"
                                     Grid.Column="1"
                                     ShowButtonSpinner="False"
                                     IsEnabled="{Binding CanEdit}"
@@ -66,7 +78,7 @@
                                     Maximum="65535"
                                     Increment="1" />
                                 <Grid
-                                    Grid.Row="1"
+                                    Grid.Row="2"
                                     Grid.ColumnSpan="2"
                                     ColumnDefinitions="*,Auto"
                                     ColumnSpacing="{DynamicResource ControlSpacing}">
@@ -95,11 +107,23 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button
+                <DropDownButton
                     HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Center"
-                    Content="{DynamicResource Text.Add}"
-                    Command="{Binding AddServerCommand}" />
+                    Content="{DynamicResource Text.Add}">
+                    <DropDownButton.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <MenuItem
+                                Header="{DynamicResource Text.DeviceProviderAlpaca}"
+                                Command="{Binding AddServerCommand}"
+                                CommandParameter="alpaca" />
+                            <MenuItem
+                                Header="{DynamicResource Text.DeviceProviderIndi}"
+                                Command="{Binding AddServerCommand}"
+                                CommandParameter="indi" />
+                        </MenuFlyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
             </StackPanel>
         </GroupBox>
     </UserControl>

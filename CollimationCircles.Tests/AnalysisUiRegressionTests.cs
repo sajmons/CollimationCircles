@@ -231,16 +231,20 @@ public class AnalysisUiRegressionTests
                 var measurement = new ScrewOffsetMeasurement(0.1, 0, 60);
 
                 source.Binning = 1;
-                Assert.Equal(3, (double)pixelSize.Invoke(analysis, null)!, 10);
-                Assert.Equal(4.88 * 0.55 * 100 / 3, (double)deadZone.Invoke(analysis, null)!, 10);
+                Assert.Equal(3, (double)pixelSize.Invoke(analysis, [0])!, 10);
+                Assert.Equal(4.88 * 0.55 * 100 / 3, (double)deadZone.Invoke(analysis, [0])!, 10);
                 publish.Invoke(analysis, [measurement, false]);
                 Assert.All(analysis.ScrewInstructions, instruction => Assert.Equal("Fixed", instruction.Direction));
 
                 source.Binning = 2;
-                Assert.Equal(6, (double)pixelSize.Invoke(analysis, null)!, 10);
-                Assert.Equal(4.88 * 0.55 * 100 / 6, (double)deadZone.Invoke(analysis, null)!, 10);
+                Assert.Equal(6, (double)pixelSize.Invoke(analysis, [0])!, 10);
+                Assert.Equal(4.88 * 0.55 * 100 / 6, (double)deadZone.Invoke(analysis, [0])!, 10);
                 publish.Invoke(analysis, [measurement, false]);
                 Assert.Contains(analysis.ScrewInstructions, instruction => instruction.Direction != "Fixed");
+
+                // The binning the frame carries wins over the source's current setting.
+                Assert.Equal(3, (double)pixelSize.Invoke(analysis, [1])!, 10);
+                Assert.Equal(12, (double)pixelSize.Invoke(analysis, [4])!, 10);
             }
             finally
             {

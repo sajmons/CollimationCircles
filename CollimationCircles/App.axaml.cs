@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using CollimationCircles.Devices;
 using CollimationCircles.Services;
 using CollimationCircles.Services.Alpaca;
+using CollimationCircles.Services.Indi;
 using CollimationCircles.Services.ScreenCapturing;
 using CollimationCircles.ViewModels;
 using CollimationCircles.Views;
@@ -56,15 +57,24 @@ public partial class App : Application
                 viewModelFactory: x => Ioc.Default.GetService(x)))
             .AddSingleton<INotificationService, NotificationService>()
             .AddSingleton<IDeviceProvider, AlpacaDeviceProvider>()
+            .AddSingleton<IDeviceProvider, IndiDeviceProvider>()
             .AddSingleton<IDeviceFeatureAdapter<IDeviceStatusFeature>, AlpacaDeviceStatusFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IDeviceStatusFeature>, IndiDeviceStatusFeatureAdapter>()
             .AddSingleton<IDeviceFeatureAdapter<IFocuserMotionCommands>, AlpacaFocuserMotionFeatureAdapter>()
             .AddSingleton<IDeviceFeatureAdapter<IFocuserPositionFeature>, AlpacaFocuserPositionFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IFocuserMotionCommands>, IndiFocuserMotionFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IFocuserPositionFeature>, IndiFocuserPositionFeatureAdapter>()
             .AddSingleton<IDeviceFeatureAdapter<IMountStateFeature>, AlpacaMountStateFeatureAdapter>()
             .AddSingleton<IDeviceFeatureAdapter<IMountInfoFeature>, AlpacaMountInfoFeatureAdapter>()
             .AddSingleton<IDeviceFeatureAdapter<IMountMotionCommands>, AlpacaMountMotionFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IMountStateFeature>, IndiMountStateFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IMountInfoFeature>, IndiMountInfoFeatureAdapter>()
+            .AddSingleton<IDeviceFeatureAdapter<IMountMotionCommands>, IndiMountMotionFeatureAdapter>()
             .AddSingleton<IDeviceProviderRegistry, DeviceProviderRegistry>()
+            .AddSingleton<IIndiServerService, IndiServerService>()
             .AddImageSources()
             .AddAlpacaImageSource()
+            .AddSingleton<IImageSourceProvider, IndiImageSourceProvider>()
             .AddSingleton(typeof(IDeviceFeatureRegistry<>), typeof(DeviceFeatureRegistry<>))
             .AddSingleton<SettingsViewModel>()
             .AddSingleton<StreamViewModel>()
@@ -79,8 +89,14 @@ public partial class App : Application
             .AddSingleton<IKeyHandlingService, KeyHandlingService>()
             .AddSingleton<ICameraControlService, CameraControlService>()
             .AddSingleton<ICameraService, CameraService>()
-            .AddSingleton<IFocuserControlService, ProviderFocuserControlService>()
-            .AddSingleton<ITelescopeControlService, ProviderTelescopeControlService>()
+            .AddSingleton<ProviderFocuserControlService>()
+            .AddSingleton<IndiFocuserControlService>()
+            .AddSingleton<IFocuserControlService>(sp => new RoutedFocuserControlService(
+                sp.GetRequiredService<ProviderFocuserControlService>(), sp.GetRequiredService<IndiFocuserControlService>()))
+            .AddSingleton<ProviderTelescopeControlService>()
+            .AddSingleton<IndiTelescopeControlService>()
+            .AddSingleton<ITelescopeControlService>(sp => new RoutedTelescopeControlService(
+                sp.GetRequiredService<ProviderTelescopeControlService>(), sp.GetRequiredService<IndiTelescopeControlService>()))
             .AddSingleton(_ => new AlpacaDeviceStatusService(AlpacaHttpClientFactory.Create(System.TimeSpan.FromSeconds(5))))
             .AddSingleton<IDeviceStatusService, ProviderRoutedDeviceStatusService>()
             .AddSingleton<IAnalysisFrameSource>(provider => new CameraFrameSource(

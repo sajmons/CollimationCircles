@@ -194,7 +194,15 @@
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Verbindung zum Alpaca-Server getrennt.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionFailure">Die Trennung vom Alpaca-Server konnte nicht bestätigt werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Verbindung zum Alpaca-Server fehlgeschlagen. Prüfen Sie Adresse und Port und versuchen Sie es erneut.</system:String>
-    <system:String x:Key="Text.DuplicateServer">Dieser Alpaca-Server ist bereits in der Liste. Ändern Sie Adresse oder Port.</system:String>
+    <system:String x:Key="Text.DuplicateServer">Dieser Server ist bereits in der Liste. Ändern Sie Adresse oder Port.</system:String>
+    <system:String x:Key="Text.DeviceServers">Geräteserver</system:String>
+    <system:String x:Key="Text.DeviceProviderAlpaca">Alpaca</system:String>
+    <system:String x:Key="Text.DeviceProviderIndi">INDI</system:String>
+    <system:String x:Key="Text.IndiServerNotificationTitle">INDI-Server</system:String>
+    <system:String x:Key="Text.IndiServerConnectionSuccess">Mit dem INDI-Server verbunden.</system:String>
+    <system:String x:Key="Text.IndiServerDisconnectionSuccess">Verbindung zum INDI-Server getrennt.</system:String>
+    <system:String x:Key="Text.IndiServerConnectionFailure">Verbindung zum INDI-Server fehlgeschlagen. Prüfen Sie Adresse und Port und versuchen Sie es erneut.</system:String>
+    <system:String x:Key="Text.IndiServerConnectionLost">Die Verbindung zum INDI-Server wurde unterbrochen.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Verbindung zum Gerät fehlgeschlagen. Prüfen Sie Gerät und Treiber und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Verbindung zum Gerät konnte nicht getrennt werden. Prüfen Sie Gerät und Treiber und versuchen Sie es erneut.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectRefused">Der Server hält dieses Gerät verbunden und erlaubt das Trennen über Alpaca nicht. Trennen Sie es auf dem Server (zum Beispiel in einem INDI-Client). Sie können weiterhin zu einem anderen Gerät wechseln.</system:String>

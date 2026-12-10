@@ -8,8 +8,14 @@ using System.Net.Http;
 
 namespace CollimationCircles.Tests;
 
-public class ProviderFocuserControlServiceTests
+[Collection("FocuserQuarantine")]
+public class ProviderFocuserControlServiceTests : IDisposable
 {
+    // The quarantine is process-wide, so an ambiguous move of one test must not block the next one.
+    public ProviderFocuserControlServiceTests() => FocuserQuarantine.ClearAll();
+
+    public void Dispose() => FocuserQuarantine.ClearAll();
+
     [Fact]
     public async Task DiscoverSelectMoveAndHalt_UseAlpacaProtocol()
     {

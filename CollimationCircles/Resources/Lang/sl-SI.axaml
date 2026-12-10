@@ -194,7 +194,15 @@
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Povezava s strežnikom Alpaca je prekinjena.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionFailure">Odklopa od strežnika Alpaca ni bilo mogoče potrditi. Preverite povezavo in poskusite znova.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Povezava s strežnikom Alpaca ni uspela. Preverite naslov in vrata ter poskusite znova.</system:String>
-    <system:String x:Key="Text.DuplicateServer">Ta strežnik Alpaca je že na seznamu. Spremenite naslov ali vrata.</system:String>
+    <system:String x:Key="Text.DuplicateServer">Ta strežnik je že na seznamu. Spremenite naslov ali vrata.</system:String>
+    <system:String x:Key="Text.DeviceServers">Strežniki naprav</system:String>
+    <system:String x:Key="Text.DeviceProviderAlpaca">Alpaca</system:String>
+    <system:String x:Key="Text.DeviceProviderIndi">INDI</system:String>
+    <system:String x:Key="Text.IndiServerNotificationTitle">Strežnik INDI</system:String>
+    <system:String x:Key="Text.IndiServerConnectionSuccess">Povezava s strežnikom INDI je vzpostavljena.</system:String>
+    <system:String x:Key="Text.IndiServerDisconnectionSuccess">Povezava s strežnikom INDI je prekinjena.</system:String>
+    <system:String x:Key="Text.IndiServerConnectionFailure">Povezava s strežnikom INDI ni uspela. Preverite naslov in vrata ter poskusite znova.</system:String>
+    <system:String x:Key="Text.IndiServerConnectionLost">Povezava s strežnikom INDI je bila izgubljena.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Povezava z napravo ni uspela. Preverite napravo in gonilnik ter poskusite znova.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Prekinitev povezave z napravo ni uspela. Preverite napravo in gonilnik ter poskusite znova.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectRefused">Strežnik drži to napravo povezano in prekinitve povezave prek protokola Alpaca ne dovoli. Napravo odklopite na strežniku (na primer v odjemalcu INDI). Še vedno lahko preklopite na drugo napravo.</system:String>

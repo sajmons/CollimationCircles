@@ -287,7 +287,11 @@ namespace CollimationCircles.ViewModels
 
         // Drops one server's focusers and session; a selection on another server is left alone.
         // The view state is kept when the service refuses to release (for example an unconfirmed stop).
-        private async Task<bool> ReleaseFocuserServerAsync(string address, int port)
+        private Task<bool> ReleaseFocuserServerAsync(string address, int port) => ReleaseFocusersCoreAsync(address, port, indi: false);
+
+        private Task<bool> ReleaseIndiFocuserServerAsync(string address, int port) => ReleaseFocusersCoreAsync(address, port, indi: true);
+
+        private async Task<bool> ReleaseFocusersCoreAsync(string address, int port, bool indi)
         {
             try
             {
@@ -295,16 +299,17 @@ namespace CollimationCircles.ViewModels
             }
             catch (Exception ex)
             {
-                logger.Warn(ex, "Could not release the focuser session of Alpaca server {0}:{1}.", address, port);
+                logger.Warn(ex, "Could not release the focuser session of server {0}:{1}.", address, port);
                 return false;
             }
-            if (SelectedFocuser is { } selected && selected.IsOnServer(address, port))
+            bool OnServer(Focuser focuser) => indi ? focuser.IsOnIndiServer(address, port) : focuser.IsOnServer(address, port);
+            if (SelectedFocuser is { } selected && OnServer(selected))
             {
                 IsFocuserMoving = false;
                 SelectedFocuser = null;
                 FocuserPosition = null;
             }
-            foreach (var focuser in Focusers.Where(focuser => focuser.IsOnServer(address, port)).ToArray())
+            foreach (var focuser in Focusers.Where(OnServer).ToArray())
             {
                 Focusers.Remove(focuser);
             }

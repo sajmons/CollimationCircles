@@ -338,6 +338,7 @@ namespace CollimationCircles.ViewModels
                             if (!ReferenceEquals(liveAnalysisCts, cts) || cts.IsCancellationRequested
                                 || (result.Mode == CollimationAnalysisMode.Star && result.FocusRevision != focusRevision)) return;
                             AutoAlignOverlays(result.Alignment);
+                            appliedFrameBinning = result.Binning;
                             PostScrewInstructions(result.Measurement);
                             LiveResultText = result.Description;
                             SetAnalysisPreview(postedBitmap);
@@ -380,6 +381,9 @@ namespace CollimationCircles.ViewModels
                 screw.Count, screw.RotationAngle, adj, guidance);
         }
 
+        // Binning of the frame whose measurement is being shown, so a later setting change does not rescale it.
+        private int appliedFrameBinning;
+
         private void PostScrewInstructions(ScrewOffsetMeasurement? measurement, bool record = true)
         {
             lastScrewInput = measurement;
@@ -397,7 +401,7 @@ namespace CollimationCircles.ViewModels
 
             var screw = new ScrewGuidanceGeometry(screwVM.Count, screwVM.RotationAngle, screwVM.ItemColor);
             var response = calibration.GetResponse(screw.Count, IsLiveAnalysisActive);
-            var context = new ScrewGuidanceContext(IsGuidedMode && measurement.OffsetPx.HasValue ? GetDeadZonePx() : 0,
+            var context = new ScrewGuidanceContext(IsGuidedMode && measurement.OffsetPx.HasValue ? GetDeadZonePx(appliedFrameBinning) : 0,
                 screw.Count, screw.RotationAngle, response, IsGuidedMode);
             var input = new ScrewGuidanceInput(measurement.Magnitude, measurement.AngleDegrees,
                 measurement.OffsetPx, context);
@@ -451,12 +455,15 @@ namespace CollimationCircles.ViewModels
             return (result, drawImage);
         }
 
-        private double GetBinnedPixelUm() => settingsViewModel.CameraPixelSizeUm * frameSource.Binning;
+        // The binning the frame was captured with wins; the source's current setting is only the fallback for sources that do not report it.
+        private int EffectiveBinning(int frameBinning) => frameBinning > 0 ? frameBinning : frameSource.Binning;
 
-        private double GetDeadZonePx()
+        private double GetBinnedPixelUm(int frameBinning) => settingsViewModel.CameraPixelSizeUm * EffectiveBinning(frameBinning);
+
+        private double GetDeadZonePx(int frameBinning)
         {
             double deadZone = 1.0;
-            double pixelUm = GetBinnedPixelUm();
+            double pixelUm = GetBinnedPixelUm(frameBinning);
             if (pixelUm > 0 && settingsViewModel.TelescopeApertureMm > 0 && settingsViewModel.TelescopeFocalLengthMm > 0)
             {
                 double fRatio = settingsViewModel.TelescopeFocalLengthMm / settingsViewModel.TelescopeApertureMm;
@@ -467,10 +474,10 @@ namespace CollimationCircles.ViewModels
             return deadZone;
         }
 
-        private string DescribeOffsetScale(double offsetPx)
+        private string DescribeOffsetScale(double offsetPx, int frameBinning)
         {
             string text = "\n" + ResSvc.TryGetString("AnalysisOffsetPx").F(offsetPx);
-            double pixelUm = GetBinnedPixelUm();
+            double pixelUm = GetBinnedPixelUm(frameBinning);
             if (pixelUm > 0)
             {
                 text += " " + ResSvc.TryGetString("AnalysisOffsetMm").F(offsetPx * pixelUm / 1000.0);
@@ -480,7 +487,7 @@ namespace CollimationCircles.ViewModels
                 }
             }
 
-            text += "\n" + ResSvc.TryGetString("AnalysisDeadZone").F(GetDeadZonePx());
+            text += "\n" + ResSvc.TryGetString("AnalysisDeadZone").F(GetDeadZonePx(frameBinning));
             return text;
         }
 
@@ -509,7 +516,7 @@ namespace CollimationCircles.ViewModels
                 double angle = geometry.AngleDegrees;
                 double offsetPx = geometry.OffsetPx;
                 desc += "\n" + ResSvc.TryGetString("AnalysisInnerOuterOffset").F(magnitude * 100) + "\n" + ResSvc.TryGetString("AnalysisOffsetAngle").F(angle);
-                desc += DescribeOffsetScale(offsetPx);
+                desc += DescribeOffsetScale(offsetPx, input.Binning);
                 var outer = new Point(geometry.OuterX, geometry.OuterY);
                 var inner = new Point(geometry.InnerX, geometry.InnerY);
                 Cv2.Line(drawnImage, outer, inner, new Scalar(0, 255, 0, 255), 2, LineTypes.AntiAlias);

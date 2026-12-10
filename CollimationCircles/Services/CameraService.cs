@@ -50,7 +50,7 @@ namespace CollimationCircles.Services
                     if (m.Value.Empty()) return;
                     if (m.Sequence < 0) throw new ArgumentOutOfRangeException(nameof(m.Sequence));
                     var sequence = m.Sequence > 0 ? m.Sequence : checked(service.frameSequence + 1);
-                    var result = service.frameBuffer.Publish(service.frameSession!, sequence, m.Value);
+                    var result = service.frameBuffer.Publish(service.frameSession!, sequence, m.Value, m.Binning);
                     if (result == ImageFramePublishResult.Published)
                     {
                         service.frameSequence = sequence;
@@ -248,7 +248,7 @@ namespace CollimationCircles.Services
             {
                 if (!active || frameSession is null) return null;
                 using var captured = frameBuffer.Capture();
-                return captured is null ? null : new CapturedFrame(captured.TakeImage(), generation, captured.Sequence);
+                return captured is null ? null : new CapturedFrame(captured.TakeImage(), generation, captured.Sequence, captured.Binning);
             }
         }
 

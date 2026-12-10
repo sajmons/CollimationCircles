@@ -2,6 +2,7 @@ using Avalonia.Threading;
 using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
+using CollimationCircles.Services.Indi;
 using CollimationCircles.Services.ScreenCapturing;
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -23,6 +24,7 @@ namespace CollimationCircles.ViewModels
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly ICameraControlService cameraControlService;
+        private readonly IIndiServerService? indiServerService;
         private readonly ICameraService cameraService;
         private readonly ITelescopeControlService telescopeControlService;
         private int telescopeMotionStartInProgress;
@@ -53,7 +55,7 @@ namespace CollimationCircles.ViewModels
         }
 
         public bool CanControlCamera => SelectedCamera?.CanOperate is true &&
-            (SelectedCamera.APIType is not APIType.Alpaca || ServerOf(SelectedCamera)?.IsConnected is true);
+            (SelectedCamera.APIType is not (APIType.Alpaca or APIType.Indi) || ServerOf(SelectedCamera)?.IsConnected is true);
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(BinningIncreaseCommand))]
@@ -175,9 +177,10 @@ namespace CollimationCircles.ViewModels
         {
         }
 
-        internal StreamViewModel(INotificationService notificationService, ITelescopeControlService telescopeClient, IDeviceStatusService statusService, ICameraService cameraService, IFocuserControlService focuserControlService, ICameraControlService? cameraControlService = null)
+        internal StreamViewModel(INotificationService notificationService, ITelescopeControlService telescopeClient, IDeviceStatusService statusService, ICameraService cameraService, IFocuserControlService focuserControlService, ICameraControlService? cameraControlService = null, IIndiServerService? indiServerService = null)
         {
             this.notificationService = notificationService;
+            this.indiServerService = indiServerService ?? Ioc.Default.GetService<IIndiServerService>();
             telescopeControlService = telescopeClient ?? throw new ArgumentNullException(nameof(telescopeClient));
             deviceStatusService = statusService ?? throw new ArgumentNullException(nameof(statusService));
             this.focuserControlService = focuserControlService ?? throw new ArgumentNullException(nameof(focuserControlService));
@@ -191,9 +194,9 @@ namespace CollimationCircles.ViewModels
             AlpacaServers.CollectionChanged += AlpacaServers_CollectionChanged;
             foreach (var server in settingsViewModel.GetAlpacaServers())
             {
-                if (!AlpacaServers.Any(item => item.IsSameEndpoint(server.Address, server.Port)))
+                if (!AlpacaServers.Any(item => item.IsSameEndpoint(server.Address, server.Port, server.Provider)))
                 {
-                    AlpacaServers.Add(new AlpacaServerItem(server.Address, server.Port));
+                    AlpacaServers.Add(new AlpacaServerItem(server.Address, server.Port, server.Provider));
                 }
             }
 
@@ -495,7 +498,7 @@ namespace CollimationCircles.ViewModels
             logger.Trace($"MediaPlayer opening");
 
             ShowWebCamStream();
-            IsPlaying = SelectedCamera?.APIType is APIType.Alpaca or APIType.ScreenCapture || cameraService.IsPlaying;
+            IsPlaying = SelectedCamera?.APIType is APIType.Alpaca or APIType.Indi or APIType.ScreenCapture || cameraService.IsPlaying;
             SelectedCamera?.IsPlaying = IsPlaying;
         }
 
@@ -640,6 +643,11 @@ namespace CollimationCircles.ViewModels
                 logger.Info("Ignored the server connection request because another one is in progress.");
                 return;
             }
+            if (server.IsIndi)
+            {
+                await ToggleIndiServerConnectionAsync(server);
+                return;
+            }
             var connecting = !server.IsConnected;
             var address = server.TrimmedAddress;
             var port = server.Port;
@@ -753,6 +761,105 @@ namespace CollimationCircles.ViewModels
             }
         }
 
+        private async Task ToggleIndiServerConnectionAsync(AlpacaServerItem server)
+        {
+            var title = ResSvc.TryGetString("IndiServerNotificationTitle");
+            var address = server.TrimmedAddress;
+            var port = server.Port;
+            if (indiServerService is null)
+            {
+                logger.Error("INDI server service is not registered.");
+                notificationService.ShowError(title, ResSvc.TryGetString("IndiServerConnectionFailure"));
+                return;
+            }
+
+            server.IsBusy = true;
+            try
+            {
+                if (server.IsConnected)
+                {
+                    var focuserOnServer = SelectedFocuser is { } selectedFocuser && selectedFocuser.IsOnIndiServer(address, port);
+                    if (focuserOnServer && IsFocuserBusy)
+                    {
+                        ReportDeviceGroupConflict(SelectedFocuser!);
+                        return;
+                    }
+                    if (focuserOnServer && IsFocuserMoving && !await TryHaltFocuserAsync())
+                    {
+                        return;
+                    }
+                    if (SelectedTelescopeMount is { } mount && mount.IsOnIndiServer(address, port))
+                    {
+                        await StopTelescopeMotion();
+                        if (IsTelescopeMoving)
+                        {
+                            return;
+                        }
+                    }
+                    if (!await TryStopIndiCameraAsync(address, port))
+                    {
+                        return;
+                    }
+                    await DisconnectAllDevicesAsync(address, port, indi: true);
+                    await indiServerService.DisconnectAsync(address, port);
+                    await ReleaseIndiFocuserServerAsync(address, port);
+                    await ReleaseIndiTelescopeServerAsync(address, port);
+                    RemoveIndiDevices(address, port);
+                    server.IsConnected = false;
+                    notificationService.ShowSuccess(title, ResSvc.TryGetString("IndiServerDisconnectionSuccess"));
+                    return;
+                }
+
+                if (AlpacaServers.Any(other => !ReferenceEquals(other, server) && other.IsSameEndpoint(address, port, server.Provider)))
+                {
+                    notificationService.ShowError(title, ResSvc.TryGetString("DuplicateServer"));
+                    return;
+                }
+                PersistServers();
+
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                var devices = await indiServerService.ConnectAsync(address, port,
+                    changed => Dispatcher.UIThread.Post(() => OnIndiDevicesChanged(server, changed)),
+                    () => Dispatcher.UIThread.Post(() => OnIndiServerLost(server)), timeout.Token);
+                logger.Info("Connected to INDI server {0}:{1}, devices: {2}", address, port, devices.Count == 0 ? "none" : string.Join(", ", devices.Select(device => device.Name)));
+                server.IsConnected = true;
+                ApplyIndiDevices(address, port, devices);
+                notificationService.ShowSuccess(title, ResSvc.TryGetString("IndiServerConnectionSuccess"));
+            }
+            catch (Exception ex)
+            {
+                logger.Warn(ex, "Connection to INDI server {0}:{1} failed", address, port);
+                server.IsConnected = false;
+                notificationService.ShowError(title, ResSvc.TryGetString("IndiServerConnectionFailure"));
+            }
+            finally
+            {
+                server.IsBusy = false;
+            }
+        }
+
+        private async void OnIndiServerLost(AlpacaServerItem server)
+        {
+            if (!server.IsConnected || server.IsBusy)
+            {
+                return;
+            }
+            try
+            {
+                await indiServerService!.DisconnectAsync(server.TrimmedAddress, server.Port);
+            }
+            catch (Exception ex)
+            {
+                logger.Warn(ex, "Could not release the lost INDI server connection.");
+            }
+            await TryStopIndiCameraAsync(server.TrimmedAddress, server.Port);
+            await ReleaseIndiFocuserServerAsync(server.TrimmedAddress, server.Port);
+            await ReleaseIndiTelescopeServerAsync(server.TrimmedAddress, server.Port);
+            RemoveIndiDevices(server.TrimmedAddress, server.Port);
+            server.IsConnected = false;
+            notificationService.ShowError(ResSvc.TryGetString("IndiServerNotificationTitle"), ResSvc.TryGetString("IndiServerConnectionLost"));
+        }
+
         private async Task DropServerAsync(AlpacaServerItem server, string address, int port)
         {
             server.IsConnected = false;
@@ -799,24 +906,26 @@ namespace CollimationCircles.ViewModels
         }
 
         [RelayCommand]
-        private void AddServer()
+        private void AddServer(string? provider)
         {
-            var port = AlpacaServerSetting.DefaultPort;
-            while (AlpacaServers.Any(server => server.IsSameEndpoint(AlpacaServerSetting.DefaultAddress, port)))
+            var indi = provider == AlpacaServerSetting.IndiProvider;
+            var providerId = indi ? AlpacaServerSetting.IndiProvider : AlpacaServerSetting.AlpacaProvider;
+            var port = indi ? AlpacaServerSetting.DefaultIndiPort : AlpacaServerSetting.DefaultPort;
+            while (AlpacaServers.Any(server => server.IsSameEndpoint(AlpacaServerSetting.DefaultAddress, port, providerId)))
             {
                 port++;
             }
-            TryAddServer(AlpacaServerSetting.DefaultAddress, port);
+            TryAddServer(AlpacaServerSetting.DefaultAddress, port, providerId);
         }
 
-        internal bool TryAddServer(string address, int port)
+        internal bool TryAddServer(string address, int port, string provider = AlpacaServerSetting.AlpacaProvider)
         {
-            if (AlpacaServers.Any(server => server.IsSameEndpoint(address, port)))
+            if (AlpacaServers.Any(server => server.IsSameEndpoint(address, port, provider)))
             {
                 notificationService.ShowError(ResSvc.TryGetString("AlpacaServerNotificationTitle"), ResSvc.TryGetString("DuplicateServer"));
                 return false;
             }
-            AlpacaServers.Add(new AlpacaServerItem(address, port));
+            AlpacaServers.Add(new AlpacaServerItem(address, port, provider));
             PersistServers();
             return true;
         }
@@ -833,7 +942,7 @@ namespace CollimationCircles.ViewModels
         }
 
         private void PersistServers() =>
-            SettingsViewModel.SetAlpacaServers(AlpacaServers.Select(server => new AlpacaServerSetting(server.TrimmedAddress, server.Port)));
+            SettingsViewModel.SetAlpacaServers(AlpacaServers.Select(server => new AlpacaServerSetting(server.TrimmedAddress, server.Port, server.Provider)));
 
         private bool CanExecuteTelescopeMotion() =>
             ViewModelCommandGuards.CanStartTelescopeMotion(CanControlTelescope, IsTelescopeBusy, IsTelescopeMoving, TelescopeParked);
@@ -1091,6 +1200,7 @@ namespace CollimationCircles.ViewModels
                     return;
                 }
                 IsTelescopeBusy = true;
+                telescopeParkRequestedAt = DateTime.UtcNow;
                 if (parked)
                 {
                     await telescopeControlService.ParkAsync();
@@ -1158,8 +1268,13 @@ namespace CollimationCircles.ViewModels
         }
 
         // Drops one server's mounts and session; a selection on another server is left alone.
-        private async Task ReleaseTelescopeServerAsync(string address, int port)
+        private Task ReleaseTelescopeServerAsync(string address, int port) => ReleaseTelescopesCoreAsync(address, port, indi: false);
+
+        private Task ReleaseIndiTelescopeServerAsync(string address, int port) => ReleaseTelescopesCoreAsync(address, port, indi: true);
+
+        private async Task ReleaseTelescopesCoreAsync(string address, int port, bool indi)
         {
+            bool OnServer(TelescopeMount mount) => indi ? mount.IsOnIndiServer(address, port) : mount.IsOnServer(address, port);
             try
             {
                 await telescopeControlService.ReleaseServerAsync(address, port);
@@ -1172,14 +1287,14 @@ namespace CollimationCircles.ViewModels
             suppressTelescopeStateDispatch = true;
             try
             {
-                if (SelectedTelescopeMount is { } selected && selected.IsOnServer(address, port))
+                if (SelectedTelescopeMount is { } selected && OnServer(selected))
                 {
                     SelectedTelescopeMount = null;
                     TelescopeTracking = false;
                     TelescopeParked = false;
                     IsTelescopeMoving = false;
                 }
-                foreach (var mount in TelescopeMounts.Where(mount => mount.IsOnServer(address, port)).ToArray())
+                foreach (var mount in TelescopeMounts.Where(OnServer).ToArray())
                 {
                     TelescopeMounts.Remove(mount);
                 }

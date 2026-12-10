@@ -152,11 +152,11 @@ namespace CollimationCircles.ViewModels
         internal TimeSpan ServerDisconnectDevicesTimeout { get; set; } = TimeSpan.FromSeconds(15);
 
         // An unresponsive server must not keep the button from closing the connection; cancelling the server's monitoring token releases whatever is still waiting.
-        private async Task DisconnectAllDevicesAsync(string address, int port)
+        private async Task DisconnectAllDevicesAsync(string address, int port, bool indi = false)
         {
             try
             {
-                await DisconnectAllDevicesCoreAsync(address, port).WaitAsync(ServerDisconnectDevicesTimeout);
+                await DisconnectAllDevicesCoreAsync(address, port, indi).WaitAsync(ServerDisconnectDevicesTimeout);
             }
             catch (TimeoutException)
             {
@@ -165,15 +165,15 @@ namespace CollimationCircles.ViewModels
         }
 
         // A device that cannot be confirmed disconnected is reported by SetDeviceConnectionAsync; it must not keep the server connected.
-        private async Task DisconnectAllDevicesCoreAsync(string address, int port)
+        private async Task DisconnectAllDevicesCoreAsync(string address, int port, bool indi)
         {
             await deviceGroupGate.WaitAsync();
             try
             {
                 var devices = TelescopeMounts.Cast<DiscoveredDevice>()
-                    .Concat(AlpacaCameras)
+                    .Concat(CameraList.Where(camera => camera.APIType is APIType.Alpaca or APIType.Indi))
                     .Concat(Focusers)
-                    .Where(device => device.IsConnected && device.IsOnServer(address, port))
+                    .Where(device => device.IsConnected && (indi ? device.IsOnIndiServer(address, port) : device.IsOnServer(address, port)))
                     .ToArray();
                 foreach (var device in devices)
                 {

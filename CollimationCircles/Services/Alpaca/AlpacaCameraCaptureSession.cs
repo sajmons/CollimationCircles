@@ -534,6 +534,7 @@ namespace CollimationCircles.Services.Alpaca
         {
             long frameSequence = 0;
             int appliedBin = 0;
+            int frameBinning = 0;
             double appliedGain = double.NaN;
 
             try
@@ -555,9 +556,11 @@ namespace CollimationCircles.Services.Alpaca
                         try
                         {
                             ApplyBinningAndFullFrameRoi(dev, bin);
+                            frameBinning = Math.Max(1, bin);
                         }
                         catch (Exception ex) when (ex is not OperationCanceledException)
                         {
+                            frameBinning = 0;
                             logger.Warn($"Alpaca camera rejected binning/subframe settings, continuing with device defaults: {ex.Message}");
                         }
                         appliedBin = bin;
@@ -693,7 +696,7 @@ namespace CollimationCircles.Services.Alpaca
                     if (frame is not null)
                     {
                         frameSequence = checked(frameSequence + 1);
-                        WeakReferenceMessenger.Default.Send(new MatMessage(frame, generation, sequence: frameSequence));
+                        WeakReferenceMessenger.Default.Send(new MatMessage(frame, generation, sequence: frameSequence, binning: frameBinning));
                     }
                     else
                     {

@@ -208,7 +208,15 @@
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Disconnected from the Alpaca server.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionFailure">Could not confirm disconnection from the Alpaca server. Check the connection and try again.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Could not connect to the Alpaca server. Check the address and port and try again.</system:String>
-    <system:String x:Key="Text.DuplicateServer">This Alpaca server is already in the list. Change the address or port.</system:String>
+    <system:String x:Key="Text.DuplicateServer">This server is already in the list. Change the address or port.</system:String>
+    <system:String x:Key="Text.DeviceServers">Device servers</system:String>
+    <system:String x:Key="Text.DeviceProviderAlpaca">Alpaca</system:String>
+    <system:String x:Key="Text.DeviceProviderIndi">INDI</system:String>
+    <system:String x:Key="Text.IndiServerNotificationTitle">INDI server</system:String>
+    <system:String x:Key="Text.IndiServerConnectionSuccess">Connected to the INDI server.</system:String>
+    <system:String x:Key="Text.IndiServerDisconnectionSuccess">Disconnected from the INDI server.</system:String>
+    <system:String x:Key="Text.IndiServerConnectionFailure">Could not connect to the INDI server. Check the address and port and try again.</system:String>
+    <system:String x:Key="Text.IndiServerConnectionLost">The connection to the INDI server was lost.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Could not connect to the device. Check the device and driver, then try again.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Could not disconnect the device. Check the device and driver, then try again.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectRefused">The server keeps this device connected and does not allow disconnecting it through Alpaca. Disconnect it on the server (for example in an INDI client). You can still switch to another device.</system:String>

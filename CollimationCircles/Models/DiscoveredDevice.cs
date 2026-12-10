@@ -9,6 +9,11 @@ namespace CollimationCircles.Models
         public string ServerAddress { get; set; } = string.Empty;
         public int ServerPort { get; set; }
 
+        // Alpaca is the default; INDI devices are identified by name on their server.
+        public string ProviderId { get; init; } = AlpacaServerSetting.AlpacaProvider;
+
+        public bool IsIndi => ProviderId == AlpacaServerSetting.IndiProvider;
+
         public bool HasServer => !string.IsNullOrEmpty(ServerAddress);
 
         public string ServerLabel => HasServer ? $"{ServerAddress}:{ServerPort}" : string.Empty;
@@ -31,7 +36,12 @@ namespace CollimationCircles.Models
         }
 
         // Devices on different servers are different devices even when their numbers or unique IDs match.
-        public bool IsOnServer(string address, int port) =>
+        // Alpaca servers only: an INDI device on the same endpoint is not served by Alpaca.
+        public bool IsOnServer(string address, int port) => !IsIndi && IsOnEndpoint(address, port);
+
+        public bool IsOnIndiServer(string address, int port) => IsIndi && IsOnEndpoint(address, port);
+
+        public bool IsOnEndpoint(string address, int port) =>
             ServerPort == port && string.Equals(NormalizeServerAddress(ServerAddress), NormalizeServerAddress(address), StringComparison.OrdinalIgnoreCase);
 
         public static string NormalizeServerAddress(string? address) => (address ?? string.Empty).Trim().Trim('[', ']');

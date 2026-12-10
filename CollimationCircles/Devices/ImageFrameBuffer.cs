@@ -24,15 +24,18 @@ internal sealed class ImageFrameBuffer : IDisposable
     {
         private Mat? image;
 
-        internal Frame(Session session, long sequence, Mat image)
+        internal Frame(Session session, long sequence, Mat image, int binning = 0)
         {
             Session = session;
             Sequence = sequence;
+            Binning = binning;
             this.image = image;
         }
 
         public Session Session { get; }
         public long Sequence { get; }
+        // Binning the image was captured with; 0 when the source does not say.
+        public int Binning { get; }
         // Borrowers must finish before the frame is disposed and must not dispose or retain the image.
         public Mat Image => image ?? throw new ObjectDisposedException(nameof(Frame));
         public Mat TakeImage() => Interlocked.Exchange(ref image, null) ?? throw new ObjectDisposedException(nameof(Frame));
@@ -43,6 +46,7 @@ internal sealed class ImageFrameBuffer : IDisposable
     private Session? current;
     private Mat? latest;
     private long sequence;
+    private int latestBinning;
     private bool disposed;
 
     public Session BeginSession(ImageSourceIdentity source)
@@ -60,11 +64,12 @@ internal sealed class ImageFrameBuffer : IDisposable
 
     // The producer retains ownership of image and must not mutate it during this call.
     // Sequence is assigned in capture order within this session; gaps are allowed.
-    public ImageFramePublishResult Publish(Session session, long frameSequence, Mat image)
+    public ImageFramePublishResult Publish(Session session, long frameSequence, Mat image, int binning = 0)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(image);
         if (frameSequence <= 0) throw new ArgumentOutOfRangeException(nameof(frameSequence));
+        ArgumentOutOfRangeException.ThrowIfNegative(binning);
         lock (sync)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
@@ -75,6 +80,7 @@ internal sealed class ImageFrameBuffer : IDisposable
             latest?.Dispose();
             latest = copy;
             sequence = frameSequence;
+            latestBinning = binning;
             return ImageFramePublishResult.Published;
         }
     }
@@ -85,7 +91,7 @@ internal sealed class ImageFrameBuffer : IDisposable
         lock (sync)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            return current is null || latest is null ? null : new Frame(current, sequence, latest.Clone());
+            return current is null || latest is null ? null : new Frame(current, sequence, latest.Clone(), latestBinning);
         }
     }
 

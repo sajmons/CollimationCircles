@@ -12,11 +12,20 @@ namespace CollimationCircles.ViewModels
         {
         }
 
-        public AlpacaServerItem(string address, int port)
+        public AlpacaServerItem(string address, int port, string provider = AlpacaServerSetting.AlpacaProvider)
         {
             this.address = address;
             this.port = port;
+            Provider = string.Equals(provider, AlpacaServerSetting.IndiProvider, System.StringComparison.Ordinal)
+                ? AlpacaServerSetting.IndiProvider
+                : AlpacaServerSetting.AlpacaProvider;
         }
+
+        public string Provider { get; }
+
+        public bool IsIndi => Provider == AlpacaServerSetting.IndiProvider;
+
+        public bool IsAlpaca => !IsIndi;
 
         [ObservableProperty]
         private string address;
@@ -39,9 +48,10 @@ namespace CollimationCircles.ViewModels
 
         internal string TrimmedAddress => (Address ?? string.Empty).Trim();
 
-        public bool Matches(DiscoveredDevice device) => device.IsOnServer(TrimmedAddress, Port);
+        // Discovered devices only come from Alpaca servers.
+        public bool Matches(DiscoveredDevice device) => IsAlpaca ? device.IsOnServer(TrimmedAddress, Port) : device.IsOnIndiServer(TrimmedAddress, Port);
 
-        internal bool IsSameEndpoint(string otherAddress, int otherPort) =>
-            Port == otherPort && string.Equals(DiscoveredDevice.NormalizeServerAddress(Address), DiscoveredDevice.NormalizeServerAddress(otherAddress), System.StringComparison.OrdinalIgnoreCase);
+        internal bool IsSameEndpoint(string otherAddress, int otherPort, string otherProvider = AlpacaServerSetting.AlpacaProvider) =>
+            Provider == (otherProvider ?? AlpacaServerSetting.AlpacaProvider) && Port == otherPort && string.Equals(DiscoveredDevice.NormalizeServerAddress(Address), DiscoveredDevice.NormalizeServerAddress(otherAddress), System.StringComparison.OrdinalIgnoreCase);
     }
 }

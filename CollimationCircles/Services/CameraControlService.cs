@@ -1,6 +1,7 @@
 ﻿using CollimationCircles.Models;
 using CollimationCircles.Devices;
 using CollimationCircles.Services.Alpaca;
+using CollimationCircles.Services.Indi;
 using CollimationCircles.Services.ScreenCapturing;
 using CommunityToolkit.Diagnostics;
 using System;
@@ -18,8 +19,8 @@ namespace CollimationCircles.Services
         private readonly IImageSourceProviderRegistry imageSources;
         private readonly IAlpacaCameraDiscovery discovery;
         private readonly ILocalImageSource? screenCapture;
-        private IImageSourceSession? alpacaSession;
-        private ConnectionIdentity? alpacaSessionServer;
+        private IImageSourceSession? cameraSession;
+        private ConnectionIdentity? cameraSessionServer;
         private readonly object serversSync = new();
         private readonly Dictionary<ConnectionIdentity, ServerState> servers = new();
 
@@ -63,11 +64,11 @@ namespace CollimationCircles.Services
 
             logger.Info($"Dispatching camera control set: camera='{camera.Name}', api={camera.APIType}, control={controlName}, value={value}");
 
-            if (camera.APIType is APIType.Alpaca)
+            if (camera.APIType is APIType.Alpaca or APIType.Indi)
             {
-                if (alpacaSession is ICameraImageSession cameraSession)
+                if (cameraSession is ICameraImageSession imageSession)
                 {
-                    cameraSession.SetControl(controlName, value);
+                    imageSession.SetControl(controlName, value);
                 }
                 else
                 {
@@ -128,10 +129,10 @@ namespace CollimationCircles.Services
                 state.Discovery.Dispose();
             }
 
-            if (alpacaSession is not null && alpacaSessionServer == key)
+            if (cameraSession is not null && cameraSessionServer == key)
             {
                 logger.Info($"Disconnecting from Alpaca server at {address}:{port}");
-                await StopAlpacaAsync();
+                await StopSessionAsync();
             }
         }
 
@@ -143,28 +144,39 @@ namespace CollimationCircles.Services
                 {
                     throw new InvalidOperationException("Screen capture is not supported on this platform.");
                 }
-                await StopAlpacaAsync();
+                await StopSessionAsync();
                 await screenCapture.Start(generation);
                 return;
             }
 
-            if (camera.APIType is APIType.Alpaca)
+            if (camera.APIType is APIType.Alpaca or APIType.Indi)
             {
                 if (screenCapture is not null)
                 {
                     await screenCapture.Stop();
                 }
 
-                await StartAlpacaAsync(camera, generation);
+                if (camera.APIType is APIType.Indi) await StartIndiAsync(camera, generation);
+                else await StartAlpacaAsync(camera, generation);
                 return;
             }
 
             throw new InvalidOperationException($"Unsupported camera source: {camera.APIType}.");
         }
 
-        private async Task StartAlpacaAsync(Camera camera, long generation)
+        private async Task StartIndiAsync(Camera camera, long generation)
         {
-            var previous = Interlocked.Exchange(ref alpacaSession, null);
+            var session = await StartSessionAsync(IndiCameraIdentity.ImageSource(camera),
+                IndiDeviceProvider.Identity(camera.ServerAddress, camera.ServerPort), generation);
+            if (session is ICameraImageSession imageSession)
+            {
+                camera.Controls = CameraControlsBuilder.Build(camera, imageSession.Capabilities);
+            }
+        }
+
+        private async Task<IImageSourceSession> StartSessionAsync(ImageSourceIdentity source, ConnectionIdentity server, long generation)
+        {
+            var previous = Interlocked.Exchange(ref cameraSession, null);
             if (previous is not null)
             {
                 try
@@ -174,33 +186,40 @@ namespace CollimationCircles.Services
                 catch
                 {
                     // An unconfirmed stop keeps the old session so the next stop can retry it.
-                    Interlocked.CompareExchange(ref alpacaSession, previous, null);
+                    Interlocked.CompareExchange(ref cameraSession, previous, null);
                     throw;
                 }
                 await previous.DisposeAsync();
             }
 
-            var session = await imageSources.OpenAsync(AlpacaCameraIdentity.ImageSource(camera), CancellationToken.None);
-            alpacaSession = session;
-            alpacaSessionServer = AlpacaDeviceProvider.Identity(camera.ServerAddress, camera.ServerPort);
+            var session = await imageSources.OpenAsync(source, CancellationToken.None);
+            cameraSession = session;
+            cameraSessionServer = server;
             await session.StartAsync(generation, CancellationToken.None);
+            return session;
+        }
 
-            if (session is ICameraImageSession cameraSession)
+        private async Task StartAlpacaAsync(Camera camera, long generation)
+        {
+            var session = await StartSessionAsync(AlpacaCameraIdentity.ImageSource(camera),
+                AlpacaDeviceProvider.Identity(camera.ServerAddress, camera.ServerPort), generation);
+
+            if (session is ICameraImageSession imageSession)
             {
                 // The session resolved the current device number itself; a renumbered camera keeps its identity.
                 var previousNumber = camera.DeviceNumber;
-                AlpacaCameraIdentity.UpdateEndpoint(camera, cameraSession.DeviceNumber);
+                AlpacaCameraIdentity.UpdateEndpoint(camera, imageSession.DeviceNumber);
                 if (previousNumber != camera.DeviceNumber)
                 {
                     logger.Info($"Alpaca device number for '{camera.Name}' changed from {previousNumber} to {camera.DeviceNumber}");
                 }
-                camera.Controls = CameraControlsBuilder.Build(camera, cameraSession.Capabilities);
+                camera.Controls = CameraControlsBuilder.Build(camera, imageSession.Capabilities);
             }
         }
 
-        private async Task StopAlpacaAsync()
+        private async Task StopSessionAsync()
         {
-            var session = Interlocked.Exchange(ref alpacaSession, null);
+            var session = Interlocked.Exchange(ref cameraSession, null);
             if (session is null)
             {
                 return;
@@ -212,7 +231,7 @@ namespace CollimationCircles.Services
             }
             catch
             {
-                Interlocked.CompareExchange(ref alpacaSession, session, null);
+                Interlocked.CompareExchange(ref cameraSession, session, null);
                 throw;
             }
             await session.DisposeAsync();
@@ -225,7 +244,7 @@ namespace CollimationCircles.Services
             {
                 await screenCapture.Stop();
             }
-            await StopAlpacaAsync();
+            await StopSessionAsync();
         }
 
         public void SetAuto(ControlType propertyname, bool isAuto, Camera camera)

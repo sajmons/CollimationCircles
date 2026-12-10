@@ -6,6 +6,7 @@ using System.Net.Http;
 
 namespace CollimationCircles.Tests;
 
+[Collection("FocuserQuarantine")]
 public class AlpacaFocuserMotionFeatureTests
 {
     [Fact]
@@ -126,6 +127,79 @@ public class AlpacaFocuserMotionFeatureTests
     }
 
     [Fact]
+    public async Task AmbiguousMove_QuarantineSurvivesAReconnectOfTheServer()
+    {
+        var server = new FocuserServer { FailMove = true };
+        await using (var first = await Fixture.OpenAsync(server))
+        {
+            first.KeepQuarantine = true;
+            Assert.Equal(DeviceCommandDispatch.Indeterminate,
+                await first.Focuser.RequestMoveAsync(new FocuserMoveRequest.Relative(FocuserDirection.Outward, 10), CancellationToken.None));
+        }
+        server.FailMove = false;
+
+        await using var second = await Fixture.OpenAsync(server, resetQuarantine: false);
+
+        Assert.Equal(DeviceCommandDispatch.NotSent,
+            await second.Focuser.RequestMoveAsync(new FocuserMoveRequest.Relative(FocuserDirection.Outward, 10), CancellationToken.None));
+        Assert.Single(server.Requests, r => r == "PUT /api/v1/focuser/1/move");
+    }
+
+    [Fact]
+    public async Task AmbiguousMove_IsReadoptedAfterAnAcceptedHaltTheSettleTimeAndIdleObservations()
+    {
+        var settle = FocuserQuarantine.SettleTime;
+        var interval = FocuserQuarantine.ProbeInterval;
+        try
+        {
+            var server = new FocuserServer { FailMove = true };
+            await using var fixture = await Fixture.OpenAsync(server);
+            await fixture.Focuser.RequestMoveAsync(new FocuserMoveRequest.Relative(FocuserDirection.Outward, 10), CancellationToken.None);
+            server.FailMove = false;
+
+            // Still inside the settle time: the halt is accepted but the stop cannot be confirmed.
+            FocuserQuarantine.SettleTime = TimeSpan.FromMinutes(5);
+            Assert.Equal(FocuserHaltOutcome.Unconfirmed, await FocuserHaltCoordinator.HaltAsync(fixture.Focuser, CancellationToken.None));
+            Assert.True(FocuserQuarantine.IsQuarantined(fixture.Focuser.Identity));
+
+            FocuserQuarantine.SettleTime = TimeSpan.Zero;
+            FocuserQuarantine.ProbeInterval = TimeSpan.FromMilliseconds(1);
+            Assert.Equal(FocuserHaltOutcome.Confirmed, await FocuserHaltCoordinator.HaltAsync(fixture.Focuser, CancellationToken.None));
+
+            Assert.False(FocuserQuarantine.IsQuarantined(fixture.Focuser.Identity));
+            Assert.Equal(DeviceCommandDispatch.Accepted,
+                await fixture.Focuser.RequestMoveAsync(new FocuserMoveRequest.Relative(FocuserDirection.Outward, 10), CancellationToken.None));
+        }
+        finally
+        {
+            FocuserQuarantine.SettleTime = settle;
+            FocuserQuarantine.ProbeInterval = interval;
+        }
+    }
+
+    [Fact]
+    public async Task AmbiguousMove_IsNotReadoptedWhileTheFocuserStillMoves()
+    {
+        var settle = FocuserQuarantine.SettleTime;
+        try
+        {
+            var server = new FocuserServer { FailMove = true, Moving = true };
+            await using var fixture = await Fixture.OpenAsync(server);
+            await fixture.Focuser.RequestMoveAsync(new FocuserMoveRequest.Relative(FocuserDirection.Outward, 10), CancellationToken.None);
+            server.FailMove = false;
+            server.HaltKeepsMoving = true;
+            FocuserQuarantine.SettleTime = TimeSpan.Zero;
+
+            Assert.Equal(FocuserHaltOutcome.Unconfirmed, await FocuserHaltCoordinator.HaltAsync(fixture.Focuser, CancellationToken.None));
+            Assert.True(FocuserQuarantine.IsQuarantined(fixture.Focuser.Identity));
+        }
+        finally
+        {
+            FocuserQuarantine.SettleTime = settle;
+        }
+    }
+
+    [Fact]
     public async Task Move_AlpacaErrorIsRejectedAndDoesNotBlockLaterMoves()
     {
         var server = new FocuserServer { MoveError = 1025 };
@@ -184,7 +258,7 @@ public class AlpacaFocuserMotionFeatureTests
         Assert.Equal(AlpacaDeviceProvider.Identity(fixture.Identity, DeviceStatusKind.Focuser, 1), focuser!.Identity);
     }
 
-    private sealed class Fixture : IAsyncDisposable
+    internal sealed class Fixture : IAsyncDisposable
     {
         private readonly HttpClient http;
         private readonly DeviceFeatureRegistry<IFocuserMotionCommands> registry = new([new AlpacaFocuserMotionFeatureAdapter()]);
@@ -201,11 +275,14 @@ public class AlpacaFocuserMotionFeatureTests
         public IDeviceProviderConnection Connection { get; }
         public IFocuserMotionCommands Focuser { get; }
 
-        public static async Task<Fixture> OpenAsync(FocuserServer server)
+        // Lets a test carry the quarantine over to a second connection.
+        public bool KeepQuarantine { get; set; }
+        public static async Task<Fixture> OpenAsync(FocuserServer server, bool resetQuarantine = true)
         {
             var http = new HttpClient(server);
             var provider = new AlpacaDeviceProvider(new AlpacaDeviceStatusService(http), http, TimeSpan.Zero);
             var identity = AlpacaDeviceProvider.Identity("localhost", 11111);
+            if (resetQuarantine) FocuserQuarantine.Clear(AlpacaDeviceProvider.Identity(identity, DeviceStatusKind.Focuser, 1));
             return new Fixture(http, identity, await provider.OpenConnectionAsync(identity, CancellationToken.None));
         }
 
@@ -218,19 +295,20 @@ public class AlpacaFocuserMotionFeatureTests
 
         public async ValueTask DisposeAsync()
         {
+            if (!KeepQuarantine) FocuserQuarantine.Clear(AlpacaDeviceProvider.Identity(Identity, DeviceStatusKind.Focuser, 1));
             await Connection.DisposeAsync();
             http.Dispose();
         }
     }
 
-    private sealed class FocuserServer : HttpMessageHandler
+    internal sealed class FocuserServer : HttpMessageHandler
     {
         public List<string> Requests { get; } = [];
         public bool Absolute { get; set; } = true;
         public int Position { get; set; } = 100;
         public int MaxStep { get; set; } = 1000;
         public int MaxIncrement { get; set; } = 500;
-        public bool Moving { get; private set; }
+        public bool Moving { get; set; }
         public int Target { get; private set; }
         public bool FailMove { get; set; }
         public bool FailReads { get; set; }

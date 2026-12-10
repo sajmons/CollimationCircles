@@ -194,7 +194,15 @@
     <system:String x:Key="Text.AlpacaServerDisconnectionSuccess">Déconnexion du serveur Alpaca effectuée.</system:String>
     <system:String x:Key="Text.AlpacaServerDisconnectionFailure">La déconnexion du serveur Alpaca n'a pas pu être confirmée. Vérifiez la connexion et réessayez.</system:String>
     <system:String x:Key="Text.AlpacaServerConnectionFailure">Impossible de se connecter au serveur Alpaca. Vérifiez l’adresse et le port, puis réessayez.</system:String>
-    <system:String x:Key="Text.DuplicateServer">Ce serveur Alpaca figure déjà dans la liste. Modifiez l’adresse ou le port.</system:String>
+    <system:String x:Key="Text.DuplicateServer">Ce serveur figure déjà dans la liste. Modifiez l’adresse ou le port.</system:String>
+    <system:String x:Key="Text.DeviceServers">Serveurs d’appareils</system:String>
+    <system:String x:Key="Text.DeviceProviderAlpaca">Alpaca</system:String>
+    <system:String x:Key="Text.DeviceProviderIndi">INDI</system:String>
+    <system:String x:Key="Text.IndiServerNotificationTitle">Serveur INDI</system:String>
+    <system:String x:Key="Text.IndiServerConnectionSuccess">Connecté au serveur INDI.</system:String>
+    <system:String x:Key="Text.IndiServerDisconnectionSuccess">Déconnecté du serveur INDI.</system:String>
+    <system:String x:Key="Text.IndiServerConnectionFailure">Impossible de se connecter au serveur INDI. Vérifiez l’adresse et le port, puis réessayez.</system:String>
+    <system:String x:Key="Text.IndiServerConnectionLost">La connexion au serveur INDI a été perdue.</system:String>
     <system:String x:Key="Text.AlpacaDeviceConnectionFailure">Impossible de connecter l’appareil. Vérifiez l’appareil et son pilote, puis réessayez.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectionFailure">Impossible de déconnecter l’appareil. Vérifiez l’appareil et son pilote, puis réessayez.</system:String>
     <system:String x:Key="Text.AlpacaDeviceDisconnectRefused">Le serveur garde cet appareil connecté et n’autorise pas sa déconnexion via Alpaca. Déconnectez-le sur le serveur (par exemple dans un client INDI). Vous pouvez toujours passer à un autre appareil.</system:String>

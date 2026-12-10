@@ -6,6 +6,7 @@ internal sealed record CollimationAnalysisResult
 {
     public long SourceGeneration { get; }
     public long FrameSequence { get; }
+    public int Binning { get; }
     public CollimationAnalysisMode Mode { get; }
     public long FocusRevision { get; }
     public string Description { get; }
@@ -22,6 +23,7 @@ internal sealed record CollimationAnalysisResult
         ArgumentNullException.ThrowIfNull(description);
         SourceGeneration = input.SourceGeneration;
         FrameSequence = input.FrameSequence;
+        Binning = input.Binning;
         Mode = input.Mode;
         FocusRevision = input.FocusRevision;
         Description = description;

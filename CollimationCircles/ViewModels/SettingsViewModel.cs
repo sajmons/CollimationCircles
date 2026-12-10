@@ -451,10 +451,10 @@ namespace CollimationCircles.ViewModels
         {
             var list = servers.ToList();
             AlpacaServers = list;
-            if (list.Count > 0)
+            if (list.FirstOrDefault(server => server.Provider == AlpacaServerSetting.AlpacaProvider) is { } first)
             {
-                AlpacaServerAddress = list[0].Address;
-                AlpacaServerPort = list[0].Port;
+                AlpacaServerAddress = first.Address;
+                AlpacaServerPort = first.Port;
             }
         }
 

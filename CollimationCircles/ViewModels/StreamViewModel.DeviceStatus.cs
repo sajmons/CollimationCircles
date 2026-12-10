@@ -105,6 +105,12 @@ namespace CollimationCircles.ViewModels
                 return;
             }
 
+            if (device.IsIndi)
+            {
+                await SetIndiDeviceConnectionAsync(device, connect);
+                return;
+            }
+
             var server = ServerOf(device);
             if (server is not { IsConnected: true, MonitorCancellation: { } monitorCancellation })
             {
@@ -204,7 +210,13 @@ namespace CollimationCircles.ViewModels
             server.MonitorCancellation?.Dispose();
             server.MonitorCancellation = null;
 
-            if (connected)
+            if (connected && server.IsIndi)
+            {
+                var cancellation = new CancellationTokenSource();
+                server.MonitorCancellation = cancellation;
+                _ = MonitorTelescopeCoordinatesAsync(server.TrimmedAddress, server.Port, cancellation.Token);
+            }
+            else if (connected && server.IsAlpaca)
             {
                 var cancellation = new CancellationTokenSource();
                 server.MonitorCancellation = cancellation;

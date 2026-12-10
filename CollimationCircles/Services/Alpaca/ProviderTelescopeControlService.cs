@@ -266,7 +266,7 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
     }
 
     // The nearest advertised rate on a logarithmic scale, because the speed list is a geometric series of sidereal multiples.
-    private static MountMotionRate SelectRate(MountMotionRateCatalog catalog, double speed)
+    internal static MountMotionRate SelectRate(MountMotionRateCatalog catalog, double speed)
     {
         double target = Math.Log(Math.Max(TelescopeSpeedScale.ToMultiplier(speed), 1e-9));
         var best = TelescopeSpeedScale.Multipliers
@@ -277,7 +277,7 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
         return best.Rate ?? throw new InvalidOperationException("The telescope advertises no motion rates.");
     }
 
-    private static (MountNorthSouthDirection NorthSouth, MountEastWestDirection EastWest) ToDirections(TelescopeDirection direction) => direction switch
+    internal static (MountNorthSouthDirection NorthSouth, MountEastWestDirection EastWest) ToDirections(TelescopeDirection direction) => direction switch
     {
         TelescopeDirection.Up => (MountNorthSouthDirection.North, MountEastWestDirection.None),
         TelescopeDirection.Down => (MountNorthSouthDirection.South, MountEastWestDirection.None),

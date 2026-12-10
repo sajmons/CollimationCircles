@@ -4,5 +4,6 @@
     {
         Alpaca,
         ScreenCapture,
+        Indi,
     }
 }
