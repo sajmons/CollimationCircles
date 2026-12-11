@@ -232,6 +232,12 @@
     <system:String x:Key="Text.ApertureMm">Odprtina (mm)</system:String>
     <system:String x:Key="Text.FocalLengthMm">Goriščna razdalja (mm)</system:String>
     <system:String x:Key="Text.PixelSizeUm">Velikost piksla (µm)</system:String>
+    <system:String x:Key="Text.TelescopeCatalog">Katalog teleskopov</system:String>
+    <system:String x:Key="Text.CameraCatalog">Katalog kamer</system:String>
+    <system:String x:Key="Text.CatalogSearchWatermark">Vnesite iskalni niz...</system:String>
+    <system:String x:Key="Text.CatalogUpdated">Katalog posodobljen</system:String>
+    <system:String x:Key="Text.TelescopeCatalogUpdated">Katalog teleskopov je bil posodobljen na novejšo različico.</system:String>
+    <system:String x:Key="Text.CameraCatalogUpdated">Katalog kamer je bil posodobljen na novejšo različico.</system:String>
     <system:String x:Key="Text.CalibrateScrews">Kalibriraj vijake</system:String>
     <system:String x:Key="Text.Capture">Zajemi</system:String>
     <system:String x:Key="Text.Cancel">Prekliči</system:String>

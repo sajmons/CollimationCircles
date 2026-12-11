@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Diagnostics;
+using CommunityToolkit.Diagnostics;
 using DeviceId;
 using Newtonsoft.Json;
 using Octokit;
@@ -134,6 +134,9 @@ public class AppService
             logger.Error(exc, "Unable to save application state");
         }
     }
+
+    public static string StateDirectory =>
+        Path.GetDirectoryName(ResolveStatePath(null)) ?? AppContext.BaseDirectory;
 
     private static string ResolveStatePath(string? fileName)
     {

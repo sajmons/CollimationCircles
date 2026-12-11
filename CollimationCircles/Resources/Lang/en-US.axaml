@@ -246,6 +246,12 @@
     <system:String x:Key="Text.ApertureMm">Aperture (mm)</system:String>
     <system:String x:Key="Text.FocalLengthMm">Focal length (mm)</system:String>
     <system:String x:Key="Text.PixelSizeUm">Pixel size (µm)</system:String>
+    <system:String x:Key="Text.TelescopeCatalog">Telescope catalog</system:String>
+    <system:String x:Key="Text.CameraCatalog">Camera catalog</system:String>
+    <system:String x:Key="Text.CatalogSearchWatermark">Type to search...</system:String>
+    <system:String x:Key="Text.CatalogUpdated">Catalog updated</system:String>
+    <system:String x:Key="Text.TelescopeCatalogUpdated">The telescope catalog was updated to a newer version.</system:String>
+    <system:String x:Key="Text.CameraCatalogUpdated">The camera catalog was updated to a newer version.</system:String>
     <system:String x:Key="Text.CalibrateScrews">Calibrate screws</system:String>
     <system:String x:Key="Text.Capture">Capture</system:String>
     <system:String x:Key="Text.Cancel">Cancel</system:String>

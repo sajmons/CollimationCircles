@@ -56,6 +56,10 @@ public partial class App : Application
                         .AddMessageBox()),
                 viewModelFactory: x => Ioc.Default.GetService(x)))
             .AddSingleton<INotificationService, NotificationService>()
+            .AddSingleton<ICatalogService>(_ => new CatalogService(
+                new System.Net.Http.HttpClient { Timeout = System.TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 5 * 1024 * 1024 },
+                AppService.StateDirectory,
+                CatalogService.OpenBundledAsset))
             .AddSingleton<IDeviceProvider, AlpacaDeviceProvider>()
             .AddSingleton<IDeviceProvider, IndiDeviceProvider>()
             .AddSingleton<IDeviceFeatureAdapter<IDeviceStatusFeature>, AlpacaDeviceStatusFeatureAdapter>()

@@ -267,6 +267,16 @@ Zajem zaslona ima samostojno identiteto `ImageSourceIdentity.LocalSource`, ponud
 
 **Merilo zaključka:** pogodbena in integracijska preverjanja z INDIGO za dogovorjen nabor naprav.
 
+## Katalog teleskopov in kamer
+
+Neodvisno od faz zgoraj aplikacija pozna posodobljiv katalog teleskopov (odprtina, goriščna razdalja) in kamer (velikost piksla), ki izpolni polja v razdelku Optics (Settings).
+
+- Podatki so v `CollimationCircles\data\telescopes\` in `data\cameras\` (`latest.json` + `telescopes.json` / `cameras.json`) in so vgrajeni v aplikacijo kot začetno stanje.
+- `CatalogService` ob vsakem zagonu v ozadju prebere oddaljeni `latest.json` (raw.githubusercontent.com); če je `version` višji od najnovejše lokalne kopije (preneseni ali vgrajeni), prenese podatkovno datoteko, preveri njeno veljavnost in jo atomarno zapiše poleg `appstate.json` (`telescopes.json` + `telescopes.latest.json`, enako za kamere). Ob napaki ali brez povezave ostane obstoječa kopija, v dnevnik se zapiše opozorilo.
+- Manifest lahko kaže samo na datoteke na istem gostitelju; po uspešni posodobitvi se prikaže obvestilo.
+- Podatke popravimo z urejanjem JSON in povečanjem `version` v `latest.json`. Vnosi v `cameras.json` so označeni `from-memory-not-verified`.
+- `SettingsViewModel` izpostavi seznama in izbrana vnosa; izbira napolni `TelescopeApertureMm`, `TelescopeFocalLengthMm` oziroma `CameraPixelSizeUm`, vrednosti, ki jih vnos nima, pa ne prepiše. Iskanje v `AutoCompleteBox` zahteva, da se vse vpisane besede pojavijo v imenu.
+
 ## Varnost in robni primeri
 
 - Ukaz za premik se prekliče ob spustu kontrolnika; ukazi se ne nadaljujejo zaradi hitrega klika.

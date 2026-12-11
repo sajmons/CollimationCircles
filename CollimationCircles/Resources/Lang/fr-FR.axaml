@@ -232,6 +232,12 @@
     <system:String x:Key="Text.ApertureMm">Ouverture (mm)</system:String>
     <system:String x:Key="Text.FocalLengthMm">Distance focale (mm)</system:String>
     <system:String x:Key="Text.PixelSizeUm">Taille du pixel (µm)</system:String>
+    <system:String x:Key="Text.TelescopeCatalog">Catalogue de télescopes</system:String>
+    <system:String x:Key="Text.CameraCatalog">Catalogue de caméras</system:String>
+    <system:String x:Key="Text.CatalogSearchWatermark">Saisissez pour rechercher...</system:String>
+    <system:String x:Key="Text.CatalogUpdated">Catalogue mis à jour</system:String>
+    <system:String x:Key="Text.TelescopeCatalogUpdated">Le catalogue de télescopes a été mis à jour vers une version plus récente.</system:String>
+    <system:String x:Key="Text.CameraCatalogUpdated">Le catalogue de caméras a été mis à jour vers une version plus récente.</system:String>
     <system:String x:Key="Text.CalibrateScrews">Calibrer les vis</system:String>
     <system:String x:Key="Text.Capture">Capturer</system:String>
     <system:String x:Key="Text.Cancel">Annuler</system:String>

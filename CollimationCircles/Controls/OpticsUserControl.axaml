@@ -12,10 +12,46 @@
 
     <GroupBox Header="{DynamicResource Text.OpticsOptional}">
         <StackPanel Spacing="{DynamicResource ControlSpacing}">
+            <TextBlock Text="{DynamicResource Text.TelescopeCatalog}" />
+            <Grid ColumnDefinitions="*,Auto">
+                <AutoCompleteBox
+                    Name="TelescopeBox"
+                    ItemsSource="{Binding TelescopeCatalog}"
+                    SelectedItem="{Binding SelectedCatalogTelescope}"
+                    FilterMode="Custom"
+                    ItemFilter="{Binding CatalogItemFilter}"
+                    MinimumPrefixLength="0"
+                    Watermark="{DynamicResource Text.CatalogSearchWatermark}" />
+                <ToggleButton
+                    Grid.Column="1"
+                    VerticalAlignment="Stretch"
+                    Focusable="False"
+                    IsChecked="{Binding #TelescopeBox.IsDropDownOpen, Mode=TwoWay}">
+                    <Path Data="M0,0 L4,4 L8,0" Stroke="{Binding $parent[ToggleButton].Foreground}" StrokeThickness="1.5" Stretch="None" />
+                </ToggleButton>
+            </Grid>
             <TextBlock Text="{DynamicResource Text.ApertureMm}" />
             <NumericUpDown Value="{Binding TelescopeApertureMm}" Minimum="0" Maximum="10000" Increment="1" FormatString="0.#" />
             <TextBlock Text="{DynamicResource Text.FocalLengthMm}" />
             <NumericUpDown Value="{Binding TelescopeFocalLengthMm}" Minimum="0" Maximum="100000" Increment="1" FormatString="0.#" />
+            <TextBlock Text="{DynamicResource Text.CameraCatalog}" />
+            <Grid ColumnDefinitions="*,Auto">
+                <AutoCompleteBox
+                    Name="CameraBox"
+                    ItemsSource="{Binding CameraCatalog}"
+                    SelectedItem="{Binding SelectedCatalogCamera}"
+                    FilterMode="Custom"
+                    ItemFilter="{Binding CatalogItemFilter}"
+                    MinimumPrefixLength="0"
+                    Watermark="{DynamicResource Text.CatalogSearchWatermark}" />
+                <ToggleButton
+                    Grid.Column="1"
+                    VerticalAlignment="Stretch"
+                    Focusable="False"
+                    IsChecked="{Binding #CameraBox.IsDropDownOpen, Mode=TwoWay}">
+                    <Path Data="M0,0 L4,4 L8,0" Stroke="{Binding $parent[ToggleButton].Foreground}" StrokeThickness="1.5" Stretch="None" />
+                </ToggleButton>
+            </Grid>
             <TextBlock Text="{DynamicResource Text.PixelSizeUm}" />
             <NumericUpDown Value="{Binding CameraPixelSizeUm}" Minimum="0" Maximum="100" Increment="0.01" FormatString="0.00" />
         </StackPanel>

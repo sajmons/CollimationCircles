@@ -9,6 +9,7 @@ using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using HanumanInstitute.MvvmDialogs;
@@ -196,6 +197,102 @@ namespace CollimationCircles.ViewModels
         [JsonProperty]
         [ObservableProperty]
         private bool compactThemeDensity = true;
+
+        // Filled in place because the search boxes do not refresh their suggestions when the whole list is replaced.
+        public ObservableCollection<TelescopeCatalogEntry> TelescopeCatalog { get; } = [];
+
+        public ObservableCollection<CameraCatalogEntry> CameraCatalog { get; } = [];
+
+        [ObservableProperty]
+        private TelescopeCatalogEntry? selectedCatalogTelescope;
+
+        [ObservableProperty]
+        private CameraCatalogEntry? selectedCatalogCamera;
+
+        public Avalonia.Controls.AutoCompleteFilterPredicate<object?> CatalogItemFilter => MatchesCatalogSearch;
+
+        // The text of an already selected entry lists everything, so the dropdown stays useful after a selection.
+        private bool MatchesCatalogSearch(string? search, object? item) =>
+            search == SelectedCatalogTelescope?.DisplayName
+            || search == SelectedCatalogCamera?.DisplayName
+            || CatalogSearch.Matches(search, (item as CatalogEntry)?.DisplayName);
+
+        // Catalog values are only applied when the entry provides them, so unknown values never erase the current ones.
+        partial void OnSelectedCatalogTelescopeChanged(TelescopeCatalogEntry? value)
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            if (value.ApertureMm > 0)
+            {
+                TelescopeApertureMm = value.ApertureMm;
+            }
+
+            if (value.FocalLengthMm > 0)
+            {
+                TelescopeFocalLengthMm = value.FocalLengthMm;
+            }
+        }
+
+        partial void OnSelectedCatalogCameraChanged(CameraCatalogEntry? value)
+        {
+            if (value is { PixelSizeUm: > 0 })
+            {
+                CameraPixelSizeUm = value.PixelSizeUm;
+            }
+        }
+
+        [RelayCommand]
+        internal async Task LoadCatalogs()
+        {
+            try
+            {
+                var catalogs = Ioc.Default.GetRequiredService<ICatalogService>();
+
+                await ReloadCatalogs(catalogs);
+
+                var updated = await catalogs.UpdateAsync();
+
+                if (updated.Count == 0)
+                {
+                    return;
+                }
+
+                await ReloadCatalogs(catalogs);
+
+                var notifications = Ioc.Default.GetRequiredService<INotificationService>();
+
+                foreach (var kind in updated)
+                {
+                    notifications.ShowInfo(
+                        ResSvc.TryGetString("CatalogUpdated"),
+                        ResSvc.TryGetString(kind == CatalogKind.Telescopes ? "TelescopeCatalogUpdated" : "CameraCatalogUpdated"));
+                }
+            }
+            catch (Exception exc)
+            {
+                logger.Warn(exc, "Unable to load equipment catalogs");
+            }
+        }
+
+        private async Task ReloadCatalogs(ICatalogService catalogs)
+        {
+            var (telescopes, cameras) = await Task.Run(() => (catalogs.LoadTelescopes(), catalogs.LoadCameras()));
+
+            var telescopeName = SelectedCatalogTelescope?.DisplayName;
+            var cameraName = SelectedCatalogCamera?.DisplayName;
+
+            TelescopeCatalog.Clear();
+            TelescopeCatalog.AddRange(telescopes);
+            CameraCatalog.Clear();
+            CameraCatalog.AddRange(cameras);
+
+            logger.Info($"Loaded equipment catalogs: {telescopes.Count} telescopes, {cameras.Count} cameras");
+            SelectedCatalogTelescope = telescopes.FirstOrDefault(t => t.DisplayName == telescopeName);
+            SelectedCatalogCamera = cameras.FirstOrDefault(c => c.DisplayName == cameraName);
+        }
 
         protected override void Initialize()
         {
@@ -584,6 +681,12 @@ namespace CollimationCircles.ViewModels
             switch (e.PropertyName)
             {
                 case nameof(SelectedItem):
+                // Optics values can be changed from code (catalog selection), so the bound fields must be notified.
+                case nameof(TelescopeApertureMm):
+                case nameof(TelescopeFocalLengthMm):
+                case nameof(CameraPixelSizeUm):
+                case nameof(SelectedCatalogTelescope):
+                case nameof(SelectedCatalogCamera):
                     base.OnPropertyChanged(e);
                     break;
                 case nameof(RotationAngle):

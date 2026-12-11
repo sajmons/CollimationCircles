@@ -43,6 +43,7 @@ namespace CollimationCircles.Views
 
             CheckForUpdate(vm);
 
+            _ = vm.LoadCatalogsCommand.ExecuteAsync(null);
             WeakReferenceMessenger.Default.Register<SettingsChangedMessage>(this, (r, m) =>
             {
                 Topmost = m.Value.AlwaysOnTop;
