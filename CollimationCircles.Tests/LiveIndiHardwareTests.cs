@@ -46,7 +46,7 @@ public sealed class LiveIndiHardwareTests(ITestOutputHelper output)
             foreach (var device in devices) output.WriteLine($"Device '{device.Name}' kind={device.Kind} connected={device.Connected}");
 
             var focuserInfo = devices.FirstOrDefault(d => d.Kind == DeviceKind.Focuser);
-            var mountInfo = devices.FirstOrDefault(d => d.Kind == DeviceKind.Mount);
+            var mountInfo = devices.FirstOrDefault(d => d.Kind == DeviceKind.Telescope);
             var cameraInfo = devices.FirstOrDefault(d => d.Kind == DeviceKind.Camera);
 
             if (focuserInfo is not null) await CheckFocuserAsync(servers, host, port, focuserInfo);
@@ -119,7 +119,7 @@ public sealed class LiveIndiHardwareTests(ITestOutputHelper output)
             output.WriteLine("Mount unparked and tracking.");
 
             using var motion = new CancellationTokenSource();
-            await service.StartMotion(TelescopeDirection.East, 0.1, motion.Token);
+            await service.StartMotion(TelescopeDirection.Right, 0.1, motion.Token);
             await Task.Delay(TimeSpan.FromSeconds(1));
             await service.StopMotion();
             output.WriteLine("Mount moved briefly and stopped.");
