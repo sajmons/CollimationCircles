@@ -1,0 +1,2954 @@
+{
+  "schemaVersion": "1.0",
+  "catalogName": "Amateur Telescope Catalog",
+  "description": "A broad starter catalog of amateur visual, imaging, solar and smart telescopes. Includes the original TelescopeList.cs entries plus curated additions.",
+  "generatedDate": "2026-12-11",
+  "recordCount": 290,
+  "fields": {
+    "brand": "Manufacturer or brand name.",
+    "model": "Model or commonly used model designation.",
+    "apertureMm": "Nominal clear aperture in millimetres.",
+    "focalLengthMm": "Nominal native focal length in millimetres; reducers, Barlows and optional accessories are not included.",
+    "opticalDesign": "Stable enum-like design key; see opticalDesigns.",
+    "collimationNeed": "Typical user collimation requirement; model-specific exceptions may apply.",
+    "catalogOrigin": "Whether the entry was already in TelescopeList.cs or added for this expanded catalog.",
+    "verification": "Verification state; do not treat review-required entries as manufacturer-verified."
+  },
+  "opticalDesigns": {
+    "AchromatRefractor": "Achromatic refractor",
+    "EdDoubletRefractor": "ED doublet refractor",
+    "ApoRefractor": "Apochromatic / Petzval refractor",
+    "Newtonian": "Newtonian reflector",
+    "NewtonianAstrograph": "Imaging-optimized Newtonian reflector",
+    "Dobsonian": "Newtonian reflector sold/configured as a Dobsonian",
+    "MaksutovCassegrain": "Maksutov-Cassegrain",
+    "MaksutovNewtonian": "Maksutov-Newtonian",
+    "SchmidtCassegrain": "Schmidt-Cassegrain",
+    "AplanaticSchmidtCassegrain": "Aplanatic Schmidt-Cassegrain (EdgeHD / ACF class)",
+    "SchmidtAstrograph": "Schmidt astrograph (RASA class)",
+    "RitcheyChretien": "Ritchey-Chrétien",
+    "DallKirkham": "Dall-Kirkham",
+    "CorrectedDallKirkham": "Corrected Dall-Kirkham (CDK)",
+    "ClassicalCassegrain": "Classical Cassegrain",
+    "SchmidtNewtonian": "Schmidt-Newtonian",
+    "CorrectedNewtonian": "Corrected Newtonian / coma-corrected imaging Newtonian",
+    "SolarHAlpha": "Dedicated H-alpha solar telescope",
+    "SmartTelescope": "Integrated electronic / smart telescope"
+  },
+  "collimationNeeds": {
+    "NotNeeded": "Normally no user collimation; verify only if damage or abnormal image quality is suspected.",
+    "Rarely": "Usually factory aligned and stable; check after impact, transport damage or poor star-test results.",
+    "Regularly": "Optical alignment is a normal maintenance task; frequency depends on transport, f-ratio and use."
+  },
+  "collimationPolicy": "Collimation need is a typical model-level recommendation, not a guarantee. Solar H-alpha and smart telescopes are normally not user-collimated; do not attempt adjustment unless the manufacturer explicitly documents it. Dobsonian describes the mount/package format, while the optical tube is generally Newtonian.",
+  "dataQualityNotes": [
+    "Existing entries were carried over from TelescopeList.cs and were not individually re-verified in this export.",
+    "Curated additions are broadening candidates and require review against the exact product generation and regional specification before production use.",
+    "Some model names represent product families or common variants rather than a unique SKU.",
+    "Nominal aperture and focal length can differ between revisions, markets or bundled configurations.",
+    "Duplicate optical tubes sold under reseller brands may appear as separate brand/model records.",
+    "For a production app, consider storing source URLs and a lastVerified date per record."
+  ],
+  "telescopes": [
+    {
+      "brand": "Bresser",
+      "model": "Lyra 70/900",
+      "apertureMm": 70,
+      "focalLengthMm": 900,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier AR-102",
+      "apertureMm": 102,
+      "focalLengthMm": 460,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier AR-127S",
+      "apertureMm": 127,
+      "focalLengthMm": 635,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier AR-152S",
+      "apertureMm": 152,
+      "focalLengthMm": 760,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "AstroMaster 70AZ",
+      "apertureMm": 70,
+      "focalLengthMm": 900,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "AstroMaster 90AZ",
+      "apertureMm": 90,
+      "focalLengthMm": 1000,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Inspire 100AZ",
+      "apertureMm": 100,
+      "focalLengthMm": 660,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Inspire 80AZ",
+      "apertureMm": 80,
+      "focalLengthMm": 900,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Omni XLT 102",
+      "apertureMm": 102,
+      "focalLengthMm": 1000,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Omni XLT 120",
+      "apertureMm": 120,
+      "focalLengthMm": 1000,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Omni XLT 150R",
+      "apertureMm": 150,
+      "focalLengthMm": 1400,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "PowerSeeker 60AZ",
+      "apertureMm": 60,
+      "focalLengthMm": 700,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "PowerSeeker 70AZ",
+      "apertureMm": 70,
+      "focalLengthMm": 700,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "PowerSeeker 80EQ",
+      "apertureMm": 80,
+      "focalLengthMm": 900,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "StarSense Explorer DX 102AZ",
+      "apertureMm": 102,
+      "focalLengthMm": 660,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Travel Scope 70",
+      "apertureMm": 70,
+      "focalLengthMm": 400,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "ETX-80",
+      "apertureMm": 80,
+      "focalLengthMm": 400,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "Infinity 102",
+      "apertureMm": 102,
+      "focalLengthMm": 600,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "ShortTube 80 (ST80)",
+      "apertureMm": 80,
+      "focalLengthMm": 400,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "ST120",
+      "apertureMm": 120,
+      "focalLengthMm": 600,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evostar 102",
+      "apertureMm": 102,
+      "focalLengthMm": 1000,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evostar 120",
+      "apertureMm": 120,
+      "focalLengthMm": 1000,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evostar 150",
+      "apertureMm": 150,
+      "focalLengthMm": 1200,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evostar 90",
+      "apertureMm": 90,
+      "focalLengthMm": 900,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "StarTravel 102",
+      "apertureMm": 102,
+      "focalLengthMm": 500,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "StarTravel 120",
+      "apertureMm": 120,
+      "focalLengthMm": 600,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "StarTravel 150",
+      "apertureMm": 150,
+      "focalLengthMm": 750,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "StarTravel 80",
+      "apertureMm": 80,
+      "focalLengthMm": 400,
+      "opticalDesign": "AchromatRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "EdgeHD 11",
+      "apertureMm": 279,
+      "focalLengthMm": 2800,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "EdgeHD 14",
+      "apertureMm": 356,
+      "focalLengthMm": 3910,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "EdgeHD 8",
+      "apertureMm": 203,
+      "focalLengthMm": 2032,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "EdgeHD 9.25",
+      "apertureMm": 235,
+      "focalLengthMm": 2350,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "LX200 12 inch ACF",
+      "apertureMm": 305,
+      "focalLengthMm": 3048,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": "Rarely",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Meade",
+      "model": "LX200 16 inch ACF",
+      "apertureMm": 406,
+      "focalLengthMm": 4064,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": "Rarely",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Meade",
+      "model": "LX200-ACF 10\"",
+      "apertureMm": 254,
+      "focalLengthMm": 2500,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "LX200-ACF 12\"",
+      "apertureMm": 305,
+      "focalLengthMm": 3048,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "LX200-ACF 14\"",
+      "apertureMm": 356,
+      "focalLengthMm": 3556,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "LX200-ACF 8\"",
+      "apertureMm": 203,
+      "focalLengthMm": 2032,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "LX600 8\"",
+      "apertureMm": 203,
+      "focalLengthMm": 1600,
+      "opticalDesign": "AplanaticSchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "APM",
+      "model": "LZOS 130/780",
+      "apertureMm": 130,
+      "focalLengthMm": 780,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "APM",
+      "model": "LZOS 152/1200",
+      "apertureMm": 152,
+      "focalLengthMm": 1200,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Askar",
+      "model": "103APO",
+      "apertureMm": 103,
+      "focalLengthMm": 700,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Askar",
+      "model": "107PHQ",
+      "apertureMm": 107,
+      "focalLengthMm": 700,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Askar",
+      "model": "120APO",
+      "apertureMm": 120,
+      "focalLengthMm": 840,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Askar",
+      "model": "71F",
+      "apertureMm": 70,
+      "focalLengthMm": 490,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Askar",
+      "model": "FRA400",
+      "apertureMm": 72,
+      "focalLengthMm": 400,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Askar",
+      "model": "FRA500",
+      "apertureMm": 90,
+      "focalLengthMm": 500,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Askar",
+      "model": "FRA600",
+      "apertureMm": 108,
+      "focalLengthMm": 600,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Askar",
+      "model": "SQA55",
+      "apertureMm": 55,
+      "focalLengthMm": 264,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Askar",
+      "model": "V",
+      "apertureMm": 80,
+      "focalLengthMm": 500,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Astro-Physics",
+      "model": "130GTX",
+      "apertureMm": 130,
+      "focalLengthMm": 819,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Astro-Physics",
+      "model": "Stowaway 92",
+      "apertureMm": 92,
+      "focalLengthMm": 644,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Astro-Tech",
+      "model": "AT115EDT",
+      "apertureMm": 115,
+      "focalLengthMm": 805,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Astro-Tech",
+      "model": "AT130EDT",
+      "apertureMm": 130,
+      "focalLengthMm": 910,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Astro-Tech",
+      "model": "AT65EDQ",
+      "apertureMm": 65,
+      "focalLengthMm": 416,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Astro-Tech",
+      "model": "AT80EDT",
+      "apertureMm": 80,
+      "focalLengthMm": 480,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Borg",
+      "model": "71FL",
+      "apertureMm": 71,
+      "focalLengthMm": 400,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Borg",
+      "model": "90FL",
+      "apertureMm": 90,
+      "focalLengthMm": 500,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Explore Scientific",
+      "model": "ED102",
+      "apertureMm": 102,
+      "focalLengthMm": 714,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Explore Scientific",
+      "model": "ED127",
+      "apertureMm": 127,
+      "focalLengthMm": 952,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Explore Scientific",
+      "model": "ED152",
+      "apertureMm": 152,
+      "focalLengthMm": 1216,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Explore Scientific",
+      "model": "ED80",
+      "apertureMm": 80,
+      "focalLengthMm": 480,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Omegon",
+      "model": "Pro APO 80/500",
+      "apertureMm": 80,
+      "focalLengthMm": 500,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Orion",
+      "model": "ED80T CF",
+      "apertureMm": 80,
+      "focalLengthMm": 510,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sharpstar",
+      "model": "61EDPH II",
+      "apertureMm": 61,
+      "focalLengthMm": 275,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sharpstar",
+      "model": "76EDPH",
+      "apertureMm": 76,
+      "focalLengthMm": 418,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sharpstar",
+      "model": "94EDPH",
+      "apertureMm": 94,
+      "focalLengthMm": 517,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Esprit 100ED",
+      "apertureMm": 100,
+      "focalLengthMm": 550,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Esprit 120ED",
+      "apertureMm": 120,
+      "focalLengthMm": 840,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Esprit 150ED",
+      "apertureMm": 150,
+      "focalLengthMm": 1050,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Esprit 80ED",
+      "apertureMm": 80,
+      "focalLengthMm": 400,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Stellarvue",
+      "model": "SVX102T-3SV",
+      "apertureMm": 102,
+      "focalLengthMm": 714,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Stellarvue",
+      "model": "SVX130T",
+      "apertureMm": 130,
+      "focalLengthMm": 910,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Stellarvue",
+      "model": "SVX152T",
+      "apertureMm": 152,
+      "focalLengthMm": 1065,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Stellarvue",
+      "model": "SVX80T-3SV",
+      "apertureMm": 80,
+      "focalLengthMm": 480,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "SVBONY",
+      "model": "SV550 122 APO",
+      "apertureMm": 122,
+      "focalLengthMm": 854,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "SVBONY",
+      "model": "SV550 80 APO",
+      "apertureMm": 80,
+      "focalLengthMm": 480,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "SVBONY",
+      "model": "SV555 54 Petzval",
+      "apertureMm": 54,
+      "focalLengthMm": 243,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "FC-76DCU",
+      "apertureMm": 76,
+      "focalLengthMm": 570,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "FS-60CB",
+      "apertureMm": 60,
+      "focalLengthMm": 355,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "FSQ-106EDX4",
+      "apertureMm": 106,
+      "focalLengthMm": 530,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "FSQ-85EDP",
+      "apertureMm": 85,
+      "focalLengthMm": 450,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "TOA-130",
+      "apertureMm": 130,
+      "focalLengthMm": 1000,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "TOA-150",
+      "apertureMm": 150,
+      "focalLengthMm": 1100,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "TSA-102",
+      "apertureMm": 102,
+      "focalLengthMm": 816,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "TSA-120",
+      "apertureMm": 120,
+      "focalLengthMm": 900,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "TEC",
+      "model": "140FL",
+      "apertureMm": 140,
+      "focalLengthMm": 980,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "TEC",
+      "model": "160FL",
+      "apertureMm": 160,
+      "focalLengthMm": 1120,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "TEC",
+      "model": "180FL",
+      "apertureMm": 180,
+      "focalLengthMm": 1260,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "TeleVue",
+      "model": "NP101is",
+      "apertureMm": 101,
+      "focalLengthMm": 540,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "TeleVue",
+      "model": "NP127is",
+      "apertureMm": 127,
+      "focalLengthMm": 660,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "TeleVue",
+      "model": "TV-60",
+      "apertureMm": 60,
+      "focalLengthMm": 360,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "TeleVue",
+      "model": "TV-76",
+      "apertureMm": 76,
+      "focalLengthMm": 480,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "TeleVue",
+      "model": "TV-85",
+      "apertureMm": 85,
+      "focalLengthMm": 600,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "TS-Optics",
+      "model": "Photoline 102 mm F/7",
+      "apertureMm": 102,
+      "focalLengthMm": 714,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "TS-Optics",
+      "model": "Photoline 130 mm F/7",
+      "apertureMm": 130,
+      "focalLengthMm": 910,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "TS-Optics",
+      "model": "Photoline 80 mm F/6",
+      "apertureMm": 80,
+      "focalLengthMm": 480,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "William Optics",
+      "model": "FLT 110",
+      "apertureMm": 110,
+      "focalLengthMm": 770,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "William Optics",
+      "model": "FLT 132",
+      "apertureMm": 132,
+      "focalLengthMm": 925,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "William Optics",
+      "model": "FluoroStar 91",
+      "apertureMm": 91,
+      "focalLengthMm": 540,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "William Optics",
+      "model": "Gran Turismo 81",
+      "apertureMm": 81,
+      "focalLengthMm": 478,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "William Optics",
+      "model": "RedCat 51",
+      "apertureMm": 51,
+      "focalLengthMm": 250,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "William Optics",
+      "model": "RedCat 71",
+      "apertureMm": 71,
+      "focalLengthMm": 350,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "William Optics",
+      "model": "Zenithstar 61",
+      "apertureMm": 61,
+      "focalLengthMm": 360,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "William Optics",
+      "model": "Zenithstar 73",
+      "apertureMm": 73,
+      "focalLengthMm": 430,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "William Optics",
+      "model": "Zenithstar 81",
+      "apertureMm": 81,
+      "focalLengthMm": 559,
+      "opticalDesign": "ApoRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "Classical Cassegrain 10 inch",
+      "apertureMm": 254,
+      "focalLengthMm": 3048,
+      "opticalDesign": "ClassicalCassegrain",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "GSO",
+      "model": "Classical Cassegrain 6 inch",
+      "apertureMm": 152,
+      "focalLengthMm": 1848,
+      "opticalDesign": "ClassicalCassegrain",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "GSO",
+      "model": "Classical Cassegrain 8 inch",
+      "apertureMm": 203,
+      "focalLengthMm": 2436,
+      "opticalDesign": "ClassicalCassegrain",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "PlaneWave",
+      "model": "CDK10",
+      "apertureMm": 254,
+      "focalLengthMm": 2032,
+      "opticalDesign": "CorrectedDallKirkham",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "PlaneWave",
+      "model": "CDK12.5",
+      "apertureMm": 318,
+      "focalLengthMm": 2541,
+      "opticalDesign": "CorrectedDallKirkham",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "PlaneWave",
+      "model": "CDK14",
+      "apertureMm": 356,
+      "focalLengthMm": 2563,
+      "opticalDesign": "CorrectedDallKirkham",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "PlaneWave",
+      "model": "CDK17",
+      "apertureMm": 432,
+      "focalLengthMm": 2939,
+      "opticalDesign": "CorrectedDallKirkham",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "PlaneWave",
+      "model": "CDK20",
+      "apertureMm": 508,
+      "focalLengthMm": 3454,
+      "opticalDesign": "CorrectedDallKirkham",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "PlaneWave",
+      "model": "CDK24",
+      "apertureMm": 610,
+      "focalLengthMm": 3962,
+      "opticalDesign": "CorrectedDallKirkham",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Boren-Simon",
+      "model": "PowerNewt 10 inch",
+      "apertureMm": 254,
+      "focalLengthMm": 1000,
+      "opticalDesign": "CorrectedNewtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Boren-Simon",
+      "model": "PowerNewt 8 inch",
+      "apertureMm": 203,
+      "focalLengthMm": 800,
+      "opticalDesign": "CorrectedNewtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "Mewlon-180C",
+      "apertureMm": 180,
+      "focalLengthMm": 2160,
+      "opticalDesign": "DallKirkham",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "Mewlon-210",
+      "apertureMm": 210,
+      "focalLengthMm": 2415,
+      "opticalDesign": "DallKirkham",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "Mewlon-250",
+      "apertureMm": 250,
+      "focalLengthMm": 2500,
+      "opticalDesign": "DallKirkham",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "Mewlon-300",
+      "apertureMm": 300,
+      "focalLengthMm": 3000,
+      "opticalDesign": "DallKirkham",
+      "collimationNeed": "Rarely",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Apertura",
+      "model": "AD10",
+      "apertureMm": 254,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Apertura",
+      "model": "AD12",
+      "apertureMm": 305,
+      "focalLengthMm": 1500,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Apertura",
+      "model": "AD15",
+      "apertureMm": 381,
+      "focalLengthMm": 1900,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Apertura",
+      "model": "AD6",
+      "apertureMm": 152,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Apertura",
+      "model": "AD8",
+      "apertureMm": 203,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "StarSense Explorer Dobsonian 8\"",
+      "apertureMm": 203,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Explore Scientific",
+      "model": "Ultra Light Dobsonian 16 inch",
+      "apertureMm": 406,
+      "focalLengthMm": 1826,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Explore Scientific",
+      "model": "Ultra Light Dobsonian 20 inch",
+      "apertureMm": 508,
+      "focalLengthMm": 2000,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "GSO",
+      "model": "Dobson 10\"",
+      "apertureMm": 254,
+      "focalLengthMm": 1250,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "Dobson 12\"",
+      "apertureMm": 305,
+      "focalLengthMm": 1500,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "Dobson 16\"",
+      "apertureMm": 406,
+      "focalLengthMm": 1830,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "Dobson 6\"",
+      "apertureMm": 150,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "Dobson 8\"",
+      "apertureMm": 203,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Obsession",
+      "model": "18\" Truss",
+      "apertureMm": 457,
+      "focalLengthMm": 2057,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "SkyQuest XT10",
+      "apertureMm": 254,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "SkyQuest XT12",
+      "apertureMm": 305,
+      "focalLengthMm": 1500,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "SkyQuest XT4.5",
+      "apertureMm": 114,
+      "focalLengthMm": 900,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "SkyQuest XT6",
+      "apertureMm": 150,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "SkyQuest XT8",
+      "apertureMm": 203,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "StarBlast 4.5",
+      "apertureMm": 114,
+      "focalLengthMm": 450,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "StarBlast 6",
+      "apertureMm": 150,
+      "focalLengthMm": 750,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Dobson 10\"",
+      "apertureMm": 254,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Dobson 12\"",
+      "apertureMm": 305,
+      "focalLengthMm": 1500,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Dobson 14\"",
+      "apertureMm": 350,
+      "focalLengthMm": 1600,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Dobson 16\"",
+      "apertureMm": 400,
+      "focalLengthMm": 1800,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Dobson 6\" Classic",
+      "apertureMm": 150,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Dobson 8\"",
+      "apertureMm": 200,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Flextube 250P",
+      "apertureMm": 254,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Flextube 300P",
+      "apertureMm": 305,
+      "focalLengthMm": 1500,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Flextube 350P",
+      "apertureMm": 355,
+      "focalLengthMm": 1600,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Heritage 100P",
+      "apertureMm": 100,
+      "focalLengthMm": 400,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Heritage 130P",
+      "apertureMm": 130,
+      "focalLengthMm": 650,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Heritage 150P",
+      "apertureMm": 150,
+      "focalLengthMm": 750,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Heritage 76",
+      "apertureMm": 76,
+      "focalLengthMm": 300,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "StellaLyra",
+      "model": "10 inch Dobsonian",
+      "apertureMm": 254,
+      "focalLengthMm": 1250,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "StellaLyra",
+      "model": "12 inch Dobsonian",
+      "apertureMm": 305,
+      "focalLengthMm": 1500,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "StellaLyra",
+      "model": "8 inch Dobsonian",
+      "apertureMm": 203,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Dobsonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Altair Astro",
+      "model": "Wave Series 102ED-R",
+      "apertureMm": 102,
+      "focalLengthMm": 714,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Altair Astro",
+      "model": "Wave Series 80ED-R",
+      "apertureMm": 80,
+      "focalLengthMm": 480,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Astro-Tech",
+      "model": "AT102ED",
+      "apertureMm": 102,
+      "focalLengthMm": 714,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Astro-Tech",
+      "model": "AT72EDII",
+      "apertureMm": 72,
+      "focalLengthMm": 432,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evoguide 50ED",
+      "apertureMm": 50,
+      "focalLengthMm": 242,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evostar 100ED",
+      "apertureMm": 100,
+      "focalLengthMm": 900,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evostar 120ED",
+      "apertureMm": 120,
+      "focalLengthMm": 900,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evostar 150ED",
+      "apertureMm": 150,
+      "focalLengthMm": 1200,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evostar 72ED",
+      "apertureMm": 72,
+      "focalLengthMm": 420,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Evostar 80ED",
+      "apertureMm": 80,
+      "focalLengthMm": 600,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Svbony",
+      "model": "SV503 102ED",
+      "apertureMm": 102,
+      "focalLengthMm": 714,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Svbony",
+      "model": "SV503 70ED",
+      "apertureMm": 70,
+      "focalLengthMm": 420,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Svbony",
+      "model": "SV503 80ED",
+      "apertureMm": 80,
+      "focalLengthMm": 500,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vixen",
+      "model": "ED103S",
+      "apertureMm": 103,
+      "focalLengthMm": 795,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vixen",
+      "model": "ED115S",
+      "apertureMm": 115,
+      "focalLengthMm": 890,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vixen",
+      "model": "ED80Sf",
+      "apertureMm": 80,
+      "focalLengthMm": 600,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vixen",
+      "model": "VSD90SS",
+      "apertureMm": 90,
+      "focalLengthMm": 495,
+      "opticalDesign": "EdDoubletRefractor",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier MC-100",
+      "apertureMm": 100,
+      "focalLengthMm": 1000,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier MC-127",
+      "apertureMm": 127,
+      "focalLengthMm": 1900,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier MC-152",
+      "apertureMm": 152,
+      "focalLengthMm": 1900,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Astro Fi 102",
+      "apertureMm": 102,
+      "focalLengthMm": 1300,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Astro Fi 90",
+      "apertureMm": 90,
+      "focalLengthMm": 1250,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "C90",
+      "apertureMm": 90,
+      "focalLengthMm": 1250,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "NexStar 127SLT",
+      "apertureMm": 127,
+      "focalLengthMm": 1500,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "NexStar 4SE",
+      "apertureMm": 102,
+      "focalLengthMm": 1325,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "ETX-105",
+      "apertureMm": 105,
+      "focalLengthMm": 1470,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "ETX-125",
+      "apertureMm": 127,
+      "focalLengthMm": 1900,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "ETX-90",
+      "apertureMm": 90,
+      "focalLengthMm": 1250,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "Apex 102",
+      "apertureMm": 102,
+      "focalLengthMm": 1300,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "Apex 127",
+      "apertureMm": 127,
+      "focalLengthMm": 1500,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion",
+      "model": "StarMax 90",
+      "apertureMm": 90,
+      "focalLengthMm": 1250,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Questar",
+      "model": "3.5",
+      "apertureMm": 89,
+      "focalLengthMm": 1280,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Skymax 102",
+      "apertureMm": 102,
+      "focalLengthMm": 1300,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Skymax 127",
+      "apertureMm": 127,
+      "focalLengthMm": 1500,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Skymax 150 Pro",
+      "apertureMm": 150,
+      "focalLengthMm": 1800,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Skymax 180 Pro",
+      "apertureMm": 180,
+      "focalLengthMm": 2700,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Skymax 90",
+      "apertureMm": 90,
+      "focalLengthMm": 1250,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Svbony",
+      "model": "MK127",
+      "apertureMm": 127,
+      "focalLengthMm": 1500,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vixen",
+      "model": "VMC110L",
+      "apertureMm": 110,
+      "focalLengthMm": 1035,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vixen",
+      "model": "VMC200L",
+      "apertureMm": 200,
+      "focalLengthMm": 1950,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vixen",
+      "model": "VMC95L",
+      "apertureMm": 95,
+      "focalLengthMm": 1050,
+      "opticalDesign": "MaksutovCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Explorer-190MN",
+      "apertureMm": 190,
+      "focalLengthMm": 1000,
+      "opticalDesign": "MaksutovNewtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Galaxia 114/900",
+      "apertureMm": 114,
+      "focalLengthMm": 900,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier NT-114/500",
+      "apertureMm": 114,
+      "focalLengthMm": 500,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier NT-150S",
+      "apertureMm": 150,
+      "focalLengthMm": 750,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier NT-203/1000",
+      "apertureMm": 203,
+      "focalLengthMm": 1000,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier NT-254/1000",
+      "apertureMm": 254,
+      "focalLengthMm": 1000,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Pollux 150/1400",
+      "apertureMm": 150,
+      "focalLengthMm": 1400,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Astro Fi 130",
+      "apertureMm": 130,
+      "focalLengthMm": 650,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "AstroMaster 114EQ",
+      "apertureMm": 114,
+      "focalLengthMm": 1000,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "AstroMaster 130EQ",
+      "apertureMm": 130,
+      "focalLengthMm": 650,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "NexStar 130SLT",
+      "apertureMm": 130,
+      "focalLengthMm": 650,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "PowerSeeker 114EQ",
+      "apertureMm": 114,
+      "focalLengthMm": 900,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "PowerSeeker 127EQ",
+      "apertureMm": 127,
+      "focalLengthMm": 1000,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "StarSense Explorer DX 130AZ",
+      "apertureMm": 130,
+      "focalLengthMm": 650,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Orion Optics UK",
+      "model": "VX10",
+      "apertureMm": 250,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Orion Optics UK",
+      "model": "VX12",
+      "apertureMm": 300,
+      "focalLengthMm": 1500,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Orion Optics UK",
+      "model": "VX8",
+      "apertureMm": 200,
+      "focalLengthMm": 900,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Explorer 130P",
+      "apertureMm": 130,
+      "focalLengthMm": 650,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Explorer 150P",
+      "apertureMm": 150,
+      "focalLengthMm": 750,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Explorer 150PDS",
+      "apertureMm": 150,
+      "focalLengthMm": 750,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Explorer 200P",
+      "apertureMm": 200,
+      "focalLengthMm": 1000,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Explorer 200PDS",
+      "apertureMm": 200,
+      "focalLengthMm": 1000,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Explorer 250PDS",
+      "apertureMm": 254,
+      "focalLengthMm": 1200,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Skyhawk 1145P",
+      "apertureMm": 114,
+      "focalLengthMm": 500,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vixen",
+      "model": "R130Sf",
+      "apertureMm": 130,
+      "focalLengthMm": 650,
+      "opticalDesign": "Newtonian",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Bresser",
+      "model": "Messier NT-203s",
+      "apertureMm": 203,
+      "focalLengthMm": 800,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "F/4 Imaging Newtonian 10 inch",
+      "apertureMm": 254,
+      "focalLengthMm": 1000,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "GSO",
+      "model": "F/4 Imaging Newtonian 8 inch",
+      "apertureMm": 203,
+      "focalLengthMm": 800,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "PlaneWave",
+      "model": "Delta Rho 350",
+      "apertureMm": 350,
+      "focalLengthMm": 1050,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sharpstar",
+      "model": "15028HNT",
+      "apertureMm": 150,
+      "focalLengthMm": 420,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Quattro 10 inch",
+      "apertureMm": 254,
+      "focalLengthMm": 1000,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Quattro 150P",
+      "apertureMm": 150,
+      "focalLengthMm": 600,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Quattro 200P",
+      "apertureMm": 200,
+      "focalLengthMm": 800,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Quattro 250P",
+      "apertureMm": 254,
+      "focalLengthMm": 1000,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Quattro 300P",
+      "apertureMm": 305,
+      "focalLengthMm": 1200,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Sky-Watcher",
+      "model": "Quattro 8 inch",
+      "apertureMm": 200,
+      "focalLengthMm": 800,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "Epsilon-130D",
+      "apertureMm": 130,
+      "focalLengthMm": 430,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "Epsilon-160ED",
+      "apertureMm": 160,
+      "focalLengthMm": 530,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Takahashi",
+      "model": "Epsilon-180ED",
+      "apertureMm": 180,
+      "focalLengthMm": 500,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vixen",
+      "model": "R200SS",
+      "apertureMm": 200,
+      "focalLengthMm": 800,
+      "opticalDesign": "NewtonianAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "RC10 (Astro-Tech AT10RC)",
+      "apertureMm": 254,
+      "focalLengthMm": 2000,
+      "opticalDesign": "RitcheyChretien",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "RC12",
+      "apertureMm": 305,
+      "focalLengthMm": 2432,
+      "opticalDesign": "RitcheyChretien",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "RC6 (Astro-Tech AT6RC)",
+      "apertureMm": 152,
+      "focalLengthMm": 1370,
+      "opticalDesign": "RitcheyChretien",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "GSO",
+      "model": "RC8 (Astro-Tech AT8RC)",
+      "apertureMm": 203,
+      "focalLengthMm": 1624,
+      "opticalDesign": "RitcheyChretien",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "RASA 11",
+      "apertureMm": 279,
+      "focalLengthMm": 620,
+      "opticalDesign": "SchmidtAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "RASA 14",
+      "apertureMm": 356,
+      "focalLengthMm": 790,
+      "opticalDesign": "SchmidtAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "RASA 8",
+      "apertureMm": 203,
+      "focalLengthMm": 400,
+      "opticalDesign": "SchmidtAstrograph",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "C11",
+      "apertureMm": 279,
+      "focalLengthMm": 2800,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "C14",
+      "apertureMm": 356,
+      "focalLengthMm": 3910,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "C5",
+      "apertureMm": 125,
+      "focalLengthMm": 1250,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": "Rarely",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Celestron",
+      "model": "C6",
+      "apertureMm": 150,
+      "focalLengthMm": 1500,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": "Rarely",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Celestron",
+      "model": "C8",
+      "apertureMm": 203,
+      "focalLengthMm": 2032,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": "Rarely",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Celestron",
+      "model": "C9.25",
+      "apertureMm": 235,
+      "focalLengthMm": 2350,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "CPC 1100",
+      "apertureMm": 279,
+      "focalLengthMm": 2800,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "CPC 1400",
+      "apertureMm": 356,
+      "focalLengthMm": 3910,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "CPC 800",
+      "apertureMm": 203,
+      "focalLengthMm": 2032,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "CPC 925",
+      "apertureMm": 235,
+      "focalLengthMm": 2350,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "NexStar 5SE / C5",
+      "apertureMm": 125,
+      "focalLengthMm": 1250,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "NexStar 6SE / C6",
+      "apertureMm": 150,
+      "focalLengthMm": 1500,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "NexStar 8SE / C8",
+      "apertureMm": 203,
+      "focalLengthMm": 2032,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "NexStar Evolution 6",
+      "apertureMm": 150,
+      "focalLengthMm": 1500,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "NexStar Evolution 8",
+      "apertureMm": 203,
+      "focalLengthMm": 2032,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "NexStar Evolution 9.25",
+      "apertureMm": 235,
+      "focalLengthMm": 2350,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "LX90 8\"",
+      "apertureMm": 203,
+      "focalLengthMm": 2000,
+      "opticalDesign": "SchmidtCassegrain",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Meade",
+      "model": "LXD75 SN-6",
+      "apertureMm": 152,
+      "focalLengthMm": 762,
+      "opticalDesign": "SchmidtNewtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Meade",
+      "model": "LXD75 SN-8",
+      "apertureMm": 203,
+      "focalLengthMm": 812,
+      "opticalDesign": "SchmidtNewtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Meade",
+      "model": "Schmidt-Newtonian 10 inch",
+      "apertureMm": 254,
+      "focalLengthMm": 1016,
+      "opticalDesign": "SchmidtNewtonian",
+      "collimationNeed": "Regularly",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Origin",
+      "apertureMm": 152,
+      "focalLengthMm": 335,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Celestron",
+      "model": "Origin Mark II",
+      "apertureMm": 152,
+      "focalLengthMm": 335,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "DwarfLab",
+      "model": "DWARF 3",
+      "apertureMm": 35,
+      "focalLengthMm": 150,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "DwarfLab",
+      "model": "DWARF II",
+      "apertureMm": 24,
+      "focalLengthMm": 100,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "DwarfLab",
+      "model": "DWARF Mini",
+      "apertureMm": 30,
+      "focalLengthMm": 150,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Unistellar",
+      "model": "eVscope 2",
+      "apertureMm": 114,
+      "focalLengthMm": 450,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Unistellar",
+      "model": "eVscope eQuinox 2",
+      "apertureMm": 114,
+      "focalLengthMm": 450,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Unistellar",
+      "model": "Odyssey",
+      "apertureMm": 85,
+      "focalLengthMm": 320,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Unistellar",
+      "model": "Odyssey Pro",
+      "apertureMm": 85,
+      "focalLengthMm": 320,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Vaonis",
+      "model": "Stellina",
+      "apertureMm": 80,
+      "focalLengthMm": 400,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vaonis",
+      "model": "Vespera",
+      "apertureMm": 50,
+      "focalLengthMm": 250,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Vaonis",
+      "model": "Vespera II",
+      "apertureMm": 50,
+      "focalLengthMm": 250,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Vaonis",
+      "model": "Vespera Pro",
+      "apertureMm": 50,
+      "focalLengthMm": 250,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "ZWO",
+      "model": "Seestar S30",
+      "apertureMm": 30,
+      "focalLengthMm": 150,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "ZWO",
+      "model": "Seestar S30 Pro",
+      "apertureMm": 30,
+      "focalLengthMm": 150,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "ZWO",
+      "model": "Seestar S50",
+      "apertureMm": 50,
+      "focalLengthMm": 250,
+      "opticalDesign": "SmartTelescope",
+      "collimationNeed": null,
+      "catalogOrigin": "existing-TelescopeList.cs",
+      "verification": "not-individually-reverified"
+    },
+    {
+      "brand": "Coronado",
+      "model": "Personal Solar Telescope (PST)",
+      "apertureMm": 40,
+      "focalLengthMm": 400,
+      "opticalDesign": "SolarHAlpha",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Coronado",
+      "model": "SolarMax II 60",
+      "apertureMm": 60,
+      "focalLengthMm": 400,
+      "opticalDesign": "SolarHAlpha",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Coronado",
+      "model": "SolarMax III 90",
+      "apertureMm": 90,
+      "focalLengthMm": 800,
+      "opticalDesign": "SolarHAlpha",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Lunt Solar Systems",
+      "model": "LS100THa",
+      "apertureMm": 100,
+      "focalLengthMm": 714,
+      "opticalDesign": "SolarHAlpha",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Lunt Solar Systems",
+      "model": "LS40THa",
+      "apertureMm": 40,
+      "focalLengthMm": 400,
+      "opticalDesign": "SolarHAlpha",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Lunt Solar Systems",
+      "model": "LS50THa",
+      "apertureMm": 50,
+      "focalLengthMm": 350,
+      "opticalDesign": "SolarHAlpha",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Lunt Solar Systems",
+      "model": "LS60THa",
+      "apertureMm": 60,
+      "focalLengthMm": 500,
+      "opticalDesign": "SolarHAlpha",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    },
+    {
+      "brand": "Lunt Solar Systems",
+      "model": "LS80THa",
+      "apertureMm": 80,
+      "focalLengthMm": 560,
+      "opticalDesign": "SolarHAlpha",
+      "collimationNeed": "NotNeeded",
+      "catalogOrigin": "curated-addition",
+      "verification": "review-required"
+    }
+  ]
+}
