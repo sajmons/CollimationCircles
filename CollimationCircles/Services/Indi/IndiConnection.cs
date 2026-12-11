@@ -188,6 +188,33 @@ internal sealed class IndiConnection : IDeviceProviderConnection
         }
     }
 
+    // Drivers define most properties (tracking, park, coordinates, ...) a moment after CONNECTION reports connected, so features read right after a connect
+    // would see them missing. Returns once the device's property set has stayed unchanged for the settle delay, or at the latest after the observation timeout.
+    internal async Task WaitForDefinitionsAsync(DeviceIdentity identity, CancellationToken cancellationToken)
+    {
+        if (settleDelay <= TimeSpan.Zero) return;
+        await EnsureStartedAsync(cancellationToken).ConfigureAwait(false);
+        var device = RequireDevice(identity, requireConnectionProperty: false, out _);
+        var total = Stopwatch.StartNew();
+        var quiet = Stopwatch.StartNew();
+        var count = -1;
+        while (total.Elapsed < observationTimeout)
+        {
+            lock (sync)
+            {
+                ThrowIfFailed();
+                var current = devices.TryGetValue(device, out var entry) ? entry.Properties.Count : 0;
+                if (current != count)
+                {
+                    count = current;
+                    quiet.Restart();
+                }
+            }
+            if (quiet.Elapsed >= settleDelay) return;
+            await Task.Delay(TimeSpan.FromMilliseconds(Math.Min(50, settleDelay.TotalMilliseconds)), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     internal bool TryGetKind(DeviceIdentity identity, out DeviceKind kind)
     {
         kind = DeviceKind.Unknown;

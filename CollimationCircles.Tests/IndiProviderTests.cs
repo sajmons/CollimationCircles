@@ -187,6 +187,9 @@ public sealed class IndiProviderTests
         // Extra property definitions of the focuser, for example the relative position or the abort switch.
         public string FocuserExtras { get; set; } = "";
 
+        // Property definition the CCD driver sends shortly after it reports connected, as real drivers do.
+        public string? LateCameraDefinition { get; set; }
+
         private string FocusVector(string verb) =>
             $"<{verb}NumberVector device=\"Focuser Simulator\" name=\"ABS_FOCUS_POSITION\" state=\"{(BusyQueries > 0 ? "Busy" : "Idle")}\">" +
             (verb == "def"
@@ -286,6 +289,11 @@ public sealed class IndiProviderTests
                 }
                 connected[match.Groups[1].Value] = on;
                 await SendAsync(ConnectionVector(match.Groups[1].Value, on, "set"));
+                if (on && LateCameraDefinition is { } late && match.Groups[1].Value == "CCD Simulator")
+                {
+                    await Task.Delay(60);
+                    await SendAsync(late);
+                }
             }
         }
 

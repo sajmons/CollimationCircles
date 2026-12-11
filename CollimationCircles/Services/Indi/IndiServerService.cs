@@ -124,6 +124,7 @@ internal sealed class IndiServerService(IDeviceProviderRegistry providers) : IIn
                 if (await indi.ReadConnectionAsync(device, linked.Token).ConfigureAwait(false) == connect) break;
                 await Task.Delay(ConfirmationDelay, linked.Token).ConfigureAwait(false);
             }
+            if (connect) await indi.WaitForDefinitionsAsync(device, linked.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {

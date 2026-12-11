@@ -38,6 +38,22 @@ public sealed class IndiServerTests
     }
 
     [Fact]
+    public async Task Service_SetDeviceConnection_WaitsForPropertiesTheDriverDefinesAfterConnecting()
+    {
+        await using var server = new IndiProviderTests.FakeIndiServer();
+        server.LateCameraDefinition = "<defNumberVector device=\"CCD Simulator\" name=\"CCD_EXPOSURE\" state=\"Idle\"><defNumber name=\"CCD_EXPOSURE_VALUE\" min=\"0\" max=\"100\">0</defNumber></defNumberVector>";
+        var service = CreateService();
+        var port = new Uri(server.Identity.ConnectionId).Port;
+        await service.ConnectAsync("127.0.0.1", port, _ => { }, () => { }, CancellationToken.None);
+
+        await service.SetDeviceConnectionAsync("127.0.0.1", port, "CCD Simulator", true, CancellationToken.None);
+
+        var indi = Assert.IsType<IndiConnection>(service.GetConnection("127.0.0.1", port));
+        Assert.NotNull(indi.TryGetProperty(new DeviceIdentity(server.Identity, "CCD Simulator"), "CCD_EXPOSURE"));
+        await service.DisconnectAsync("127.0.0.1", port);
+    }
+
+    [Fact]
     public async Task Service_SetDeviceConnection_IsConfirmedAndPushedToListeners()
     {
         await using var server = new IndiProviderTests.FakeIndiServer();
