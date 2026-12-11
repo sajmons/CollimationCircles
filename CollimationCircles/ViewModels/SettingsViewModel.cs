@@ -187,7 +187,7 @@ namespace CollimationCircles.ViewModels
         // Null means the settings predate the list.
         [JsonProperty]
         [ObservableProperty]
-        private List<AlpacaServerSetting>? alpacaServers;
+        private List<DeviceServerSetting>? alpacaServers;
 
         [JsonProperty]
         [ObservableProperty]
@@ -444,14 +444,14 @@ namespace CollimationCircles.ViewModels
         }
 
         // Settings written before the server list existed carry a single address and port.
-        public IReadOnlyList<AlpacaServerSetting> GetAlpacaServers() =>
-            AlpacaServers ?? [new AlpacaServerSetting(AlpacaServerAddress, AlpacaServerPort)];
+        public IReadOnlyList<DeviceServerSetting> GetAlpacaServers() =>
+            AlpacaServers ?? [new DeviceServerSetting(AlpacaServerAddress, AlpacaServerPort)];
 
-        public void SetAlpacaServers(IEnumerable<AlpacaServerSetting> servers)
+        public void SetAlpacaServers(IEnumerable<DeviceServerSetting> servers)
         {
             var list = servers.ToList();
             AlpacaServers = list;
-            if (list.FirstOrDefault(server => server.Provider == AlpacaServerSetting.AlpacaProvider) is { } first)
+            if (list.FirstOrDefault(server => server.Provider == DeviceServerSetting.AlpacaProvider) is { } first)
             {
                 AlpacaServerAddress = first.Address;
                 AlpacaServerPort = first.Port;

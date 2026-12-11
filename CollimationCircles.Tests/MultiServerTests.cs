@@ -413,7 +413,7 @@ public class MultiServerTests
                 var migrated = Assert.Single(single.AlpacaServers);
                 Assert.Equal(("legacy.test", 4321), (migrated.Address, migrated.Port));
 
-                settings.SetAlpacaServers([new AlpacaServerSetting(AddressA, PortA), new AlpacaServerSetting("A.TEST", PortA), new AlpacaServerSetting(AddressB, PortB)]);
+                settings.SetAlpacaServers([new DeviceServerSetting(AddressA, PortA), new DeviceServerSetting("A.TEST", PortA), new DeviceServerSetting(AddressB, PortB)]);
                 list = new StreamViewModel(new CameraCommandLifecycleTests.Notifications());
                 Assert.Equal([(AddressA, PortA), (AddressB, PortB)], list.AlpacaServers.Select(server => (server.Address, server.Port)).ToArray());
             }
@@ -453,7 +453,7 @@ public class MultiServerTests
         await ProfileCompatibilityTests.Session.Dispatch(() =>
         {
             var settings = new SettingsViewModel();
-            settings.SetAlpacaServers([new AlpacaServerSetting(AddressB, PortB), new AlpacaServerSetting(AddressA, PortA)]);
+            settings.SetAlpacaServers([new DeviceServerSetting(AddressB, PortB), new DeviceServerSetting(AddressA, PortA)]);
 
             var restored = Assert.IsType<SettingsViewModel>(AppService.Deserialize<SettingsViewModel>(AppService.Serialize(settings)));
 
@@ -475,7 +475,7 @@ public class MultiServerTests
     private sealed class Harness
     {
         private readonly SettingsViewModel settings = Ioc.Default.GetRequiredService<SettingsViewModel>();
-        private readonly (List<AlpacaServerSetting>? Servers, string Address, int Port) savedSettings;
+        private readonly (List<DeviceServerSetting>? Servers, string Address, int Port) savedSettings;
 
         public Harness()
         {

@@ -150,9 +150,9 @@ namespace CollimationCircles.ViewModels
         {
             DiscoveredDevice device = info.Kind switch
             {
-                DeviceKind.Camera => new Camera { Name = info.Name, ProviderId = AlpacaServerSetting.IndiProvider },
-                DeviceKind.Telescope => new TelescopeMount { Name = info.Name, UniqueId = info.Name, ProviderId = AlpacaServerSetting.IndiProvider },
-                DeviceKind.Focuser => new Focuser { Name = info.Name, UniqueId = info.Name, ProviderId = AlpacaServerSetting.IndiProvider },
+                DeviceKind.Camera => new Camera { Name = info.Name, ProviderId = DeviceServerSetting.IndiProvider },
+                DeviceKind.Telescope => new TelescopeMount { Name = info.Name, UniqueId = info.Name, ProviderId = DeviceServerSetting.IndiProvider },
+                DeviceKind.Focuser => new Focuser { Name = info.Name, UniqueId = info.Name, ProviderId = DeviceServerSetting.IndiProvider },
                 _ => throw new InvalidOperationException("Unsupported INDI device kind.")
             };
             device.ServerAddress = address;

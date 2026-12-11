@@ -43,7 +43,7 @@ public sealed class IndiMountTests
     }
 
     private static TelescopeMount NewMount(int port) =>
-        new() { Name = MountName, UniqueId = MountName, ServerAddress = "127.0.0.1", ServerPort = port, ProviderId = AlpacaServerSetting.IndiProvider };
+        new() { Name = MountName, UniqueId = MountName, ServerAddress = "127.0.0.1", ServerPort = port, ProviderId = DeviceServerSetting.IndiProvider };
 
     [Fact]
     public async Task StateAndInfoFeatures_ReadAndChangeTheMount_AndAreOnlyOfferedForMounts()
@@ -203,7 +203,7 @@ public sealed class IndiMountTests
             var servers = CreateService();
             var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(),
                 new RoutedTelescopeControlService(new UnselectedTelescopeControl(), CreateMountService(servers)), indiServers: servers);
-            viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
+            viewModel.AddServerCommand.Execute(DeviceServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
             added.Port = server.Port;
@@ -243,7 +243,7 @@ public sealed class IndiMountTests
             var servers = CreateService();
             var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(),
                 new RoutedTelescopeControlService(new UnselectedTelescopeControl(), CreateMountService(servers)), indiServers: servers);
-            viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
+            viewModel.AddServerCommand.Execute(DeviceServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
             added.Port = server.Port;

@@ -20,7 +20,7 @@ public sealed class IndiCameraTests
     private static IndiServerService CreateService() => new(new DeviceProviderRegistry([CreateProvider()]));
 
     private static Camera NewCamera(int port) =>
-        new() { Name = FakeCameraServer.Name, ProviderId = AlpacaServerSetting.IndiProvider, ServerAddress = "127.0.0.1", ServerPort = port };
+        new() { Name = FakeCameraServer.Name, ProviderId = DeviceServerSetting.IndiProvider, ServerAddress = "127.0.0.1", ServerPort = port };
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
@@ -190,7 +190,7 @@ public sealed class IndiCameraTests
         {
             var servers = CreateService();
             var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), indiServers: servers);
-            viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
+            viewModel.AddServerCommand.Execute(DeviceServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
             added.Port = server.Port;

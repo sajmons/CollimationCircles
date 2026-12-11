@@ -75,7 +75,7 @@ public sealed class LiveIndiHardwareTests(ITestOutputHelper output)
             var service = new IndiFocuserControlService(servers,
                 new DeviceFeatureRegistry<IFocuserMotionCommands>([new IndiFocuserMotionFeatureAdapter()]),
                 new DeviceFeatureRegistry<IFocuserPositionFeature>([new IndiFocuserPositionFeatureAdapter()]));
-            var focuser = new Focuser { Name = info.Name, ServerAddress = host, ServerPort = port, ProviderId = AlpacaServerSetting.IndiProvider };
+            var focuser = new Focuser { Name = info.Name, ServerAddress = host, ServerPort = port, ProviderId = DeviceServerSetting.IndiProvider };
             var start = await service.SelectFocuserAsync(focuser);
             output.WriteLine($"Focuser '{info.Name}' position={start}.");
             Assert.NotNull(start);
@@ -100,7 +100,7 @@ public sealed class LiveIndiHardwareTests(ITestOutputHelper output)
             new DeviceFeatureRegistry<IMountStateFeature>([new IndiMountStateFeatureAdapter()]),
             new DeviceFeatureRegistry<IMountInfoFeature>([new IndiMountInfoFeatureAdapter()]),
             new DeviceFeatureRegistry<IMountMotionCommands>([new IndiMountMotionFeatureAdapter()]));
-        service.SelectMount(new TelescopeMount { Name = info.Name, UniqueId = info.Name, ServerAddress = host, ServerPort = port, ProviderId = AlpacaServerSetting.IndiProvider });
+        service.SelectMount(new TelescopeMount { Name = info.Name, UniqueId = info.Name, ServerAddress = host, ServerPort = port, ProviderId = DeviceServerSetting.IndiProvider });
         var wasParked = await service.GetParkedAsync();
         var wasTracking = await service.GetTrackingAsync();
         output.WriteLine($"Mount '{info.Name}' parked={wasParked} tracking={wasTracking}.");
@@ -147,7 +147,7 @@ public sealed class LiveIndiHardwareTests(ITestOutputHelper output)
             var sink = new StatsSink();
             var imageSources = new ImageSourceProviderRegistry([new IndiImageSourceProvider(servers, sink)]);
             var control = new CameraService(imageSources);
-            var camera = new Camera { Name = info.Name, ProviderId = AlpacaServerSetting.IndiProvider, ServerAddress = host, ServerPort = port };
+            var camera = new Camera { Name = info.Name, ProviderId = DeviceServerSetting.IndiProvider, ServerAddress = host, ServerPort = port };
             await control.Play(camera);
             foreach (var item in camera.Controls) output.WriteLine($"Camera control {item.Name}: value={item.Value} min={item.Min} max={item.Max}");
             await sink.First.WaitAsync(TimeSpan.FromSeconds(90));

@@ -853,17 +853,17 @@ namespace CollimationCircles.ViewModels
         [RelayCommand]
         private void AddServer(string? provider)
         {
-            var indi = provider == AlpacaServerSetting.IndiProvider;
-            var providerId = indi ? AlpacaServerSetting.IndiProvider : AlpacaServerSetting.AlpacaProvider;
-            var port = indi ? AlpacaServerSetting.DefaultIndiPort : AlpacaServerSetting.DefaultPort;
-            while (AlpacaServers.Any(server => server.IsSameEndpoint(AlpacaServerSetting.DefaultAddress, port, providerId)))
+            var indi = provider == DeviceServerSetting.IndiProvider;
+            var providerId = indi ? DeviceServerSetting.IndiProvider : DeviceServerSetting.AlpacaProvider;
+            var port = indi ? DeviceServerSetting.DefaultIndiPort : DeviceServerSetting.DefaultPort;
+            while (AlpacaServers.Any(server => server.IsSameEndpoint(DeviceServerSetting.DefaultAddress, port, providerId)))
             {
                 port++;
             }
-            TryAddServer(AlpacaServerSetting.DefaultAddress, port, providerId);
+            TryAddServer(DeviceServerSetting.DefaultAddress, port, providerId);
         }
 
-        internal bool TryAddServer(string address, int port, string provider = AlpacaServerSetting.AlpacaProvider)
+        internal bool TryAddServer(string address, int port, string provider = DeviceServerSetting.AlpacaProvider)
         {
             if (AlpacaServers.Any(server => server.IsSameEndpoint(address, port, provider)))
             {
@@ -887,7 +887,7 @@ namespace CollimationCircles.ViewModels
         }
 
         private void PersistServers() =>
-            SettingsViewModel.SetAlpacaServers(AlpacaServers.Select(server => new AlpacaServerSetting(server.TrimmedAddress, server.Port, server.Provider)));
+            SettingsViewModel.SetAlpacaServers(AlpacaServers.Select(server => new DeviceServerSetting(server.TrimmedAddress, server.Port, server.Provider)));
 
         private bool CanExecuteTelescopeMotion() =>
             ViewModelCommandGuards.CanStartTelescopeMotion(CanControlTelescope, IsTelescopeBusy, IsTelescopeMoving, TelescopeParked);

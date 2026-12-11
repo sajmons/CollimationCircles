@@ -293,8 +293,8 @@ namespace CollimationCircles.Services
 
         private static ImageSourceIdentity SourceOf(Camera camera) => camera.ProviderId switch
         {
-            AlpacaServerSetting.AlpacaProvider => AlpacaCameraIdentity.ImageSource(camera),
-            AlpacaServerSetting.IndiProvider => IndiCameraIdentity.ImageSource(camera),
+            DeviceServerSetting.AlpacaProvider => AlpacaCameraIdentity.ImageSource(camera),
+            DeviceServerSetting.IndiProvider => IndiCameraIdentity.ImageSource(camera),
             Camera.ScreenCaptureProvider => ScreenCaptureImageSourceProvider.SourceIdentity,
             _ => throw new InvalidOperationException($"Unsupported camera source: {camera.ProviderId}.")
         };

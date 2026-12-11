@@ -138,7 +138,7 @@ public sealed class IndiFocuserTests
         var port = new Uri(server.Identity.ConnectionId).Port;
         await servers.ConnectAsync("127.0.0.1", port, _ => { }, () => { }, CancellationToken.None);
         var service = CreateFocuserService(servers);
-        var focuser = new Focuser { Name = "Focuser Simulator", ServerAddress = "127.0.0.1", ServerPort = port, ProviderId = AlpacaServerSetting.IndiProvider };
+        var focuser = new Focuser { Name = "Focuser Simulator", ServerAddress = "127.0.0.1", ServerPort = port, ProviderId = DeviceServerSetting.IndiProvider };
 
         Assert.Equal(20, await service.SelectFocuserAsync(focuser));
         server.BusyQueries = 0;
@@ -155,7 +155,7 @@ public sealed class IndiFocuserTests
     {
         var servers = CreateService();
         var service = CreateFocuserService(servers);
-        var focuser = new Focuser { Name = "Focuser Simulator", ServerAddress = "127.0.0.1", ServerPort = 1, ProviderId = AlpacaServerSetting.IndiProvider };
+        var focuser = new Focuser { Name = "Focuser Simulator", ServerAddress = "127.0.0.1", ServerPort = 1, ProviderId = DeviceServerSetting.IndiProvider };
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.SelectFocuserAsync(focuser));
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.MoveByAsync(1));
@@ -173,7 +173,7 @@ public sealed class IndiFocuserTests
             var servers = CreateService();
             var focusers = new RoutedFocuserControlService(Ioc.Default.GetRequiredService<IFocuserControlService>(), CreateFocuserService(servers));
             var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), focuser: focusers, indiServers: servers);
-            viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
+            viewModel.AddServerCommand.Execute(DeviceServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
             added.Port = port;
@@ -200,7 +200,7 @@ public sealed class IndiFocuserTests
             var servers = CreateService();
             var focusers = new RoutedFocuserControlService(Ioc.Default.GetRequiredService<IFocuserControlService>(), CreateFocuserService(servers));
             var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), focuser: focusers, indiServers: servers);
-            viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
+            viewModel.AddServerCommand.Execute(DeviceServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
             added.Port = port;

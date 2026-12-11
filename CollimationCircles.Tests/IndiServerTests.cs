@@ -181,13 +181,13 @@ public sealed class IndiServerTests
     public void Item_SameEndpointOnDifferentProvidersIsNotADuplicate()
     {
         var alpaca = new AlpacaServerItem("host", 7624);
-        var indi = new AlpacaServerItem("HOST", 7624, AlpacaServerSetting.IndiProvider);
+        var indi = new AlpacaServerItem("HOST", 7624, DeviceServerSetting.IndiProvider);
 
         Assert.True(alpaca.IsAlpaca);
         Assert.True(indi.IsIndi);
-        Assert.False(alpaca.IsSameEndpoint("host", 7624, AlpacaServerSetting.IndiProvider));
-        Assert.True(indi.IsSameEndpoint("host", 7624, AlpacaServerSetting.IndiProvider));
-        Assert.Equal(AlpacaServerSetting.AlpacaProvider, new AlpacaServerSetting().Provider);
+        Assert.False(alpaca.IsSameEndpoint("host", 7624, DeviceServerSetting.IndiProvider));
+        Assert.True(indi.IsSameEndpoint("host", 7624, DeviceServerSetting.IndiProvider));
+        Assert.Equal(DeviceServerSetting.AlpacaProvider, new DeviceServerSetting().Provider);
     }
 
     [Fact]
@@ -201,10 +201,10 @@ public sealed class IndiServerTests
             var notifications = new CameraCommandLifecycleTests.Notifications();
             var viewModel = TestViewModel.Create(notifications, indiServers: CreateService());
 
-            viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
+            viewModel.AddServerCommand.Execute(DeviceServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
-            Assert.Equal(AlpacaServerSetting.DefaultIndiPort, added.Port);
-            Assert.Contains(viewModel.SettingsViewModel.GetAlpacaServers(), s => s.Provider == AlpacaServerSetting.IndiProvider);
+            Assert.Equal(DeviceServerSetting.DefaultIndiPort, added.Port);
+            Assert.Contains(viewModel.SettingsViewModel.GetAlpacaServers(), s => s.Provider == DeviceServerSetting.IndiProvider);
 
             added.Address = "127.0.0.1";
             added.Port = port;
@@ -228,7 +228,7 @@ public sealed class IndiServerTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), indiServers: CreateService());
-            viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
+            viewModel.AddServerCommand.Execute(DeviceServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
             added.Port = port;
@@ -269,7 +269,7 @@ public sealed class IndiServerTests
     [Fact]
     public void IndiDevice_IsNotServedByAnAlpacaServerOnTheSameEndpoint()
     {
-        var indi = new Focuser { Name = "F", ServerAddress = "host", ServerPort = 7624, ProviderId = AlpacaServerSetting.IndiProvider };
+        var indi = new Focuser { Name = "F", ServerAddress = "host", ServerPort = 7624, ProviderId = DeviceServerSetting.IndiProvider };
         var alpaca = new Focuser { Name = "F", ServerAddress = "host", ServerPort = 7624 };
 
         Assert.False(indi.IsOnServer("host", 7624));

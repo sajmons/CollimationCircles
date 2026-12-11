@@ -10,11 +10,11 @@ namespace CollimationCircles.Models
         public int ServerPort { get; set; }
 
         // Alpaca is the default; INDI devices are identified by name on their server.
-        public string ProviderId { get; init; } = AlpacaServerSetting.AlpacaProvider;
+        public string ProviderId { get; init; } = DeviceServerSetting.AlpacaProvider;
 
-        public bool IsIndi => ProviderId == AlpacaServerSetting.IndiProvider;
+        public bool IsIndi => ProviderId == DeviceServerSetting.IndiProvider;
 
-        public bool IsAlpaca => ProviderId == AlpacaServerSetting.AlpacaProvider;
+        public bool IsAlpaca => ProviderId == DeviceServerSetting.AlpacaProvider;
 
         public bool HasServer => !string.IsNullOrEmpty(ServerAddress);
 
