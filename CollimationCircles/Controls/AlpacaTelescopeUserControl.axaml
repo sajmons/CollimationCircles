@@ -19,7 +19,10 @@
                     VerticalAlignment="Center"
                     Margin="0,0,8,0"
                     Text="{DynamicResource Text.TelescopeMount}" />
-                <TextBlock VerticalAlignment="Center" Text="{Binding SelectedTelescopeMount.Name}" TextWrapping="Wrap" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding SelectedTelescopeMount.Name}" TextWrapping="Wrap"
+                           IsVisible="{Binding SelectedTelescopeMount, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock VerticalAlignment="Center" Text="{DynamicResource Text.DeviceNotAvailable}" TextWrapping="Wrap"
+                           IsVisible="{Binding SelectedTelescopeMount, Converter={x:Static ObjectConverters.IsNull}}" />
             </DockPanel>
 
             <Grid Grid.Row="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="2">

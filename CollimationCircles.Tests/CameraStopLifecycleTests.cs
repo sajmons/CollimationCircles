@@ -1,7 +1,5 @@
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
-using CommunityToolkit.Mvvm.Messaging;
 using OpenCvSharp;
 
 namespace CollimationCircles.Tests;
@@ -20,22 +18,22 @@ public class CameraStopLifecycleTests
         {
             var control = new FrameLifecycleTests.FakeControl();
             var service = new CameraService(control);
-            var camera = new Camera();
+            var camera = FrameLifecycleTests.FakeControl.NewCamera(1);
             var states = new StateObserver();
-            WeakReferenceMessenger.Default.Register<CameraStateMessage>(states, (r, m) => ((StateObserver)r).States.Add((m.Value, m.Failed)));
+            service.StateChanged += change => states.States.Add((change.State, change.Failed));
             try
             {
                 await service.Play(camera);
                 var generation = control.Generation;
                 using var frame = new Mat(1, 1, MatType.CV_8UC1, Scalar.All(12));
-                WeakReferenceMessenger.Default.Send(new MatMessage(frame, generation));
+                service.PublishFrame(generation, frame);
                 states.States.Clear();
                 control.StopBlock = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 var stop = service.Stop(camera);
                 Assert.False(stop.IsCompleted);
                 Assert.Equal(new[] { (CameraState.Stopping, false) }, states.States);
                 Assert.Null(service.GetLatestFrame());
-                WeakReferenceMessenger.Default.Send(new MatMessage(frame, generation));
+                service.PublishFrame(generation, frame);
                 Assert.Null(service.GetLatestFrame());
                 control.StopBlock.SetResult();
                 await stop;
@@ -44,7 +42,6 @@ public class CameraStopLifecycleTests
             finally
             {
                 control.StopBlock?.TrySetResult();
-                WeakReferenceMessenger.Default.UnregisterAll(states);
             }
         }, CancellationToken.None);
     }
@@ -60,9 +57,9 @@ public class CameraStopLifecycleTests
         {
             var control = new FrameLifecycleTests.FakeControl();
             var service = new CameraService(control);
-            var camera = new Camera();
+            var camera = FrameLifecycleTests.FakeControl.NewCamera(1);
             var states = new StateObserver();
-            WeakReferenceMessenger.Default.Register<CameraStateMessage>(states, (r, m) => ((StateObserver)r).States.Add((m.Value, m.Failed)));
+            service.StateChanged += change => states.States.Add((change.State, change.Failed));
             try
             {
                 await service.Play(camera);
@@ -88,7 +85,6 @@ public class CameraStopLifecycleTests
             }
             finally
             {
-                WeakReferenceMessenger.Default.UnregisterAll(states);
             }
         }, CancellationToken.None);
     }
@@ -109,9 +105,9 @@ public class CameraStopLifecycleTests
                 StopBlock = new(TaskCreationOptions.RunContinuationsAsynchronously)
             };
             var service = new CameraService(control);
-            var camera = new Camera();
+            var camera = FrameLifecycleTests.FakeControl.NewCamera(1);
             var states = new StateObserver();
-            WeakReferenceMessenger.Default.Register<CameraStateMessage>(states, (r, m) => ((StateObserver)r).States.Add((m.Value, m.Failed)));
+            service.StateChanged += change => states.States.Add((change.State, change.Failed));
             try
             {
                 var start = service.Play(camera);
@@ -137,7 +133,6 @@ public class CameraStopLifecycleTests
             finally
             {
                 control.StopBlock?.TrySetResult();
-                WeakReferenceMessenger.Default.UnregisterAll(states);
             }
         }, CancellationToken.None);
     }

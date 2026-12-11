@@ -1,10 +1,8 @@
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using System.ComponentModel;
 
 namespace CollimationCircles.ViewModels
@@ -36,11 +34,11 @@ namespace CollimationCircles.ViewModels
 
             this.streamViewModel.PropertyChanged += StreamViewModel_PropertyChanged;
 
-            WeakReferenceMessenger.Default.Register<CameraStateMessage>(this, (r, m) =>
+            cameraService.StateChanged += change =>
             {
-                IsPlaying = m.Value == CameraState.Playing;
+                IsPlaying = change.State == CameraState.Playing;
                 RefreshCameraContext();
-            });
+            };
 
             Title = $"{ResSvc.TryGetString("CollimationCircles")} - {ResSvc.TryGetString("CameraControls")}";
         }

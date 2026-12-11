@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace CollimationCircles.Services.Alpaca;
 
 // Telescope workflow over several Alpaca servers: one discovery session per server, a single active selection. Discovery, tracking, parking, optics, coordinates and manual motion all use provider features.
-internal sealed class ProviderTelescopeControlService : ITelescopeControlService, IAsyncDisposable
+internal sealed class ProviderTelescopeControlService : MountControlServiceBase, IAsyncDisposable
 {
     private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
     private static readonly TimeSpan DefaultDiscoveryRetryDelay = TimeSpan.FromSeconds(5);
@@ -22,20 +22,19 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
     private readonly IDeviceFeatureRegistry<IMountInfoFeature> infoFeatures;
     private readonly IDeviceFeatureRegistry<IMountMotionCommands> motionFeatures;
     private readonly TimeSpan discoveryRetryDelay;
-    private readonly object sync = new();
     private readonly ConditionalWeakTable<TelescopeMount, DiscoveryOrigin> discoveryOrigins = new();
     private readonly Dictionary<ConnectionIdentity, ServerSession> sessions = new();
     // The latest requested discovery per server; a discovery that is no longer the latest must not publish its session.
     private readonly Dictionary<ConnectionIdentity, long> requestedRevisions = new();
     private long revision;
     private Selection? selection;
-    // The selection whose manual motion has not been confirmed stopped; its connection outlives a disconnect so the stop can still be sent.
-    private Selection? motionSelection;
     private DeviceDiscoverySession? retainedSession;
+    // Taken from retainedSession when the pending motion is confirmed stopped, and disposed after the lock is released.
+    private DeviceDiscoverySession? sessionToRelease;
     private sealed record DiscoveryOrigin(long SessionRevision);
     private sealed record ServerSession(DeviceDiscoverySession Discovery, long Revision);
 
-    private sealed class Selection(TelescopeMount mount, ConnectionIdentity server, long sessionRevision, long endpointRevision, IDeviceProviderConnection connection, DeviceIdentity identity, long featureRevision, IMountStateFeature state, IMountInfoFeature info, IMountMotionCommands motion)
+    private sealed class Selection(TelescopeMount mount, ConnectionIdentity server, long sessionRevision, long endpointRevision, IDeviceProviderConnection connection, DeviceIdentity identity, long featureRevision, IMountStateFeature state, IMountInfoFeature info, IMountMotionCommands motion) : IMountTarget
     {
         public TelescopeMount Mount { get; } = mount;
         public ConnectionIdentity Server { get; } = server;
@@ -70,7 +69,7 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
         this.discoveryRetryDelay = discoveryRetryDelay;
     }
 
-    public async Task<List<TelescopeMount>> DiscoverMountsAsync(string address, int port)
+    public override async Task<List<TelescopeMount>> DiscoverMountsAsync(string address, int port)
     {
         var connectionIdentity = AlpacaDeviceProvider.Identity(address, port);
         long discoveryRevision;
@@ -131,7 +130,7 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
         return mounts.OrderBy(m => m.Name).ToList();
     }
 
-    public void SelectMount(TelescopeMount mount)
+    public override void SelectMount(TelescopeMount mount)
     {
         ArgumentNullException.ThrowIfNull(mount);
         var server = AlpacaDeviceProvider.Identity(mount.ServerAddress, mount.ServerPort);
@@ -154,8 +153,9 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
     }
 
     // Provider features reject requests made after the device list changed; the same device keeps working once its features are created again.
-    private void RefreshFeaturesLocked(Selection candidate)
+    protected override void RefreshFeaturesLocked(IMountTarget target)
     {
+        var candidate = (Selection)target;
         if (candidate.Connection is not AlpacaDeviceProvider.ProviderConnection alpaca) return;
         try
         {
@@ -174,7 +174,7 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
         }
     }
 
-    public void ClearSelectedMount()
+    public override void ClearSelectedMount()
     {
         List<DeviceDiscoverySession> released = [];
         lock (sync)
@@ -189,7 +189,7 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
         foreach (var previous in released) _ = DisposeQuietlyAsync(previous);
     }
 
-    public async Task ReleaseServerAsync(string address, int port)
+    public override async Task ReleaseServerAsync(string address, int port)
     {
         var server = AlpacaDeviceProvider.Identity(address, port);
         DeviceDiscoverySession? previous = null;
@@ -202,138 +202,28 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
         if (previous is not null) await DisposeQuietlyAsync(previous).ConfigureAwait(false);
     }
 
-    public async Task StartMotion(TelescopeDirection direction, double speed, CancellationToken token)
+    // The session of a selection whose motion has not been confirmed stopped outlives a disconnect so the stop can still be sent.
+    protected override void OnMotionStopConfirmedLocked()
     {
-        var selected = GetSelection();
-        token.ThrowIfCancellationRequested();
-        var catalog = await selected.Motion.GetMotionRatesAsync(token).ConfigureAwait(false);
-        var rate = SelectRate(catalog, speed);
-        var (northSouth, eastWest) = ToDirections(direction);
-        var request = catalog.CreateRequest(northSouth, eastWest, rate.Id);
-
-        bool hadPendingMotion;
-        lock (sync)
-        {
-            if (motionSelection is not null && !ReferenceEquals(motionSelection, selected))
-                throw new MotionNotStartedException("Previous telescope motion has not been stopped.");
-            hadPendingMotion = motionSelection is not null;
-            motionSelection = selected;
-        }
-
-        // An exception here does not prove that nothing was dispatched, so the motion stays pending until a stop is confirmed.
-        var dispatch = await selected.Motion.RequestStartAsync(request, token).ConfigureAwait(false);
-        if (dispatch == DeviceCommandDispatch.NotSent && !hadPendingMotion)
-            lock (sync)
-            {
-                if (ReferenceEquals(motionSelection, selected)) motionSelection = null;
-            }
-
-        EnsureCurrent(selected);
-        switch (dispatch)
-        {
-            case DeviceCommandDispatch.Accepted:
-                return;
-            case DeviceCommandDispatch.NotSent:
-                token.ThrowIfCancellationRequested();
-                throw new MotionNotStartedException("Telescope motion was not started.");
-            default:
-                throw new InvalidOperationException("Telescope motion start was not confirmed.");
-        }
+        sessionToRelease = retainedSession;
+        retainedSession = null;
     }
 
-    public async Task StopMotion()
+    protected override async Task AfterMotionStopConfirmedAsync()
     {
-        Selection target;
+        DeviceDiscoverySession? release;
         lock (sync)
         {
-            target = motionSelection ?? selection ?? throw new InvalidOperationException("No telescope mount is selected.");
-            RefreshFeaturesLocked(target);
-        }
-        var outcome = await MountStopCoordinator.StopAsync(target.Motion, CancellationToken.None).ConfigureAwait(false);
-        if (outcome != MountStopOutcome.Confirmed) throw new InvalidOperationException("Telescope motion could not be confirmed stopped.");
-
-        DeviceDiscoverySession? release = null;
-        lock (sync)
-        {
-            if (ReferenceEquals(motionSelection, target))
-            {
-                motionSelection = null;
-                release = retainedSession;
-                retainedSession = null;
-            }
+            release = sessionToRelease;
+            sessionToRelease = null;
         }
         if (release is not null) await DisposeQuietlyAsync(release).ConfigureAwait(false);
     }
 
-    // The nearest advertised rate on a logarithmic scale, because the speed list is a geometric series of sidereal multiples.
-    internal static MountMotionRate SelectRate(MountMotionRateCatalog catalog, double speed)
-    {
-        double target = Math.Log(Math.Max(TelescopeSpeedScale.ToMultiplier(speed), 1e-9));
-        var best = TelescopeSpeedScale.Multipliers
-            .Select(m => (Rate: catalog.Rates.FirstOrDefault(r => r.Id == AlpacaMountMotionFeatureAdapter.RateId(m)), Distance: Math.Abs(Math.Log(m) - target)))
-            .Where(c => c.Rate is not null)
-            .OrderBy(c => c.Distance)
-            .FirstOrDefault();
-        return best.Rate ?? throw new InvalidOperationException("The telescope advertises no motion rates.");
-    }
+    protected override IMountTarget? SelectedLocked => selection;
 
-    internal static (MountNorthSouthDirection NorthSouth, MountEastWestDirection EastWest) ToDirections(TelescopeDirection direction) => direction switch
-    {
-        TelescopeDirection.Up => (MountNorthSouthDirection.North, MountEastWestDirection.None),
-        TelescopeDirection.Down => (MountNorthSouthDirection.South, MountEastWestDirection.None),
-        TelescopeDirection.Right => (MountNorthSouthDirection.None, MountEastWestDirection.East),
-        TelescopeDirection.Left => (MountNorthSouthDirection.None, MountEastWestDirection.West),
-        TelescopeDirection.UpRight => (MountNorthSouthDirection.North, MountEastWestDirection.East),
-        TelescopeDirection.UpLeft => (MountNorthSouthDirection.North, MountEastWestDirection.West),
-        TelescopeDirection.DownRight => (MountNorthSouthDirection.South, MountEastWestDirection.East),
-        TelescopeDirection.DownLeft => (MountNorthSouthDirection.South, MountEastWestDirection.West),
-        _ => throw new ArgumentOutOfRangeException(nameof(direction))
-    };
-
-    public Task<bool> GetTrackingAsync() => RunAsync(s => s.State.ReadTrackingAsync(CancellationToken.None));
-
-    public Task SetTrackingAsync(bool tracking)
-    {
-        logger.Info("Alpaca PUT tracking={0}", tracking);
-        return RunAsync(s => s.State.SetTrackingAsync(tracking, CancellationToken.None));
-    }
-
-    public Task<bool> GetParkedAsync() => RunAsync(s => s.State.ReadParkedAsync(CancellationToken.None));
-
-    public Task ParkAsync() => RunAsync(s => s.State.ParkAsync(CancellationToken.None));
-
-    public Task UnparkAsync() => RunAsync(s => s.State.UnparkAsync(CancellationToken.None));
-
-    public async Task<(double? FocalLengthMm, double? ApertureMm)> GetOpticsAsync()
-    {
-        var optics = await RunAsync(s => s.Info.ReadOpticsAsync(CancellationToken.None)).ConfigureAwait(false);
-        logger.Info("Telescope optics: focal length={0} mm, aperture={1} mm", optics.FocalLengthMm, optics.ApertureMm);
-        return (optics.FocalLengthMm, optics.ApertureMm);
-    }
-
-    public async Task<(double? RightAscensionHours, double? DeclinationDegrees)> GetCoordinatesAsync()
-    {
-        var coordinates = await RunAsync(s => s.Info.ReadCoordinatesAsync(CancellationToken.None)).ConfigureAwait(false);
-        return (coordinates.RightAscensionHours, coordinates.DeclinationDegrees);
-    }
-
-    // A result is only returned while the selection and its endpoint are still the ones the request started with.
-    private async Task<T> RunAsync<T>(Func<Selection, Task<T>> request)
-    {
-        var selected = GetSelection();
-        var result = await request(selected).ConfigureAwait(false);
-        EnsureCurrent(selected);
-        return result;
-    }
-
-    private async Task RunAsync(Func<Selection, Task> request)
-    {
-        var selected = GetSelection();
-        await request(selected).ConfigureAwait(false);
-        EnsureCurrent(selected);
-    }
-
-    private Selection GetSelection()
+    // Requests use the selection only while it and its endpoint are still the ones the discovery published.
+    protected override IMountTarget GetSelection()
     {
         lock (sync)
         {
@@ -344,11 +234,11 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
         }
     }
 
-    private void EnsureCurrent(Selection candidate)
+    protected override void EnsureCurrent(IMountTarget target)
     {
         lock (sync)
         {
-            if (!IsCurrentLocked(candidate)) throw new InvalidOperationException("Telescope selection or endpoint changed.");
+            if (!IsCurrentLocked((Selection)target)) throw new InvalidOperationException("Telescope selection or endpoint changed.");
         }
     }
 
@@ -362,11 +252,13 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
         lock (sync)
         {
             selection = null;
-            motionSelection = null;
+            ClearMotionSelectionLocked();
             revision++;
             requestedRevisions.Clear();
             released.AddRange(sessions.Values.Select(server => server.Discovery));
             sessions.Clear();
+            if (sessionToRelease is not null) released.Add(sessionToRelease);
+            sessionToRelease = null;
             if (retainedSession is not null) released.Add(retainedSession);
             retainedSession = null;
         }
@@ -377,7 +269,7 @@ internal sealed class ProviderTelescopeControlService : ITelescopeControlService
     private DeviceDiscoverySession? RetireSessionLocked(DeviceDiscoverySession? old, long oldRevision)
     {
         if (old is null) return null;
-        if (motionSelection is { } moving && moving.SessionRevision == oldRevision)
+        if (MotionSelectionLocked is Selection moving && moving.SessionRevision == oldRevision)
         {
             var stale = retainedSession;
             retainedSession = old;

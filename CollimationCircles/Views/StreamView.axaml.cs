@@ -46,39 +46,41 @@ namespace CollimationCircles.Views
                 UpdateWindowPosition();
             });
 
-            WeakReferenceMessenger.Default.Register<CameraStateMessage>(this, (r, m) =>
-            {
-                if (m.Value is CameraState.Opening or CameraState.Stopping or CameraState.StopFailed or CameraState.Stopped)
-                {
-                    renderQueue.Clear();
-                    frameSize = null;
-                    if (frameImage is not null) frameImage.Source = null;
-                    if (frameGrid is not null) frameGrid.IsVisible = false;
-                    bitmap?.Dispose();
-                    bitmap = null;
-                }
-            });
-
-            WeakReferenceMessenger.Default.Register<MatMessage>(this, (r, m) =>
-            {
-                cameraService.TryUseGeneration(m.Generation, () =>
-                {
-                    var size = new PixelSize(m.Value.Width, m.Value.Height);
-                    var frame = m.Display ? m.Value.Clone() : null;
-                    if (renderQueue.Enqueue(new PendingFrameRenderQueue.Item(frame, size, m.Generation)))
-                    {
-                        Dispatcher.UIThread.Post(RenderPendingFrame, DispatcherPriority.Render);
-                    }
-                });
-            });
+            cameraService.StateChanged += OnCameraStateChanged;
+            cameraService.FrameReceived += OnFrameReceived;
 
             Opened += WebCamStreamWindow_Opened;
             Closed += StreamView_Closed;
         }
 
+        private void OnCameraStateChanged(CameraStateChange change)
+        {
+            if (change.State is CameraState.Opening or CameraState.Stopping or CameraState.StopFailed or CameraState.Stopped)
+            {
+                renderQueue.Clear();
+                frameSize = null;
+                if (frameImage is not null) frameImage.Source = null;
+                if (frameGrid is not null) frameGrid.IsVisible = false;
+                bitmap?.Dispose();
+                bitmap = null;
+            }
+        }
+
+        private void OnFrameReceived(CameraFrameNotice notice)
+        {
+            var size = new PixelSize(notice.Image.Width, notice.Image.Height);
+            var frame = notice.Display ? notice.Image.Clone() : null;
+            if (renderQueue.Enqueue(new PendingFrameRenderQueue.Item(frame, size, notice.Generation)))
+            {
+                Dispatcher.UIThread.Post(RenderPendingFrame, DispatcherPriority.Render);
+            }
+        }
+
         private void StreamView_Closed(object? sender, EventArgs e)
         {
             WeakReferenceMessenger.Default.UnregisterAll(this);
+            cameraService.StateChanged -= OnCameraStateChanged;
+            cameraService.FrameReceived -= OnFrameReceived;
             closed = true;
             renderQueue.Close();
 

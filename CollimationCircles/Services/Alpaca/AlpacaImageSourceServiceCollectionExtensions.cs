@@ -10,6 +10,7 @@ internal static class AlpacaImageSourceServiceCollectionExtensions
         services.AddSingleton<IDeviceFeatureAdapter<ICameraControlsFeature>, AlpacaCameraControlsFeatureAdapter>();
         services.AddSingleton<IAlpacaCameraControlsSource, AlpacaCameraControlsSource>();
         services.AddSingleton<IAlpacaCameraDiscovery, ProviderCameraDiscovery>();
+        services.AddSingleton<IAlpacaServerService, AlpacaServerService>();
         services.AddSingleton<IImageSourceProvider, AlpacaImageSourceProvider>();
         return services;
     }

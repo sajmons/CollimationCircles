@@ -201,11 +201,8 @@ public sealed class IndiMountTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var servers = CreateService();
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(),
-                new RoutedTelescopeControlService(new UnselectedTelescopeControl(), CreateMountService(servers)),
-                new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()),
-                new CameraService(new FrameLifecycleTests.FakeControl()),
-                Ioc.Default.GetRequiredService<IFocuserControlService>(), null, servers);
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(),
+                new RoutedTelescopeControlService(new UnselectedTelescopeControl(), CreateMountService(servers)), indiServers: servers);
             viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
@@ -244,11 +241,8 @@ public sealed class IndiMountTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var servers = CreateService();
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(),
-                new RoutedTelescopeControlService(new UnselectedTelescopeControl(), CreateMountService(servers)),
-                new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()),
-                new CameraService(new FrameLifecycleTests.FakeControl()),
-                Ioc.Default.GetRequiredService<IFocuserControlService>(), null, servers);
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(),
+                new RoutedTelescopeControlService(new UnselectedTelescopeControl(), CreateMountService(servers)), indiServers: servers);
             viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";

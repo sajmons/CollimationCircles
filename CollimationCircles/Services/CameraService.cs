@@ -1,10 +1,10 @@
 using CollimationCircles.Devices;
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
+using CollimationCircles.Services.Alpaca;
+using CollimationCircles.Services.Indi;
+using CollimationCircles.Services.ScreenCapturing;
 using Avalonia.Threading;
 using CommunityToolkit.Diagnostics;
-using CommunityToolkit.Mvvm.DependencyInjection;
-using CommunityToolkit.Mvvm.Messaging;
 using OpenCvSharp;
 using System;
 using System.Globalization;
@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace CollimationCircles.Services
 {
-    internal class CameraService : ICameraService, IBufferedCameraFrameSource
+    internal class CameraService : ICameraService, IBufferedCameraFrameSource, IImageFrameSink
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
@@ -22,13 +22,12 @@ namespace CollimationCircles.Services
 
         private static long nextGeneration;
         private readonly object frameSync = new();
-        private readonly ICameraControlService? controlService;
+        private readonly Func<IImageSourceProviderRegistry> imageSources;
         private readonly ImageFrameBuffer frameBuffer = new();
         private ImageFrameBuffer.Session? frameSession;
         private long frameSequence;
         private Task queueTail = Task.CompletedTask;
-        private Camera? activeCamera;
-        private Camera? unconfirmedCamera;
+        private IImageSourceSession? imageSession;
         private long generation;
         private bool active;
         private bool stopUnconfirmed;
@@ -37,26 +36,53 @@ namespace CollimationCircles.Services
         public string FullAddress { get; set; } = string.Empty;
         public bool IsPlaying { get; private set; }
 
-        public CameraService() : this(null) { }
+        public event Action<CameraStateChange>? StateChanged;
+        public event Action<CameraFrameNotice>? FrameReceived;
+        public event Action<CameraCaptureProgress>? CaptureProgressChanged;
+        public event Action<double>? PixelSizeReported;
 
-        internal CameraService(ICameraControlService? controlService)
+        internal CameraService(IImageSourceProviderRegistry imageSources)
+            : this(() => imageSources ?? throw new ArgumentNullException(nameof(imageSources)))
         {
-            this.controlService = controlService;
-            WeakReferenceMessenger.Default.Register<MatMessage>(this, (r, m) =>
+        }
+
+        // The registry is resolved on first use because its providers report back to this service.
+        internal CameraService(Func<IImageSourceProviderRegistry> imageSources)
+        {
+            this.imageSources = imageSources ?? throw new ArgumentNullException(nameof(imageSources));
+        }
+
+        public void PublishFrame(long expected, Mat frame, long sequence = 0, int binning = 0, bool display = true)
+        {
+            ArgumentNullException.ThrowIfNull(frame);
+            ArgumentOutOfRangeException.ThrowIfNegative(sequence);
+            TryUseGeneration(expected, () =>
             {
-                var service = (CameraService)r;
-                service.TryUseGeneration(m.Generation, () =>
-                {
-                    if (m.Value.Empty()) return;
-                    if (m.Sequence < 0) throw new ArgumentOutOfRangeException(nameof(m.Sequence));
-                    var sequence = m.Sequence > 0 ? m.Sequence : checked(service.frameSequence + 1);
-                    var result = service.frameBuffer.Publish(service.frameSession!, sequence, m.Value, m.Binning);
-                    if (result == ImageFramePublishResult.Published)
-                    {
-                        service.frameSequence = sequence;
-                    }
-                });
+                if (frame.Empty()) return;
+                var next = sequence > 0 ? sequence : checked(frameSequence + 1);
+                var result = frameBuffer.Publish(frameSession!, next, frame, binning);
+                if (result != ImageFramePublishResult.Published) return;
+                frameSequence = next;
+                FrameReceived?.Invoke(new CameraFrameNotice(frame, expected, display));
             });
+        }
+
+        public void ReportProgress(long expected, CameraCaptureProgress progress)
+        {
+            ArgumentNullException.ThrowIfNull(progress);
+            RunOnUi(() => TryUseGeneration(expected, () => CaptureProgressChanged?.Invoke(progress)));
+        }
+
+        public void ReportPixelSize(long expected, double micrometers)
+        {
+            if (micrometers <= 0) return;
+            RunOnUi(() => TryUseGeneration(expected, () => PixelSizeReported?.Invoke(micrometers)));
+        }
+
+        private static void RunOnUi(Action action)
+        {
+            if (Dispatcher.UIThread.CheckAccess()) action();
+            else Dispatcher.UIThread.Post(action);
         }
 
         private long ChangeGeneration(bool isActive)
@@ -93,26 +119,22 @@ namespace CollimationCircles.Services
 
         private void SendCameraState(long expected, CameraState state, bool isActive, bool failed = false)
         {
-            void Send()
+            RunOnUi(() =>
             {
                 lock (frameSync)
                 {
                     if (generation != expected || active != isActive) return;
-                    WeakReferenceMessenger.Default.Send(new CameraStateMessage(state, failed));
+                    StateChanged?.Invoke(new CameraStateChange(state, failed));
                 }
-            }
-
-            if (Dispatcher.UIThread.CheckAccess()) Send();
-            else Dispatcher.UIThread.Post(Send);
+            });
         }
 
         // Registers generation change and queue position atomically, so operations run strictly in call order.
-        private (long Generation, Task Previous, TaskCompletionSource Done) Enqueue(bool isActive, Camera? startedCamera)
+        private (long Generation, Task Previous, TaskCompletionSource Done) Enqueue(bool isActive)
         {
             lock (frameSync)
             {
                 var id = ChangeGeneration(isActive);
-                if (startedCamera is not null) activeCamera = startedCamera;
                 var previous = queueTail;
                 var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 queueTail = done.Task;
@@ -120,12 +142,10 @@ namespace CollimationCircles.Services
             }
         }
 
-        private ICameraControlService Control => controlService ?? Ioc.Default.GetRequiredService<ICameraControlService>();
-
         public async Task Play(Camera camera)
         {
             Guard.IsNotNull(camera);
-            var (current, previous, done) = Enqueue(true, camera);
+            var (current, previous, done) = Enqueue(true);
             SendCameraState(current, CameraState.Opening, true);
             await previous;
             try
@@ -141,7 +161,7 @@ namespace CollimationCircles.Services
                         return;
                     }
                 }
-                await Control.StartCamera(camera, current);
+                await StartSourceAsync(camera, current);
                 if (TryUseGeneration(current, () => IsPlaying = true))
                     SendCameraState(current, CameraState.Playing, true);
             }
@@ -156,14 +176,13 @@ namespace CollimationCircles.Services
                         cleanupGeneration = ChangeGeneration(false);
                     }
                     stopUnconfirmed = true;
-                    unconfirmedCamera = camera;
                 }
                 if (cleanupGeneration is long stopping)
                     SendCameraState(stopping, CameraState.Stopping, false);
                 try
                 {
-                    await Control.StopCamera(camera);
-                    lock (frameSync) { stopUnconfirmed = false; unconfirmedCamera = null; }
+                    await StopSourceAsync();
+                    lock (frameSync) stopUnconfirmed = false;
                     if (cleanupGeneration is long stopped)
                         SendCameraState(stopped, CameraState.Stopped, false, failed: true);
                 }
@@ -183,30 +202,19 @@ namespace CollimationCircles.Services
         public async Task Stop(Camera camera)
         {
             Guard.IsNotNull(camera);
-            var (stopped, previous, done) = Enqueue(false, null);
+            var (stopped, previous, done) = Enqueue(false);
             SendCameraState(stopped, CameraState.Stopping, false);
             await previous;
             try
             {
-                // A failed earlier stop must be retried on the camera that failed, not on the one passed now.
-                Camera? pending;
-                lock (frameSync) pending = unconfirmedCamera;
-                if (pending is not null && !ReferenceEquals(pending, camera))
-                {
-                    await Control.StopCamera(pending);
-                    lock (frameSync) unconfirmedCamera = camera;
-                }
-                await Control.StopCamera(camera);
-                lock (frameSync) { stopUnconfirmed = false; unconfirmedCamera = null; }
+                // Whichever source is running must stop, even if the selection changed while playing.
+                await StopSourceAsync();
+                lock (frameSync) stopUnconfirmed = false;
                 SendCameraState(stopped, CameraState.Stopped, false);
             }
             catch (Exception ex)
             {
-                lock (frameSync)
-                {
-                    stopUnconfirmed = true;
-                    unconfirmedCamera ??= camera;
-                }
+                lock (frameSync) stopUnconfirmed = true;
                 logger.Error(ex, "Failed to stop camera");
                 SendCameraState(stopped, CameraState.StopFailed, false, failed: true);
                 throw;
@@ -217,7 +225,7 @@ namespace CollimationCircles.Services
             }
         }
 
-        public void ReportCaptureFailure(long expected)
+        public void ReportFailure(long expected)
         {
             long stopped;
             lock (frameSync)
@@ -225,10 +233,10 @@ namespace CollimationCircles.Services
                 if (!active || generation != expected) return;
                 stopped = ChangeGeneration(false);
                 stopUnconfirmed = true;
-                unconfirmedCamera ??= activeCamera;
             }
             SendCameraState(stopped, CameraState.StopFailed, false, failed: true);
         }
+
         public Mat? GetLatestFrame() => GetLatestFrame(out _);
 
         public Mat? GetLatestFrame(out long frameGeneration)
@@ -267,11 +275,76 @@ namespace CollimationCircles.Services
             }
         }
 
+        public void SetControl(ControlType control, double value, Camera camera)
+        {
+            Guard.IsNotNull(camera);
+            Guard.IsTrue(camera.IsPlaying);
+
+            logger.Info($"Dispatching camera control set: camera='{camera.Name}', api={camera.ProviderId}, control={control}, value={value}");
+            if (Volatile.Read(ref imageSession) is ICameraImageSession session)
+            {
+                session.SetControl(control, value);
+            }
+            else
+            {
+                logger.Info($"Camera control set ignored, no active camera session: control={control}");
+            }
+        }
+
+        private static ImageSourceIdentity SourceOf(Camera camera) => camera.ProviderId switch
+        {
+            AlpacaServerSetting.AlpacaProvider => AlpacaCameraIdentity.ImageSource(camera),
+            AlpacaServerSetting.IndiProvider => IndiCameraIdentity.ImageSource(camera),
+            Camera.ScreenCaptureProvider => ScreenCaptureImageSourceProvider.SourceIdentity,
+            _ => throw new InvalidOperationException($"Unsupported camera source: {camera.ProviderId}.")
+        };
+
+        private async Task StartSourceAsync(Camera camera, long expected)
+        {
+            var source = SourceOf(camera);
+            await StopSourceAsync();
+
+            var session = await imageSources().OpenAsync(source, CancellationToken.None);
+            imageSession = session;
+            await session.StartAsync(expected, CancellationToken.None);
+            if (session is not ICameraImageSession imageSessionControls) return;
+
+            if (camera.IsAlpaca)
+            {
+                // The session resolved the current device number itself; a renumbered camera keeps its identity.
+                var previousNumber = camera.DeviceNumber;
+                AlpacaCameraIdentity.UpdateEndpoint(camera, imageSessionControls.DeviceNumber);
+                if (previousNumber != camera.DeviceNumber)
+                {
+                    logger.Info($"Alpaca device number for '{camera.Name}' changed from {previousNumber} to {camera.DeviceNumber}");
+                }
+            }
+            camera.Controls = CameraControlsBuilder.Build(camera, imageSessionControls.Capabilities);
+        }
+
+        private async Task StopSourceAsync()
+        {
+            var session = Interlocked.Exchange(ref imageSession, null);
+            if (session is null) return;
+
+            try
+            {
+                await session.StopAsync(CancellationToken.None);
+            }
+            catch
+            {
+                // An unconfirmed stop keeps the session so the next stop can retry it.
+                Interlocked.CompareExchange(ref imageSession, session, null);
+                throw;
+            }
+            await session.DisposeAsync();
+        }
+
         public string DefaultAddress(Camera camera)
         {
             Guard.IsNotNull(camera);
 
-            if (camera.APIType == APIType.Alpaca)
+            if (camera.IsAlpaca)
             {
                 var host = string.IsNullOrWhiteSpace(camera.ServerAddress)
                     ? DefaultAlpacaHost

@@ -7,7 +7,7 @@ namespace CollimationCircles.Models
     public partial class CameraControl(ControlType controlName, Camera camera) : ObservableObject, ICameraControl
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private readonly ICameraControlService cameraControlService = Ioc.Default.GetRequiredService<ICameraControlService>();
+        private readonly ICameraService cameraService = Ioc.Default.GetRequiredService<ICameraService>();
         private bool suppressCameraDispatch;
         public ControlType Name { get; set; } = controlName;
         public double Min { get; set; }
@@ -68,7 +68,7 @@ namespace CollimationCircles.Models
 
             if (_camera is not null && _camera.IsPlaying)
             {
-                cameraControlService.Set(Name, newValue, _camera);
+                cameraService.SetControl(Name, newValue, _camera);
             }
             else
             {

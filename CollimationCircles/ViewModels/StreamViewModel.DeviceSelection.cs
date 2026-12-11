@@ -171,7 +171,7 @@ namespace CollimationCircles.ViewModels
             try
             {
                 var devices = TelescopeMounts.Cast<DiscoveredDevice>()
-                    .Concat(CameraList.Where(camera => camera.APIType is APIType.Alpaca or APIType.Indi))
+                    .Concat(CameraList.Where(camera => !camera.IsScreenCapture))
                     .Concat(Focusers)
                     .Where(device => device.IsConnected && (indi ? device.IsOnIndiServer(address, port) : device.IsOnServer(address, port)))
                     .ToArray();

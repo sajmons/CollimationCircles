@@ -34,7 +34,7 @@ public class OverlayAlignmentGenerationTests
                 settings.MainWindowHeight = 200;
                 settings.GlobalOffsetX = 0;
                 settings.GlobalOffsetY = 0;
-                var source = new CollimationCircles.Models.Camera();
+                var source = FrameLifecycleTests.FakeControl.NewCamera(1);
                 service.Play(source).GetAwaiter().GetResult();
                 var generation = camera.Generation;
                 var align = typeof(CollimationAnalysisViewModel).GetMethod("AutoAlignOverlays", BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -189,7 +189,7 @@ public class OverlayAlignmentGenerationTests
             var control = new FrameLifecycleTests.FakeControl();
             var service = new CollimationCircles.Services.CameraService(control);
             var analysis = new CollimationAnalysisViewModel(settings, new CameraFrameSource(service, () => null), new ScrewCalibrationViewModel());
-            var source = new CollimationCircles.Models.Camera();
+            var source = FrameLifecycleTests.FakeControl.NewCamera(1);
             try
             {
                 await service.Play(source);

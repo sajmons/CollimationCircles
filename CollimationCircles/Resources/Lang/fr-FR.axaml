@@ -244,6 +244,7 @@
     <system:String x:Key="Text.DefaultFocuserName">Focuser {0}</system:String>
     <system:String x:Key="Text.FocuserControls">Contrôle du focuser</system:String>
     <system:String x:Key="Text.FocuserDevice">Focuser :</system:String>
+    <system:String x:Key="Text.DeviceNotAvailable">Appareil non disponible</system:String>
     <system:String x:Key="Text.FocuserIn">◀ Rentrer</system:String>
     <system:String x:Key="Text.FocuserOut">Sortir ▶</system:String>
     <system:String x:Key="Text.FocuserHalt">Arrêt</system:String>

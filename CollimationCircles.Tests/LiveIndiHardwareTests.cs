@@ -1,9 +1,7 @@
 using CollimationCircles.Devices;
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CollimationCircles.Services.Indi;
-using CommunityToolkit.Mvvm.Messaging;
 using OpenCvSharp;
 using Xunit.Abstractions;
 
@@ -146,41 +144,43 @@ public sealed class LiveIndiHardwareTests(ITestOutputHelper output)
         var connectedHere = await EnsureConnectedAsync(servers, host, port, info);
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
-            var imageSources = new ImageSourceProviderRegistry([new IndiImageSourceProvider(servers)]);
-            var control = new CameraControlService(imageSources, screenCapture: null);
-            var camera = new Camera { Name = info.Name, APIType = APIType.Indi, ProviderId = AlpacaServerSetting.IndiProvider, ServerAddress = host, ServerPort = port };
-            const long generation = 7_002_001;
-            var frames = new List<string>();
-            var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var recipient = new object();
-            WeakReferenceMessenger.Default.Register<MatMessage>(recipient, (_, message) =>
-            {
-                if (message.Generation != generation) return;
-                using var gray = new Mat();
-                var mat = message.Value;
-                if (mat.Channels() == 1) mat.CopyTo(gray); else Cv2.CvtColor(mat, gray, ColorConversionCodes.BGR2GRAY);
-                Cv2.MinMaxLoc(gray, out double min, out double max);
-                var mean = Cv2.Mean(gray).Val0;
-                lock (frames) frames.Add($"frame #{message.Sequence}: {mat.Width}x{mat.Height} type={mat.Type()} binning={message.Binning} min={min} max={max} mean={mean:F1}");
-                first.TrySetResult();
-            });
-            try
-            {
-                await control.StartCamera(camera, generation);
-                foreach (var item in camera.Controls) output.WriteLine($"Camera control {item.Name}: value={item.Value} min={item.Min} max={item.Max}");
-                await first.Task.WaitAsync(TimeSpan.FromSeconds(90));
-                lock (frames) foreach (var frame in frames) output.WriteLine(frame);
-                var stopped = control.StopCamera(camera);
-                Assert.Same(stopped, await Task.WhenAny(stopped, Task.Delay(TimeSpan.FromSeconds(30))));
-                await stopped;
-                output.WriteLine("Camera stopped.");
-            }
-            finally
-            {
-                WeakReferenceMessenger.Default.Unregister<MatMessage>(recipient);
-            }
+            var sink = new StatsSink();
+            var imageSources = new ImageSourceProviderRegistry([new IndiImageSourceProvider(servers, sink)]);
+            var control = new CameraService(imageSources);
+            var camera = new Camera { Name = info.Name, ProviderId = AlpacaServerSetting.IndiProvider, ServerAddress = host, ServerPort = port };
+            await control.Play(camera);
+            foreach (var item in camera.Controls) output.WriteLine($"Camera control {item.Name}: value={item.Value} min={item.Min} max={item.Max}");
+            await sink.First.WaitAsync(TimeSpan.FromSeconds(90));
+            foreach (var frame in sink.Frames) output.WriteLine(frame);
+            var stopped = control.Stop(camera);
+            Assert.Same(stopped, await Task.WhenAny(stopped, Task.Delay(TimeSpan.FromSeconds(30))));
+            await stopped;
+            output.WriteLine("Camera stopped.");
             return true;
         }, CancellationToken.None);
         if (connectedHere) await servers.SetDeviceConnectionAsync(host, port, info.Name, false, CancellationToken.None);
+    }
+
+    private sealed class StatsSink : IImageFrameSink
+    {
+        private readonly List<string> frames = [];
+        private readonly TaskCompletionSource first = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task First => first.Task;
+        public string[] Frames { get { lock (frames) return frames.ToArray(); } }
+
+        public void PublishFrame(long frameGeneration, Mat mat, long sequence = 0, int binning = 0, bool display = true)
+        {
+            using var gray = new Mat();
+            if (mat.Channels() == 1) mat.CopyTo(gray); else Cv2.CvtColor(mat, gray, ColorConversionCodes.BGR2GRAY);
+            Cv2.MinMaxLoc(gray, out double min, out double max);
+            var mean = Cv2.Mean(gray).Val0;
+            lock (frames) frames.Add($"frame #{sequence}: {mat.Width}x{mat.Height} type={mat.Type()} binning={binning} min={min} max={max} mean={mean:F1}");
+            first.TrySetResult();
+        }
+
+        public void ReportProgress(long frameGeneration, CameraCaptureProgress progress) { }
+        public void ReportPixelSize(long frameGeneration, double micrometers) { }
+        public void ReportFailure(long frameGeneration) { }
     }
 }

@@ -1,6 +1,4 @@
-using CollimationCircles.Messages;
 using CollimationCircles.Services;
-using CommunityToolkit.Mvvm.Messaging;
 using OpenCvSharp;
 
 namespace CollimationCircles.Tests;
@@ -10,7 +8,7 @@ public class CameraServiceGuardTests
     [Fact]
     public async Task EmptyFrameBuffer_ReturnsNullFrameAndNullSnapshot()
     {
-        var service = new CameraService();
+        var service = new CameraService(new FrameLifecycleTests.FakeControl());
 
         using var latest = service.GetLatestFrame();
         var snapshot = await service.TakeSnapshotImageAsync();
@@ -25,10 +23,10 @@ public class CameraServiceGuardTests
         var (service, control, camera) = await FrameLifecycleTests.StartAsync();
 
         using var first = NewMonoFrame(3);
-        WeakReferenceMessenger.Default.Send(new MatMessage(first, control.Generation));
+        service.PublishFrame(control.Generation, first);
 
         using var second = NewMonoFrame(9);
-        WeakReferenceMessenger.Default.Send(new MatMessage(second, control.Generation));
+        service.PublishFrame(control.Generation, second);
 
         using var latest = service.GetLatestFrame();
 
@@ -43,7 +41,7 @@ public class CameraServiceGuardTests
         var (service, control, camera) = await FrameLifecycleTests.StartAsync();
 
         using var source = NewMonoFrame(12);
-        WeakReferenceMessenger.Default.Send(new MatMessage(source, control.Generation));
+        service.PublishFrame(control.Generation, source);
 
         using var firstRead = service.GetLatestFrame();
         Assert.NotNull(firstRead);
@@ -61,7 +59,7 @@ public class CameraServiceGuardTests
         var (service, control, camera) = await FrameLifecycleTests.StartAsync();
 
         using var frame = NewMonoFrame(42);
-        WeakReferenceMessenger.Default.Send(new MatMessage(frame, control.Generation));
+        service.PublishFrame(control.Generation, frame);
 
         var snapshotBytes = await service.TakeSnapshotImageAsync();
 

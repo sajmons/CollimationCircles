@@ -19,8 +19,7 @@ public class DeviceEndpointChangeTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var status = new PausedStatus("unused", false);
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(), status,
-                new CameraService(new FrameLifecycleTests.FakeControl()));
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), status: status);
             var selected = Camera(1);
             var peer = Camera(2);
             selected.ConnectionStatus = null;
@@ -65,8 +64,7 @@ public class DeviceEndpointChangeTests
         {
             var status = new PausedStatus(stage, fail);
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(), status,
-                new CameraService(new FrameLifecycleTests.FakeControl()));
+            var viewModel = TestViewModel.Create(notifications, status: status);
             var camera = Camera(1);
             using var concurrency = new SemaphoreSlim(1);
             try
@@ -122,8 +120,7 @@ public class DeviceEndpointChangeTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var status = new SequenceStatus(true, false, true, false, false, false);
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(), status,
-                new CameraService(new FrameLifecycleTests.FakeControl()));
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), status: status);
             var camera = Camera(1);
             camera.ConnectionStatus = null;
             using var concurrency = new SemaphoreSlim(1);
@@ -149,7 +146,6 @@ public class DeviceEndpointChangeTests
 
     private static Camera Camera(int number) => new()
     {
-        APIType = APIType.Alpaca,
         DeviceNumber = number,
         AlpacaUniqueId = "same-camera",
         ServerAddress = "localhost",

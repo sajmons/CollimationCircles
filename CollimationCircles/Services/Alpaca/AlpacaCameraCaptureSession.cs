@@ -1,11 +1,9 @@
 using ASCOM.Alpaca.Clients;
 using ASCOM.Common.Alpaca;
 using CollimationCircles.Devices;
-using CollimationCircles.Messages;
 using CollimationCircles.Extensions;
 using CollimationCircles.Models;
 using CommunityToolkit.Mvvm.DependencyInjection;
-using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -32,7 +30,7 @@ namespace CollimationCircles.Services.Alpaca
         private readonly AlpacaCameraTarget target;
         private readonly IAlpacaCameraControlsSource controlsSource;
         private readonly IAlpacaCameraDiscovery discovery;
-
+        private readonly IImageFrameSink sink;
         private readonly SemaphoreSlim gate = new(1, 1);
         private readonly object sync = new();
         private bool requiresStop;
@@ -51,12 +49,13 @@ namespace CollimationCircles.Services.Alpaca
         private bool driverPrefersBinnedRoi;
         private BayerPatternMode effectiveBayerPattern = BayerPatternMode.None;
 
-        public AlpacaCameraCaptureSession(ImageSourceIdentity identity, AlpacaCameraTarget target, IAlpacaCameraControlsSource controlsSource, IAlpacaCameraDiscovery discovery)
+        public AlpacaCameraCaptureSession(ImageSourceIdentity identity, AlpacaCameraTarget target, IAlpacaCameraControlsSource controlsSource, IAlpacaCameraDiscovery discovery, IImageFrameSink sink)
         {
             this.identity = identity ?? throw new ArgumentNullException(nameof(identity));
             this.target = target ?? throw new ArgumentNullException(nameof(target));
             this.controlsSource = controlsSource ?? throw new ArgumentNullException(nameof(controlsSource));
             this.discovery = discovery ?? throw new ArgumentNullException(nameof(discovery));
+            this.sink = sink ?? throw new ArgumentNullException(nameof(sink));
         }
 
         public ImageSourceIdentity Identity => identity;
@@ -193,13 +192,7 @@ namespace CollimationCircles.Services.Alpaca
             }
 
             logger.Info($"Camera pixel size={pixelUm} um, binning={bin}");
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                var settings = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<CollimationCircles.ViewModels.SettingsViewModel>();
-                if (settings is null || pixelUm <= 0) return;
-                CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<ICameraService>()
-                    .TryUseGeneration(generation, () => settings.CameraPixelSizeUm = pixelUm);
-            });
+            sink.ReportPixelSize(generation, pixelUm);
         }
 
         private void ResolveImageMetadata(AlpacaCamera dev)
@@ -696,7 +689,7 @@ namespace CollimationCircles.Services.Alpaca
                     if (frame is not null)
                     {
                         frameSequence = checked(frameSequence + 1);
-                        WeakReferenceMessenger.Default.Send(new MatMessage(frame, generation, sequence: frameSequence, binning: frameBinning));
+                        sink.PublishFrame(generation, frame, frameSequence, frameBinning);
                     }
                     else
                     {
@@ -713,7 +706,7 @@ namespace CollimationCircles.Services.Alpaca
             {
                 logger.Error(ex, "Alpaca capture loop failed");
                 PublishCaptureProgress(generation, CameraCaptureStage.Idle, 0, Res("CaptureFailed"), false);
-                CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<ICameraService>().ReportCaptureFailure(generation);
+                sink.ReportFailure(generation);
             }
         }
 
@@ -737,10 +730,9 @@ namespace CollimationCircles.Services.Alpaca
             return await download;
         }
 
-        private static void PublishCaptureProgress(long generation, CameraCaptureStage stage, double progress, string status, bool isActive)
+        private void PublishCaptureProgress(long generation, CameraCaptureStage stage, double progress, string status, bool isActive)
         {
-            WeakReferenceMessenger.Default.Send(new CameraCaptureProgressMessage(
-                new CameraCaptureProgress(stage, Math.Clamp(progress, 0, 1), status, isActive), generation));
+            sink.ReportProgress(generation, new CameraCaptureProgress(stage, Math.Clamp(progress, 0, 1), status, isActive));
         }
 
         private static bool IsNoImageAvailable(ASCOM.DriverException ex)

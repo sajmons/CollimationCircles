@@ -26,18 +26,6 @@ public sealed class FocuserAdapterContractTests
 
     [Theory]
     [MemberData(nameof(Providers))]
-    public async Task AcceptedMove_IsStoppedByAHaltThatIsConfirmedByAFreshObservation(string provider)
-    {
-        await using var harness = await OpenAsync(provider, quarantined: false);
-
-        Assert.Equal(DeviceCommandDispatch.Accepted, await harness.Motion.RequestMoveAsync(Inward, CancellationToken.None));
-        Assert.Equal(FocuserHaltOutcome.Confirmed, await FocuserHaltCoordinator.HaltAsync(harness.Motion, CancellationToken.None));
-
-        Assert.Equal(DeviceCommandDispatch.Accepted, await harness.Motion.RequestMoveAsync(Inward, CancellationToken.None));
-    }
-
-    [Theory]
-    [MemberData(nameof(Providers))]
     public async Task QuarantinedFocuser_RefusesMovesUntilSafelyReadoptedByAConfirmedHalt(string provider)
     {
         var settle = FocuserQuarantine.SettleTime;

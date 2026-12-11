@@ -1,14 +1,13 @@
 using Avalonia.Threading;
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
+using CollimationCircles.Services.Alpaca;
 using CollimationCircles.Services.Indi;
 using CollimationCircles.Services.ScreenCapturing;
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using HanumanInstitute.MvvmDialogs;
 using System;
 using System.Collections.Generic;
@@ -23,7 +22,7 @@ namespace CollimationCircles.ViewModels
     public partial class StreamViewModel : BaseViewModel, IViewClosed
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private readonly ICameraControlService cameraControlService;
+        private readonly IAlpacaServerService alpacaServerService;
         private readonly IIndiServerService? indiServerService;
         private readonly ICameraService cameraService;
         private readonly ITelescopeControlService telescopeControlService;
@@ -55,7 +54,7 @@ namespace CollimationCircles.ViewModels
         }
 
         public bool CanControlCamera => SelectedCamera?.CanOperate is true &&
-            (SelectedCamera.APIType is not (APIType.Alpaca or APIType.Indi) || ServerOf(SelectedCamera)?.IsConnected is true);
+            (SelectedCamera.IsScreenCapture || ServerOf(SelectedCamera)?.IsConnected is true);
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(BinningIncreaseCommand))]
@@ -78,7 +77,7 @@ namespace CollimationCircles.ViewModels
 
         public bool HasCameras => CameraList.Count > 0;
 
-        public IEnumerable<Camera> AlpacaCameras => CameraList.Where(camera => camera.APIType is APIType.Alpaca);
+        public IEnumerable<Camera> AlpacaCameras => CameraList.Where(camera => camera.IsAlpaca);
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(PlayPauseCommand))]
@@ -177,7 +176,7 @@ namespace CollimationCircles.ViewModels
         {
         }
 
-        internal StreamViewModel(INotificationService notificationService, ITelescopeControlService telescopeClient, IDeviceStatusService statusService, ICameraService cameraService, IFocuserControlService focuserControlService, ICameraControlService? cameraControlService = null, IIndiServerService? indiServerService = null)
+        internal StreamViewModel(INotificationService notificationService, ITelescopeControlService telescopeClient, IDeviceStatusService statusService, ICameraService cameraService, IFocuserControlService focuserControlService, IAlpacaServerService? alpacaServerService = null, IIndiServerService? indiServerService = null)
         {
             this.notificationService = notificationService;
             this.indiServerService = indiServerService ?? Ioc.Default.GetService<IIndiServerService>();
@@ -187,7 +186,7 @@ namespace CollimationCircles.ViewModels
             captureProgressText = ResSvc.TryGetString("WaitingForFrame");
             this.cameraService = cameraService ?? throw new ArgumentNullException(nameof(cameraService));
             this.settingsViewModel = Ioc.Default.GetRequiredService<SettingsViewModel>();
-            this.cameraControlService = cameraControlService ?? Ioc.Default.GetRequiredService<ICameraControlService>();
+            this.alpacaServerService = alpacaServerService ?? Ioc.Default.GetRequiredService<IAlpacaServerService>();
             FullAddress = this.cameraService.FullAddress;
 
             PinVideoWindowToMainWindow = settingsViewModel.PinVideoWindowToMainWindow;
@@ -200,76 +199,22 @@ namespace CollimationCircles.ViewModels
                 }
             }
 
-            WeakReferenceMessenger.Default.Register<CameraStateMessage>(this, (r, m) =>
+            this.cameraService.StateChanged += OnCameraStateChanged;
+            this.cameraService.CaptureProgressChanged += progress =>
             {
-                switch (m.Value)
-                {
-                    case CameraState.Opening:
-                        IsCaptureProgressVisible = false;
-                        if (SelectedCamera is not null)
-                        {
-                            SelectedCamera.OperationError = false;
-                            SelectedCamera.LocalOperationInProgress = true;
-                        }
-                        MediaPlayer_Opening();
-                        break;
-                    case CameraState.Stopping:
-                        IsCaptureProgressVisible = false;
-                        if (SelectedCamera is not null)
-                        {
-                            SelectedCamera.LocalOperationInProgress = true;
-                        }
-                        break;
-                    case CameraState.StopFailed:
-                        if (SelectedCamera is not null)
-                        {
-                            SelectedCamera.LocalOperationInProgress = false;
-                            SelectedCamera.OperationError = true;
-                        }
-                        notificationService.ShowError(ResSvc.TryGetString("ImageSource"), ResSvc.TryGetString("CaptureStopUnconfirmed"));
-                        break;
-                    case CameraState.Stopped:
-                        IsCaptureProgressVisible = false;
-                        if (SelectedCamera is not null)
-                        {
-                            SelectedCamera.LocalOperationInProgress = false;
-                            SelectedCamera.OperationError = m.Failed;
-                        }
-                        if (m.Failed)
-                        {
-                            notificationService.ShowError(ResSvc.TryGetString("ImageSource"), ResSvc.TryGetString("CaptureFailed"));
-                        }
-                        MediaPlayer_Closed();
-                        break;
-                    case CameraState.Playing:
-                        if (SelectedCamera is not null)
-                        {
-                            SelectedCamera.LocalOperationInProgress = false;
-                        }
-                        MediaPlayer_Playing();
-                        break;
-                }
-                PlayPauseCommand.NotifyCanExecuteChanged();
-            });
-
-            WeakReferenceMessenger.Default.Register<CameraCaptureProgressMessage>(this, (r, m) =>
-            {
-                Dispatcher.UIThread.Post(() => cameraService.TryUseGeneration(m.Generation, () =>
-                {
-                    var progress = m.Value;
-                    IsCaptureProgressVisible = true;
-                    IsCaptureProgressIndeterminate = progress.Stage == CameraCaptureStage.Downloading;
-                    CaptureProgressValue = progress.Progress;
-                    CaptureProgressText = progress.Status;
-                }));
-            });
+                IsCaptureProgressVisible = true;
+                IsCaptureProgressIndeterminate = progress.Stage == CameraCaptureStage.Downloading;
+                CaptureProgressValue = progress.Progress;
+                CaptureProgressText = progress.Status;
+            };
+            this.cameraService.PixelSizeReported += micrometers => SettingsViewModel.CameraPixelSizeUm = micrometers;
 
             if (ScreenCaptureBackendFactory.IsSupported)
             {
                 screenCaptureCamera = new Camera
                 {
                     Name = ResSvc.TryGetString("BackgroundScreen"),
-                    APIType = APIType.ScreenCapture,
+                    ProviderId = Camera.ScreenCaptureProvider,
                     ConnectionStatus = false
                 };
             }
@@ -498,7 +443,7 @@ namespace CollimationCircles.ViewModels
             logger.Trace($"MediaPlayer opening");
 
             ShowWebCamStream();
-            IsPlaying = SelectedCamera?.APIType is APIType.Alpaca or APIType.Indi or APIType.ScreenCapture || cameraService.IsPlaying;
+            IsPlaying = SelectedCamera is not null || cameraService.IsPlaying;
             SelectedCamera?.IsPlaying = IsPlaying;
         }
 
@@ -528,11 +473,11 @@ namespace CollimationCircles.ViewModels
         {
             Guard.IsNotNull(SelectedCamera);
 
-            logger.Info($"PlayPause clicked: camera='{SelectedCamera.Name}', APIType={SelectedCamera.APIType}, FullAddress='{FullAddress}'");
+            logger.Info($"PlayPause clicked: camera='{SelectedCamera.Name}', provider={SelectedCamera.ProviderId}, FullAddress='{FullAddress}'");
 
             if (!IsPlaying)
             {
-                if (SelectedCamera.APIType is APIType.ScreenCapture)
+                if (SelectedCamera.IsScreenCapture)
                 {
                     notificationService.ShowInfo(ResSvc.TryGetString("ScreenCaptureHintTitle"), ResSvc.TryGetString("ScreenCaptureHintMessage"));
                 }
@@ -680,7 +625,7 @@ namespace CollimationCircles.ViewModels
                             return;
                         }
                     }
-                    if (IsPlaying && SelectedCamera is { APIType: APIType.Alpaca } playing && playing.IsOnServer(address, port))
+                    if (IsPlaying && SelectedCamera is { IsAlpaca: true } playing && playing.IsOnServer(address, port))
                     {
                         try
                         {
@@ -697,7 +642,7 @@ namespace CollimationCircles.ViewModels
 
                     try
                     {
-                        await cameraControlService.DisconnectServer(address, port);
+                        await alpacaServerService.DisconnectAsync(address, port);
                     }
                     catch (Exception ex)
                     {
@@ -727,7 +672,7 @@ namespace CollimationCircles.ViewModels
                 }
                 PersistServers();
 
-                var cameras = await Task.Run(() => cameraControlService.ConnectServer(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
+                var cameras = await Task.Run(() => alpacaServerService.ConnectAsync(address, port)).WaitAsync(TimeSpan.FromSeconds(10));
                 AddServerCameras(cameras, address, port);
                 await RefreshTelescopeMountsAsync(address, port);
                 await RefreshFocusersAsync(address, port);
@@ -884,7 +829,7 @@ namespace CollimationCircles.ViewModels
 
         private void RemoveServerCameras(string address, int port)
         {
-            var owned = CameraList.Where(camera => camera.APIType is APIType.Alpaca && camera.IsOnServer(address, port)).ToArray();
+            var owned = CameraList.Where(camera => camera.IsAlpaca && camera.IsOnServer(address, port)).ToArray();
             if (SelectedCamera is { } selected && owned.Contains(selected))
             {
                 SelectedCamera = null;
@@ -1338,6 +1283,58 @@ namespace CollimationCircles.ViewModels
             }
 
             return mapped;
+        }
+
+        private void OnCameraStateChanged(CameraStateChange change)
+        {
+            switch (change.State)
+            {
+                case CameraState.Opening:
+                    IsCaptureProgressVisible = false;
+                    if (SelectedCamera is not null)
+                    {
+                        SelectedCamera.OperationError = false;
+                        SelectedCamera.LocalOperationInProgress = true;
+                    }
+                    MediaPlayer_Opening();
+                    break;
+                case CameraState.Stopping:
+                    IsCaptureProgressVisible = false;
+                    if (SelectedCamera is not null)
+                    {
+                        SelectedCamera.LocalOperationInProgress = true;
+                    }
+                    break;
+                case CameraState.StopFailed:
+                    if (SelectedCamera is not null)
+                    {
+                        SelectedCamera.LocalOperationInProgress = false;
+                        SelectedCamera.OperationError = true;
+                    }
+                    notificationService.ShowError(ResSvc.TryGetString("ImageSource"), ResSvc.TryGetString("CaptureStopUnconfirmed"));
+                    break;
+                case CameraState.Stopped:
+                    IsCaptureProgressVisible = false;
+                    if (SelectedCamera is not null)
+                    {
+                        SelectedCamera.LocalOperationInProgress = false;
+                        SelectedCamera.OperationError = change.Failed;
+                    }
+                    if (change.Failed)
+                    {
+                        notificationService.ShowError(ResSvc.TryGetString("ImageSource"), ResSvc.TryGetString("CaptureFailed"));
+                    }
+                    MediaPlayer_Closed();
+                    break;
+                case CameraState.Playing:
+                    if (SelectedCamera is not null)
+                    {
+                        SelectedCamera.LocalOperationInProgress = false;
+                    }
+                    MediaPlayer_Playing();
+                    break;
+            }
+            PlayPauseCommand.NotifyCanExecuteChanged();
         }
 
         // Raised whenever the video window closes, which happens on every camera stop; server monitoring belongs to the server connection and must keep running.

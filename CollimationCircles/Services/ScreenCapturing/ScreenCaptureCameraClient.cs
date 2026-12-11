@@ -2,9 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
-using CollimationCircles.Messages;
 using CollimationCircles.Views;
-using CommunityToolkit.Mvvm.Messaging;
 using OpenCvSharp;
 using System;
 using System.Diagnostics;
@@ -20,7 +18,7 @@ namespace CollimationCircles.Services.ScreenCapturing
     /// Pixels are read directly from the operating system as raw BGRA data and handed to the analysis as a Mat.
     /// The capture region is the stream window when it is visible and active, otherwise the main window.
     /// </summary>
-    internal class ScreenCaptureCameraClient : ILocalImageSource
+    internal class ScreenCaptureCameraClient(IImageFrameSink sink) : ILocalImageSource
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
@@ -115,7 +113,7 @@ namespace CollimationCircles.Services.ScreenCapturing
                         {
                             // The captured screen is already visible behind the stream window, so only the overlay is drawn.
                             frameSequence = checked(frameSequence + 1);
-                            WeakReferenceMessenger.Default.Send(new MatMessage(frame, generation, display: false, sequence: frameSequence));
+                            sink.PublishFrame(generation, frame, frameSequence, display: false);
                         }
                     }
 
@@ -135,7 +133,7 @@ namespace CollimationCircles.Services.ScreenCapturing
             catch (Exception ex)
             {
                 logger.Error(ex, "Screen capture loop failed");
-                CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<ICameraService>().ReportCaptureFailure(generation);
+                sink.ReportFailure(generation);
             }
             finally
             {

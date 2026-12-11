@@ -1,5 +1,6 @@
 using CollimationCircles.Models;
 using CollimationCircles.Services;
+using CollimationCircles.Services.Alpaca;
 using CollimationCircles.ViewModels;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Messaging;
@@ -25,7 +26,7 @@ public class MultiServerTests
         Assert.False(camera.IsOnServer("host.test", 11112));
         Assert.False(camera.IsOnServer("other.test", 11111));
         Assert.Equal("Host.Test:11111", camera.ServerLabel);
-        Assert.False(new Camera { APIType = APIType.ScreenCapture }.HasServer);
+        Assert.False(new Camera { ProviderId = Camera.ScreenCaptureProvider }.HasServer);
     }
 
     [Fact]
@@ -283,14 +284,14 @@ public class MultiServerTests
 
                 await harness.Vm.ToggleServerConnectionCommand.ExecuteAsync(harness.ServerB);
 
-                Assert.Empty(harness.CameraControl.StoppedCameras);
+                Assert.Empty(harness.CameraControl.Stopped);
                 Assert.True(harness.CameraA.IsPlaying);
                 Assert.Same(harness.CameraA, harness.Vm.SelectedCamera);
                 Assert.True(harness.ServerA.IsConnected);
 
                 await harness.Vm.ToggleServerConnectionCommand.ExecuteAsync(harness.ServerA);
 
-                Assert.Same(harness.CameraA, Assert.Single(harness.CameraControl.StoppedCameras));
+                Assert.Equal(FrameLifecycleTests.FakeControl.SourceOf(harness.CameraA), Assert.Single(harness.CameraControl.Stopped));
                 Assert.Equal([0, 1], harness.Servers.StopsSeenAtDisconnect.ToArray());
                 Assert.Contains(harness.Status.Sets, set => set.Address == AddressA && set.Kind == DeviceStatusKind.Camera && !set.Value);
                 Assert.Null(harness.Vm.SelectedCamera);
@@ -312,7 +313,7 @@ public class MultiServerTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var harness = new Harness();
-            var screen = new Camera { Name = "Screen", APIType = APIType.ScreenCapture, ConnectionStatus = false };
+            var screen = new Camera { Name = "Screen", ProviderId = Camera.ScreenCaptureProvider, ConnectionStatus = false };
             try
             {
                 harness.Vm.CameraList.Insert(0, screen);
@@ -337,7 +338,7 @@ public class MultiServerTests
 
                 await harness.Vm.ToggleServerConnectionCommand.ExecuteAsync(harness.ServerB);
                 Assert.Null(harness.Vm.SelectedCamera);
-                Assert.Same(screen, harness.Vm.CameraList.Single(camera => camera.APIType is APIType.ScreenCapture));
+                Assert.Same(screen, harness.Vm.CameraList.Single(camera => camera.IsScreenCapture));
                 Assert.Equal([AddressA, AddressB], harness.Servers.Disconnects.Select(server => server.Address).ToArray());
             }
             finally
@@ -482,9 +483,9 @@ public class MultiServerTests
             CameraControl = new FrameLifecycleTests.FakeControl();
             CameraService = new CameraService(CameraControl);
             Servers = new MultiCameraControl(CameraControl);
-            Vm = new StreamViewModel(Notifications, Telescopes, Status, CameraService, Focusers, Servers);
+            Vm = TestViewModel.Create(Notifications, Telescopes, Status, CameraService, Focusers, Servers);
             Vm.AlpacaServers.Clear();
-            foreach (var camera in Vm.CameraList.Where(camera => camera.APIType is APIType.ScreenCapture).ToArray())
+            foreach (var camera in Vm.CameraList.Where(camera => camera.IsScreenCapture).ToArray())
             {
                 Vm.CameraList.Remove(camera);
             }
@@ -536,7 +537,7 @@ public class MultiServerTests
         }
 
         private static Camera NewCamera(string address, int port) =>
-            new() { Name = "Camera", APIType = APIType.Alpaca, DeviceNumber = 1, AlpacaUniqueId = "camera-uid", ServerAddress = address, ServerPort = port };
+            new() { Name = "Camera", DeviceNumber = 1, AlpacaUniqueId = "camera-uid", ServerAddress = address, ServerPort = port };
     }
 
     // Every device the fake status service has not been told about reads as disconnected.
@@ -566,10 +567,9 @@ public class MultiServerTests
         public Task<bool> ReadActivityAsync(string address, int port, DeviceStatusKind kind, int number, CancellationToken token) => Task.FromResult(false);
     }
 
-    private sealed class MultiCameraControl(FrameLifecycleTests.FakeControl stopper) : ICameraControlService
+    private sealed class MultiCameraControl(FrameLifecycleTests.FakeControl stopper) : IAlpacaServerService
     {
         private readonly Dictionary<(string, int), List<Camera>> cameras = new();
-        private readonly HashSet<(string, int)> connected = new();
         public Dictionary<(string, int), TaskCompletionSource> ConnectGates { get; } = new();
         public List<(string Address, int Port)> Connects { get; } = [];
         public List<(string Address, int Port)> Disconnects { get; } = [];
@@ -582,29 +582,19 @@ public class MultiServerTests
             return camera;
         }
 
-        public bool IsServerConnected => connected.Count > 0;
-        public bool IsServerConnectedTo(string address, int port) => connected.Contains((address, port));
-
-        public async Task<List<Camera>> ConnectServer(string address, int port)
+        public async Task<List<Camera>> ConnectAsync(string address, int port)
         {
             Connects.Add((address, port));
             if (ConnectGates.TryGetValue((address, port), out var gate)) await gate.Task;
-            connected.Add((address, port));
             return cameras.GetValueOrDefault((address, port))?.ToList() ?? [];
         }
 
-        public Task DisconnectServer(string address, int port)
+        public Task DisconnectAsync(string address, int port)
         {
             Disconnects.Add((address, port));
             StopsSeenAtDisconnect.Add(stopper.Stops);
-            connected.Remove((address, port));
             return Task.CompletedTask;
         }
-
-        public Task StartCamera(Camera camera, long generation) => throw new InvalidOperationException();
-        public Task StopCamera(Camera camera) => throw new InvalidOperationException();
-        public void Set(ControlType propertyname, double value, Camera camera) => throw new InvalidOperationException();
-        public void SetAuto(ControlType propertyname, bool isAuto, Camera camera) => throw new InvalidOperationException();
     }
 
     private sealed class MultiTelescopes : ITelescopeControlService

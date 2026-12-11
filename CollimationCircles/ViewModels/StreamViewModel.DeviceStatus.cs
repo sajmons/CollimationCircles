@@ -97,7 +97,7 @@ namespace CollimationCircles.ViewModels
                 return;
             }
 
-            if (device is Camera { APIType: APIType.ScreenCapture })
+            if (device is Camera { IsScreenCapture: true })
             {
                 device.OperationError = false;
                 device.StatusError = false;
@@ -121,7 +121,7 @@ namespace CollimationCircles.ViewModels
             {
                 TelescopeMount => DeviceStatusKind.Telescope,
                 Focuser => DeviceStatusKind.Focuser,
-                Camera camera when camera.APIType is APIType.Alpaca => DeviceStatusKind.Camera,
+                Camera camera when camera.IsAlpaca => DeviceStatusKind.Camera,
                 _ => throw new InvalidOperationException("Unsupported device type.")
             };
             string address = server.TrimmedAddress;

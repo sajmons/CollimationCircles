@@ -1,10 +1,8 @@
 using CollimationCircles.Devices;
 using CollimationCircles.Extensions;
 using CollimationCircles.Helper;
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CommunityToolkit.Mvvm.DependencyInjection;
-using CommunityToolkit.Mvvm.Messaging;
 using OpenCvSharp;
 using System;
 using System.Collections.Generic;
@@ -27,7 +25,7 @@ internal static class IndiCameraIdentity
 }
 
 // Opens image sessions for cameras on an INDI server that is already connected; the session never connects the server or the device itself.
-internal sealed class IndiImageSourceProvider(IIndiServerService servers) : IImageSourceProvider
+internal sealed class IndiImageSourceProvider(IIndiServerService servers, IImageFrameSink sink) : IImageSourceProvider
 {
     public string ProviderId => IndiDeviceProvider.Id;
 
@@ -42,12 +40,12 @@ internal sealed class IndiImageSourceProvider(IIndiServerService servers) : IIma
         var connection = servers.GetConnection(uri.Host, uri.Port) as IndiConnection;
         if (connection is null || connection.Connection != source.Device.Connection)
             throw new InvalidOperationException("The INDI server of the camera is not connected.");
-        return Task.FromResult<IImageSourceSession>(new IndiCameraCaptureSession(source, connection));
+        return Task.FromResult<IImageSourceSession>(new IndiCameraCaptureSession(source, connection, sink));
     }
 }
 
 // Takes exposures one after another and publishes each image as a frame. Stopping aborts the running exposure at once and leaves the device connected.
-internal sealed class IndiCameraCaptureSession(ImageSourceIdentity.DeviceSource source, IndiConnection connection) : IImageSourceSession, ICameraImageSession
+internal sealed class IndiCameraCaptureSession(ImageSourceIdentity.DeviceSource source, IndiConnection connection, IImageFrameSink sink) : IImageSourceSession, ICameraImageSession
 {
     private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
@@ -242,12 +240,7 @@ internal sealed class IndiCameraCaptureSession(ImageSourceIdentity.DeviceSource 
         logger.Info($"INDI camera pixel size={pixelUm} um, binning={bin}");
         if (pixelUm <= 0) return;
 
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            var settings = Ioc.Default.GetService<CollimationCircles.ViewModels.SettingsViewModel>();
-            if (settings is null) return;
-            Ioc.Default.GetRequiredService<ICameraService>().TryUseGeneration(generation, () => settings.CameraPixelSizeUm = pixelUm);
-        });
+        sink.ReportPixelSize(generation, pixelUm);
     }
 
     private async Task Stop()
@@ -328,7 +321,7 @@ internal sealed class IndiCameraCaptureSession(ImageSourceIdentity.DeviceSource 
                 if (frame is null) continue;
                 cancellationToken.ThrowIfCancellationRequested();
                 sequence = checked(sequence + 1);
-                WeakReferenceMessenger.Default.Send(new MatMessage(frame, generation, sequence: sequence, binning: frameBinning));
+                sink.PublishFrame(generation, frame, sequence, frameBinning);
             }
         }
         catch (OperationCanceledException)
@@ -339,7 +332,7 @@ internal sealed class IndiCameraCaptureSession(ImageSourceIdentity.DeviceSource 
         {
             logger.Error(ex, "INDI capture loop failed");
             PublishProgress(generation, CameraCaptureStage.Idle, 0, Res("CaptureFailed"), false);
-            Ioc.Default.GetRequiredService<ICameraService>().ReportCaptureFailure(generation);
+            sink.ReportFailure(generation);
         }
     }
 
@@ -381,7 +374,6 @@ internal sealed class IndiCameraCaptureSession(ImageSourceIdentity.DeviceSource 
         }
     }
 
-    private static void PublishProgress(long generation, CameraCaptureStage stage, double progress, string status, bool isActive) =>
-        WeakReferenceMessenger.Default.Send(new CameraCaptureProgressMessage(
-            new CameraCaptureProgress(stage, Math.Clamp(progress, 0, 1), status, isActive), generation));
+    private void PublishProgress(long generation, CameraCaptureStage stage, double progress, string status, bool isActive) =>
+        sink.ReportProgress(generation, new CameraCaptureProgress(stage, Math.Clamp(progress, 0, 1), status, isActive));
 }

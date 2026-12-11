@@ -19,8 +19,7 @@ public class TelescopeSelectionVersionTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var telescope = new PausedSelection();
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), telescope,
-                new AlpacaDeviceStatusService(new HttpClient()), new CameraService(new FrameLifecycleTests.FakeControl()));
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), telescope);
             var first = new TelescopeMount { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "first", DeviceNumber = 1 };
             var second = new TelescopeMount { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "second", DeviceNumber = 2 };
             double oldFocal = viewModel.SettingsViewModel.TelescopeFocalLengthMm;

@@ -5,11 +5,12 @@ using System.Threading.Tasks;
 
 namespace CollimationCircles.Services.Alpaca;
 
-internal sealed class AlpacaImageSourceProvider(IAlpacaCameraDiscovery discovery, IAlpacaCameraControlsSource controlsSource) : IImageSourceProvider
+internal sealed class AlpacaImageSourceProvider(IAlpacaCameraDiscovery discovery, IAlpacaCameraControlsSource controlsSource, IImageFrameSink sink) : IImageSourceProvider
 {
     internal const string ImageStreamId = "image";
     private readonly IAlpacaCameraDiscovery discovery = discovery ?? throw new ArgumentNullException(nameof(discovery));
     private readonly IAlpacaCameraControlsSource controlsSource = controlsSource ?? throw new ArgumentNullException(nameof(controlsSource));
+    private readonly IImageFrameSink sink = sink ?? throw new ArgumentNullException(nameof(sink));
 
     public string ProviderId => AlpacaDeviceProvider.Id;
 
@@ -20,6 +21,6 @@ internal sealed class AlpacaImageSourceProvider(IAlpacaCameraDiscovery discovery
             source.Device.Connection.ProviderId != ProviderId ||
             !AlpacaCameraIdentity.TryParseTarget(source.Device, out var target))
             throw new ArgumentException("Unknown Alpaca image source.", nameof(identity));
-        return Task.FromResult<IImageSourceSession>(new AlpacaCameraCaptureSession(source, target, controlsSource, discovery));
+        return Task.FromResult<IImageSourceSession>(new AlpacaCameraCaptureSession(source, target, controlsSource, discovery, sink));
     }
 }

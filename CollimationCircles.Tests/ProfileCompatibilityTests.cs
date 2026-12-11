@@ -44,12 +44,12 @@ public class ProfileCompatibilityTests
             .AddSingleton(DispatchProxy.Create<ICameraService, CameraServiceProxy>())
             .AddSingleton<IAnalysisFrameSource>(services => new CameraFrameSource(
                 services.GetRequiredService<ICameraService>(), () => services.GetRequiredService<StreamViewModel>().SelectedCamera))
-            .AddSingleton(DispatchProxy.Create<ICameraControlService, UnusedDialogProxy>())
+            .AddSingleton<CollimationCircles.Services.Alpaca.IAlpacaServerService>(new CollimationCircles.Services.Alpaca.AlpacaServerService(new FakeCameraDiscovery(null)))
             .AddSingleton<SettingsViewModel>()
             .AddSingleton<FrameLifecycleTests.FakeControl>()
             .AddSingleton<CameraService>(provider => new CameraService(provider.GetRequiredService<FrameLifecycleTests.FakeControl>()))
             .AddSingleton<CameraCommandLifecycleTests.Notifications>()
-            .AddSingleton<StreamViewModel>(provider => new StreamViewModel(provider.GetRequiredService<CameraCommandLifecycleTests.Notifications>(), new UnselectedTelescopeControl(), new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()), provider.GetRequiredService<CameraService>()))
+            .AddSingleton<StreamViewModel>(provider => TestViewModel.Create(provider.GetRequiredService<CameraCommandLifecycleTests.Notifications>(), camera: provider.GetRequiredService<CameraService>()))
             .AddSingleton<CameraControlsViewModel>()
             .BuildServiceProvider();
         Ioc.Default.ConfigureServices(services);
@@ -262,6 +262,9 @@ public class ProfileCompatibilityTests
             "set_FullAddress" => fullAddress = (string)args![0]!,
             "get_IsPlaying" => false,
             "TryUseGeneration" => false,
+            "add_StateChanged" or "remove_StateChanged" or "add_FrameReceived" or "remove_FrameReceived" or
+                "add_CaptureProgressChanged" or "remove_CaptureProgressChanged" or
+                "add_PixelSizeReported" or "remove_PixelSizeReported" => null,
             _ => throw new InvalidOperationException($"Unexpected camera service call: {targetMethod?.Name}.")
         };
     }

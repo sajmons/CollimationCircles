@@ -1,6 +1,4 @@
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
-using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Linq;
 
@@ -29,22 +27,21 @@ internal sealed class CameraFrameSource : IAnalysisFrameSource
         ArgumentNullException.ThrowIfNull(selectedCamera);
         this.camera = camera;
         this.selectedCamera = selectedCamera;
-        WeakReferenceMessenger.Default.Register<CameraStateMessage>(this, static (recipient, message) =>
+        camera.StateChanged += change =>
         {
-            var source = (CameraFrameSource)recipient;
-            switch (message.Value)
+            switch (change.State)
             {
                 case CameraState.Opening:
                 case CameraState.Stopping:
                 case CameraState.StopFailed:
                 case CameraState.Stopped:
-                    source.StreamingChanged?.Invoke(false);
+                    StreamingChanged?.Invoke(false);
                     break;
                 case CameraState.Playing:
-                    source.StreamingChanged?.Invoke(true);
+                    StreamingChanged?.Invoke(true);
                     break;
             }
-        });
+        };
     }
 
     public event Action<bool>? StreamingChanged;

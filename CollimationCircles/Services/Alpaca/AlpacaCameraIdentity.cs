@@ -56,7 +56,7 @@ internal static class AlpacaCameraIdentity
         if (target.UniqueId is { } uniqueId)
         {
             if (cameras is null) throw new InvalidOperationException("Cannot verify the selected Alpaca camera identity.", discoveryError);
-            var matches = cameras.Where(camera => camera.APIType == APIType.Alpaca &&
+            var matches = cameras.Where(camera => camera.IsAlpaca &&
                 string.Equals(camera.AlpacaUniqueId, uniqueId, StringComparison.Ordinal)).Take(2).ToArray();
             if (matches.Length != 1)
                 throw new InvalidOperationException("The selected Alpaca camera could not be uniquely identified after discovery.");
@@ -64,7 +64,7 @@ internal static class AlpacaCameraIdentity
         }
 
         int number = target.DeviceNumber ?? throw new ArgumentException("The target has neither a unique ID nor a device number.", nameof(target));
-        if (cameras is not null && !cameras.Any(camera => camera.APIType == APIType.Alpaca && camera.DeviceNumber == number))
+        if (cameras is not null && !cameras.Any(camera => camera.IsAlpaca && camera.DeviceNumber == number))
             throw new InvalidOperationException("The selected Alpaca camera could not be uniquely identified after discovery.");
         return number;
     }

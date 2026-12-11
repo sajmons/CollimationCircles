@@ -14,6 +14,8 @@ namespace CollimationCircles.Models
 
         public bool IsIndi => ProviderId == AlpacaServerSetting.IndiProvider;
 
+        public bool IsAlpaca => ProviderId == AlpacaServerSetting.AlpacaProvider;
+
         public bool HasServer => !string.IsNullOrEmpty(ServerAddress);
 
         public string ServerLabel => HasServer ? $"{ServerAddress}:{ServerPort}" : string.Empty;

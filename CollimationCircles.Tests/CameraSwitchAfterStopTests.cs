@@ -19,11 +19,8 @@ public class CameraSwitchAfterStopTests
             var handler = new StatefulHandler([1, 2]);
             using var http = new HttpClient(handler);
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(),
-                new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()))
-            {
-                DeviceConnectionConfirmationDelay = TimeSpan.Zero
-            };
+            var viewModel = TestViewModel.Create(notifications, status: new AlpacaDeviceStatusService(http));
+            viewModel.DeviceConnectionConfirmationDelay = TimeSpan.Zero;
             var stopped = CreateCamera(1, true);
             var other = CreateCamera(2, false);
             try
@@ -65,7 +62,6 @@ public class CameraSwitchAfterStopTests
     {
         ServerAddress = AlpacaServerTestExtensions.TestServerAddress,
         ServerPort = AlpacaServerTestExtensions.TestServerPort,
-        APIType = APIType.Alpaca,
         DeviceNumber = number,
         ConnectionStatus = connected
     };

@@ -65,7 +65,6 @@ internal sealed class ProviderCameraDiscovery(IDeviceProviderRegistry providers)
                 Name = string.IsNullOrWhiteSpace(device.State.Name)
                     ? Ioc.Default.GetRequiredService<IResourceService>().TryGetString("DefaultCameraName").F(endpoint.Number)
                     : device.State.Name,
-                APIType = APIType.Alpaca,
                 ServerAddress = address,
                 ServerPort = port,
                 DeviceNumber = endpoint.Number,

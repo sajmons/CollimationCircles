@@ -27,7 +27,7 @@ public class ProviderCameraDiscoveryTests
         Assert.Equal("c-1", unnamed.AlpacaUniqueId);
         Assert.All(cameras, c =>
         {
-            Assert.Equal(APIType.Alpaca, c.APIType);
+            Assert.True(c.IsAlpaca);
             Assert.Equal("first.test", c.ServerAddress);
             Assert.Equal(1111, c.ServerPort);
         });

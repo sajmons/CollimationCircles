@@ -244,6 +244,7 @@
     <system:String x:Key="Text.DefaultFocuserName">Izostritev {0}</system:String>
     <system:String x:Key="Text.FocuserControls">Nadzor izostritve</system:String>
     <system:String x:Key="Text.FocuserDevice">Izostritev:</system:String>
+    <system:String x:Key="Text.DeviceNotAvailable">Naprava ni na voljo</system:String>
     <system:String x:Key="Text.FocuserIn">◀ Noter</system:String>
     <system:String x:Key="Text.FocuserOut">Ven ▶</system:String>
     <system:String x:Key="Text.FocuserHalt">Ustavi</system:String>

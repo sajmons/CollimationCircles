@@ -6,7 +6,6 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using CollimationCircles.Controls;
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CollimationCircles.Services.Alpaca;
@@ -32,7 +31,7 @@ public class CameraCommandLifecycleTests
             var service = Ioc.Default.GetRequiredService<CameraService>();
             var notifications = Ioc.Default.GetRequiredService<Notifications>();
             var viewModel = Ioc.Default.GetRequiredService<StreamViewModel>();
-            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", APIType = APIType.ScreenCapture, ConnectionStatus = true };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", ProviderId = Camera.ScreenCaptureProvider, ConnectionStatus = true };
             var window = new Window { Width = 400, Height = 400 };
             try
             {
@@ -53,8 +52,8 @@ public class CameraCommandLifecycleTests
 
                 Click();
                 await viewModel.PlayPauseCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
-                Assert.Same(camera, Assert.Single(control.StartedCameras));
-                Assert.Empty(control.StoppedCameras);
+                Assert.Single(control.Started);
+                Assert.Empty(control.Stopped);
                 Assert.True(viewModel.IsPlaying);
                 Assert.True(icons[0].IsVisible);
                 Assert.False(icons[1].IsVisible);
@@ -72,7 +71,7 @@ public class CameraCommandLifecycleTests
                 control.FailStop = false;
                 Click();
                 await viewModel.PlayPauseCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
-                Assert.Equal(2, control.StoppedCameras.Count);
+                Assert.Equal(2, control.Stopped.Count);
                 Assert.False(viewModel.IsPlaying);
                 Assert.False(icons[0].IsVisible);
                 Assert.True(icons[1].IsVisible);
@@ -99,13 +98,13 @@ public class CameraCommandLifecycleTests
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
-        await ProfileCompatibilityTests.Session.Dispatch(() =>
+        await ProfileCompatibilityTests.Session.Dispatch(async () =>
         {
             var control = new FrameLifecycleTests.FakeControl();
             var service = new CameraService(control);
             using var http = new HttpClient();
-            var viewModel = new StreamViewModel(new Notifications(), new UnselectedTelescopeControl(), new AlpacaDeviceStatusService(http), service);
-            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", APIType = APIType.ScreenCapture, ConnectionStatus = true };
+            var viewModel = TestViewModel.Create(new Notifications(), status: new AlpacaDeviceStatusService(http), camera: service);
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", ProviderId = Camera.ScreenCaptureProvider, ConnectionStatus = true };
             try
             {
                 viewModel.SelectedCamera = camera;
@@ -114,7 +113,7 @@ public class CameraCommandLifecycleTests
                 Assert.False(viewModel.PlayPauseCommand.CanExecute(null));
                 int notifications = 0;
                 viewModel.PlayPauseCommand.CanExecuteChanged += (_, _) => notifications++;
-                WeakReferenceMessenger.Default.Send(new CameraStateMessage(CameraState.Playing));
+                await service.Play(camera);
                 Assert.True(viewModel.PlayPauseCommand.CanExecute(null));
                 Assert.True(notifications > 0);
 
@@ -122,7 +121,7 @@ public class CameraCommandLifecycleTests
                 camera.LocalOperationInProgress = true;
                 Assert.False(viewModel.PlayPauseCommand.CanExecute(null));
                 notifications = 0;
-                WeakReferenceMessenger.Default.Send(new CameraStateMessage(CameraState.Stopped));
+                await service.Stop(camera);
                 Assert.True(viewModel.PlayPauseCommand.CanExecute(null));
                 Assert.True(notifications > 0);
             }
@@ -144,11 +143,10 @@ public class CameraCommandLifecycleTests
         {
             var control = new FrameLifecycleTests.FakeControl();
             var service = new CameraService(control);
-            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", APIType = APIType.ScreenCapture, ConnectionStatus = true };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", ProviderId = Camera.ScreenCaptureProvider, ConnectionStatus = true };
             await service.Play(camera);
             var notifications = new Notifications();
-            using var http = new HttpClient();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(), new AlpacaDeviceStatusService(http), service);
+            var viewModel = TestViewModel.Create(notifications, camera: service);
             try
             {
                 viewModel.SelectedCamera = camera;
@@ -184,11 +182,10 @@ public class CameraCommandLifecycleTests
         {
             var control = new FrameLifecycleTests.FakeControl();
             var service = new CameraService(control);
-            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", APIType = APIType.ScreenCapture, ConnectionStatus = true };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", ProviderId = Camera.ScreenCaptureProvider, ConnectionStatus = true };
             await service.Play(camera);
             var notifications = new Notifications();
-            using var http = new HttpClient();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(), new AlpacaDeviceStatusService(http), service);
+            var viewModel = TestViewModel.Create(notifications, camera: service);
             try
             {
                 viewModel.SelectedCamera = camera;
@@ -224,11 +221,10 @@ public class CameraCommandLifecycleTests
         {
             var control = new FrameLifecycleTests.FakeControl();
             var service = new CameraService(control);
-            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", APIType = APIType.Alpaca, ConnectionStatus = true };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", ConnectionStatus = true };
             await service.Play(camera);
             var notifications = new Notifications();
-            using var http = new HttpClient();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(), new AlpacaDeviceStatusService(http), service);
+            var viewModel = TestViewModel.Create(notifications, camera: service);
             try
             {
                 viewModel.FirstServer().IsConnected = true;
@@ -278,9 +274,8 @@ public class CameraCommandLifecycleTests
             var server = new FailingServerControl();
             var status = new BlockingStatusService();
             var cameraService = new CameraService(new FrameLifecycleTests.FakeControl());
-            var vm = new StreamViewModel(notifications, new UnselectedTelescopeControl(), status, cameraService,
-                Ioc.Default.GetRequiredService<IFocuserControlService>(), server);
-            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", APIType = APIType.Alpaca, ConnectionStatus = true };
+            var vm = TestViewModel.Create(notifications, status: status, camera: cameraService, alpacaServers: server);
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", ConnectionStatus = true };
             vm.ServerDisconnectDevicesTimeout = TimeSpan.FromMilliseconds(200);
             try
             {
@@ -322,10 +317,9 @@ public class CameraCommandLifecycleTests
             var server = new FailingServerControl { FailDisconnect = false };
             var status = new RecordingStatusService();
             var cameraService = new CameraService(new FrameLifecycleTests.FakeControl());
-            var vm = new StreamViewModel(new Notifications(), new UnselectedTelescopeControl(), status, cameraService,
-                Ioc.Default.GetRequiredService<IFocuserControlService>(), server);
+            var vm = TestViewModel.Create(new Notifications(), status: status, camera: cameraService, alpacaServers: server);
             var focuser = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, DeviceNumber = 1, ConnectionStatus = true };
-            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", APIType = APIType.Alpaca, ConnectionStatus = true };
+            var camera = new Camera { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "test", ConnectionStatus = true };
             try
             {
                 vm.CameraList.Add(camera);
@@ -366,23 +360,17 @@ public class CameraCommandLifecycleTests
         public Task<bool> ReadActivityAsync(string address, int port, DeviceStatusKind kind, int number, CancellationToken token) => Task.FromResult(false);
     }
 
-    private sealed class FailingServerControl : ICameraControlService
+    private sealed class FailingServerControl : IAlpacaServerService
     {
         public bool FailDisconnect { get; set; } = true;
         public int Disconnects { get; private set; }
-        public bool IsServerConnected => true;
-        public Task<List<Camera>> ConnectServer(string address, int port) => throw new InvalidOperationException();
-        public bool IsServerConnectedTo(string address, int port) => true;
-        public Task DisconnectServer(string address, int port)
+        public Task<List<Camera>> ConnectAsync(string address, int port) => throw new InvalidOperationException();
+        public Task DisconnectAsync(string address, int port)
         {
             Disconnects++;
             if (FailDisconnect) throw new InvalidOperationException("Disconnect failed");
             return Task.CompletedTask;
         }
-        public Task StartCamera(Camera camera, long generation) => throw new InvalidOperationException();
-        public Task StopCamera(Camera camera) => throw new InvalidOperationException();
-        public void Set(ControlType propertyname, double value, Camera camera) => throw new InvalidOperationException();
-        public void SetAuto(ControlType propertyname, bool isAuto, Camera camera) => throw new InvalidOperationException();
     }
 
     private sealed class BlockingStatusService : IDeviceStatusService

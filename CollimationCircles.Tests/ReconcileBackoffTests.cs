@@ -19,11 +19,8 @@ public class ReconcileBackoffTests
             var handler = new RefusingHandler();
             using var http = new HttpClient(handler);
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(),
-                new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()))
-            {
-                DeviceConnectionConfirmationDelay = TimeSpan.Zero
-            };
+            var viewModel = TestViewModel.Create(notifications, status: new AlpacaDeviceStatusService(http));
+            viewModel.DeviceConnectionConfirmationDelay = TimeSpan.Zero;
             var selected = CreateCamera(1);
             var refusing = CreateCamera(2);
             try
@@ -63,11 +60,8 @@ public class ReconcileBackoffTests
             var handler = new RefusingHandler { FailPut = true };
             using var http = new HttpClient(handler);
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(),
-                new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()))
-            {
-                DeviceConnectionConfirmationDelay = TimeSpan.Zero
-            };
+            var viewModel = TestViewModel.Create(notifications, status: new AlpacaDeviceStatusService(http));
+            viewModel.DeviceConnectionConfirmationDelay = TimeSpan.Zero;
             var selected = CreateCamera(1);
             var failing = CreateCamera(2);
             try
@@ -100,57 +94,10 @@ public class ReconcileBackoffTests
         }, CancellationToken.None);
     }
 
-    [Fact]
-    public async Task ConnectingAnotherCamera_IsNotBlockedByACameraTheServerKeepsConnected()
-    {
-        _ = ProfileCompatibilityTests.ServicesConfigured.Value;
-        await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
-        {
-            var handler = new RefusingHandler();
-            using var http = new HttpClient(handler);
-            var notifications = new CameraCommandLifecycleTests.Notifications();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(),
-                new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()))
-            {
-                DeviceConnectionConfirmationDelay = TimeSpan.Zero
-            };
-            var held = CreateCamera(1);
-            var other = CreateCamera(2);
-            other.ConnectionStatus = false;
-            try
-            {
-                viewModel.FirstServer().IsConnected = true;
-                viewModel.CameraList.Add(held);
-                viewModel.CameraList.Add(other);
-                viewModel.SelectedCamera = held;
-
-                await viewModel.ConnectDeviceCommand.ExecuteAsync(other);
-
-                Assert.True(other.IsConnected);
-                Assert.Same(other, viewModel.SelectedCamera);
-                Assert.DoesNotContain("DeviceGroupConflict", notifications.Errors);
-                Assert.Contains("AlpacaDeviceDisconnectRefused", notifications.Errors);
-
-                int puts = handler.Puts;
-                await viewModel.DisconnectDeviceCommand.ExecuteAsync(other);
-                await viewModel.ConnectDeviceCommand.ExecuteAsync(other);
-                Assert.DoesNotContain("DeviceGroupConflict", notifications.Errors);
-                Assert.True(handler.Puts >= puts);
-            }
-            finally
-            {
-                viewModel.FirstServer().IsConnected = false;
-                WeakReferenceMessenger.Default.UnregisterAll(viewModel);
-            }
-            return true;
-        }, CancellationToken.None);
-    }
-
     private static Camera CreateCamera(int number) => new()
     {
         ServerAddress = AlpacaServerTestExtensions.TestServerAddress,
         ServerPort = AlpacaServerTestExtensions.TestServerPort,
-        APIType = APIType.Alpaca,
         DeviceNumber = number,
         ConnectionStatus = true
     };

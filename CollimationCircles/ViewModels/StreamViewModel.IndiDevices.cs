@@ -25,7 +25,7 @@ namespace CollimationCircles.ViewModels
 
         private IEnumerable<DiscoveredDevice> IndiDevicesOn(string address, int port) =>
             TelescopeMounts.Cast<DiscoveredDevice>()
-                .Concat(CameraList.Where(camera => camera.APIType is APIType.Indi))
+                .Concat(CameraList.Where(camera => camera.IsIndi))
                 .Concat(Focusers)
                 .Where(device => device.IsOnIndiServer(address, port));
 
@@ -66,7 +66,7 @@ namespace CollimationCircles.ViewModels
         // A playing INDI camera must stop before its server goes away; false means the stop was not confirmed and the server stays connected.
         private async Task<bool> TryStopIndiCameraAsync(string address, int port)
         {
-            if (!IsPlaying || SelectedCamera is not { APIType: APIType.Indi } playing || !playing.IsOnIndiServer(address, port))
+            if (!IsPlaying || SelectedCamera is not { IsIndi: true } playing || !playing.IsOnIndiServer(address, port))
             {
                 return true;
             }
@@ -150,7 +150,7 @@ namespace CollimationCircles.ViewModels
         {
             DiscoveredDevice device = info.Kind switch
             {
-                DeviceKind.Camera => new Camera { Name = info.Name, APIType = APIType.Indi, ProviderId = AlpacaServerSetting.IndiProvider },
+                DeviceKind.Camera => new Camera { Name = info.Name, ProviderId = AlpacaServerSetting.IndiProvider },
                 DeviceKind.Telescope => new TelescopeMount { Name = info.Name, UniqueId = info.Name, ProviderId = AlpacaServerSetting.IndiProvider },
                 DeviceKind.Focuser => new Focuser { Name = info.Name, UniqueId = info.Name, ProviderId = AlpacaServerSetting.IndiProvider },
                 _ => throw new InvalidOperationException("Unsupported INDI device kind.")

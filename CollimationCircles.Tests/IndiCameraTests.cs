@@ -1,11 +1,9 @@
 using CollimationCircles.Devices;
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CollimationCircles.Services.Indi;
 using CollimationCircles.ViewModels;
 using CommunityToolkit.Mvvm.DependencyInjection;
-using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO.Compression;
 using System.Net;
@@ -22,7 +20,7 @@ public sealed class IndiCameraTests
     private static IndiServerService CreateService() => new(new DeviceProviderRegistry([CreateProvider()]));
 
     private static Camera NewCamera(int port) =>
-        new() { Name = FakeCameraServer.Name, APIType = APIType.Indi, ProviderId = AlpacaServerSetting.IndiProvider, ServerAddress = "127.0.0.1", ServerPort = port };
+        new() { Name = FakeCameraServer.Name, ProviderId = AlpacaServerSetting.IndiProvider, ServerAddress = "127.0.0.1", ServerPort = port };
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
@@ -107,7 +105,7 @@ public sealed class IndiCameraTests
     {
         await using var server = new FakeCameraServer();
         var servers = CreateService();
-        var provider = new IndiImageSourceProvider(servers);
+        var provider = new IndiImageSourceProvider(servers, new RecordingFrameSink());
         var identity = IndiCameraIdentity.ImageSource(NewCamera(server.Port));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => provider.OpenAsync(identity, CancellationToken.None));
@@ -135,21 +133,14 @@ public sealed class IndiCameraTests
         {
             var servers = CreateService();
             await servers.ConnectAsync("127.0.0.1", server.Port, _ => { }, () => { }, CancellationToken.None);
-            var imageSources = new ImageSourceProviderRegistry([new IndiImageSourceProvider(servers)]);
-            var control = new CameraControlService(imageSources, screenCapture: null);
+            var sink = new RecordingFrameSink();
+            var imageSources = new ImageSourceProviderRegistry([new IndiImageSourceProvider(servers, sink)]);
+            var control = new CameraService(imageSources);
             var camera = NewCamera(server.Port);
-            const long generation = 7_001_001;
 
-            var recipient = new object();
-            var frames = new List<(int Width, int Height, long Sequence)>();
-            WeakReferenceMessenger.Default.Register<MatMessage>(recipient, (_, message) =>
-            {
-                if (message.Generation != generation) return;
-                lock (frames) frames.Add((message.Value.Width, message.Value.Height, message.Sequence));
-            });
             try
             {
-                await control.StartCamera(camera, generation);
+                await control.Play(camera);
                 var types = camera.Controls.Select(item => item.Name).ToArray();
                 Assert.Contains(ControlType.Binning, types);
                 Assert.Contains(ControlType.Gain, types);
@@ -157,12 +148,10 @@ public sealed class IndiCameraTests
                 Assert.Equal(4, camera.Controls.Single(item => item.Name == ControlType.Binning).Max);
                 Assert.Equal(20, camera.Controls.Single(item => item.Name == ControlType.Gain).Max);
 
-                await WaitUntilAsync(() => { lock (frames) return frames.Count >= 2; });
-                lock (frames)
-                {
-                    Assert.Equal((4, 2), (frames[0].Width, frames[0].Height));
-                    Assert.Equal(1, frames[0].Sequence);
-                }
+                await WaitUntilAsync(() => sink.Frames.Count >= 2);
+                var frames = sink.Frames.ToArray();
+                Assert.Equal((4, 2), (frames[0].Width, frames[0].Height));
+                Assert.Equal(1, frames[0].Sequence);
                 var sent = server.Received();
                 Assert.Contains(">Also</enableBLOB>", sent);
                 Assert.Contains("name=\"UPLOAD_CLIENT\">On", sent);
@@ -170,15 +159,15 @@ public sealed class IndiCameraTests
                 Assert.Contains("name=\"HOR_BIN\">2</oneNumber><oneNumber name=\"VER_BIN\">2", sent);
 
                 camera.IsPlaying = true;
-                control.Set(ControlType.ExposureTime, 0.25, camera);
-                control.Set(ControlType.Gain, 7, camera);
+                control.SetControl(ControlType.ExposureTime, 0.25, camera);
+                control.SetControl(ControlType.Gain, 7, camera);
                 await WaitUntilAsync(() => server.ExposureRequests().Contains(0.25));
                 Assert.Contains("name=\"GAIN\">7</oneNumber>", server.Received());
 
                 // The user can stop at any time; the running exposure must end at once.
                 server.Mode = "Hold";
                 await WaitUntilAsync(() => server.Holding);
-                var stopped = control.StopCamera(camera);
+                var stopped = control.Stop(camera);
                 Assert.Same(stopped, await Task.WhenAny(stopped, Task.Delay(TimeSpan.FromSeconds(5))));
                 await stopped;
                 Assert.True(server.Aborts >= 1);
@@ -186,7 +175,6 @@ public sealed class IndiCameraTests
             }
             finally
             {
-                WeakReferenceMessenger.Default.Unregister<MatMessage>(recipient);
                 await servers.DisconnectAsync("127.0.0.1", server.Port);
             }
             return true;
@@ -201,17 +189,13 @@ public sealed class IndiCameraTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var servers = CreateService();
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(),
-                new UnselectedTelescopeControl(),
-                new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()),
-                new CameraService(new FrameLifecycleTests.FakeControl()),
-                Ioc.Default.GetRequiredService<IFocuserControlService>(), null, servers);
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), indiServers: servers);
             viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
             added.Port = server.Port;
             await viewModel.ToggleServerConnectionCommand.ExecuteAsync(added);
-            var camera = Assert.Single(viewModel.CameraList, item => item.APIType == APIType.Indi);
+            var camera = Assert.Single(viewModel.CameraList, item => item.IsIndi);
 
             // The server reports the camera as connected, so it becomes the active one without a manual connect.
             for (var i = 0; i < 100 && viewModel.SelectedCamera is null; i++) await Task.Delay(50);
@@ -221,7 +205,7 @@ public sealed class IndiCameraTests
             await viewModel.ToggleServerConnectionCommand.ExecuteAsync(added);
             Assert.False(added.IsConnected);
             Assert.Null(viewModel.SelectedCamera);
-            Assert.DoesNotContain(viewModel.CameraList, item => item.APIType == APIType.Indi);
+            Assert.DoesNotContain(viewModel.CameraList, item => item.IsIndi);
             viewModel.RemoveServerCommand.Execute(added);
             return true;
         }, CancellationToken.None);

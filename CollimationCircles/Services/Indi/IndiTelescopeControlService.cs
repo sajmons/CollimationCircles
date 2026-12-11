@@ -7,23 +7,23 @@ using System.Threading.Tasks;
 
 namespace CollimationCircles.Services.Indi;
 
-// Mount workflow for INDI mounts, built on the provider features of the open INDI server connection.
+// Mount selection for INDI mounts, built on the provider features of the open INDI server connection; motion and mount state come from the shared workflow.
 internal sealed class IndiTelescopeControlService(
     IIndiServerService servers,
     IDeviceFeatureRegistry<IMountStateFeature> stateFeatures,
     IDeviceFeatureRegistry<IMountInfoFeature> infoFeatures,
-    IDeviceFeatureRegistry<IMountMotionCommands> motionFeatures) : ITelescopeControlService
+    IDeviceFeatureRegistry<IMountMotionCommands> motionFeatures) : MountControlServiceBase
 {
-    private readonly object sync = new();
     private Selection? selection;
-    private Selection? motionSelection;
 
-    private sealed record Selection(TelescopeMount Mount, IMountStateFeature State, IMountInfoFeature Info, IMountMotionCommands Motion);
+    private sealed record Selection(TelescopeMount Mount, IMountStateFeature State, IMountInfoFeature Info, IMountMotionCommands Motion) : IMountTarget;
 
-    public Task<List<TelescopeMount>> DiscoverMountsAsync(string address, int port) =>
+    protected override IMountTarget? SelectedLocked => selection;
+
+    public override Task<List<TelescopeMount>> DiscoverMountsAsync(string address, int port) =>
         throw new NotSupportedException("INDI mounts are listed from the server's device snapshot.");
 
-    public void SelectMount(TelescopeMount mount)
+    public override void SelectMount(TelescopeMount mount)
     {
         ArgumentNullException.ThrowIfNull(mount);
         var connection = servers.GetConnection(mount.ServerAddress, mount.ServerPort)
@@ -36,115 +36,20 @@ internal sealed class IndiTelescopeControlService(
         lock (sync) selection = new Selection(mount, state.Value, info.Value, motion.Value);
     }
 
-    public void ClearSelectedMount()
+    public override void ClearSelectedMount()
     {
         lock (sync) selection = null;
     }
 
-    public Task ReleaseServerAsync(string address, int port)
+    public override Task ReleaseServerAsync(string address, int port)
     {
         lock (sync)
         {
             if (selection?.Mount.IsOnIndiServer(address, port) is true) selection = null;
-            if (motionSelection?.Mount.IsOnIndiServer(address, port) is true) motionSelection = null;
+            if (MotionSelectionLocked?.Mount.IsOnIndiServer(address, port) is true) ClearMotionSelectionLocked();
         }
         return Task.CompletedTask;
     }
-
-    public async Task StartMotion(TelescopeDirection direction, double speed, CancellationToken token)
-    {
-        var selected = GetSelection();
-        token.ThrowIfCancellationRequested();
-        var catalog = await selected.Motion.GetMotionRatesAsync(token).ConfigureAwait(false);
-        var rate = Alpaca.ProviderTelescopeControlService.SelectRate(catalog, speed);
-        var (northSouth, eastWest) = Alpaca.ProviderTelescopeControlService.ToDirections(direction);
-        var request = catalog.CreateRequest(northSouth, eastWest, rate.Id);
-
-        bool hadPendingMotion;
-        lock (sync)
-        {
-            if (motionSelection is not null && !ReferenceEquals(motionSelection, selected))
-                throw new MotionNotStartedException("Previous telescope motion has not been stopped.");
-            hadPendingMotion = motionSelection is not null;
-            motionSelection = selected;
-        }
-
-        // An exception here does not prove that nothing was dispatched, so the motion stays pending until a stop is confirmed.
-        var dispatch = await selected.Motion.RequestStartAsync(request, token).ConfigureAwait(false);
-        if (dispatch == DeviceCommandDispatch.NotSent && !hadPendingMotion)
-            lock (sync)
-            {
-                if (ReferenceEquals(motionSelection, selected)) motionSelection = null;
-            }
-
-        switch (dispatch)
-        {
-            case DeviceCommandDispatch.Accepted:
-                return;
-            case DeviceCommandDispatch.NotSent:
-                token.ThrowIfCancellationRequested();
-                throw new MotionNotStartedException("Telescope motion was not started.");
-            default:
-                throw new InvalidOperationException("Telescope motion start was not confirmed.");
-        }
-    }
-
-    public async Task StopMotion()
-    {
-        Selection target;
-        lock (sync) target = motionSelection ?? selection ?? throw new InvalidOperationException("No telescope mount is selected.");
-        var outcome = await MountStopCoordinator.StopAsync(target.Motion, CancellationToken.None).ConfigureAwait(false);
-        if (outcome != MountStopOutcome.Confirmed) throw new InvalidOperationException("Telescope motion could not be confirmed stopped.");
-        lock (sync)
-        {
-            if (ReferenceEquals(motionSelection, target)) motionSelection = null;
-        }
-    }
-
-    public Task<bool> GetTrackingAsync() => RunAsync(s => s.State.ReadTrackingAsync(CancellationToken.None));
-
-    public Task SetTrackingAsync(bool tracking) => RunAsync(s => s.State.SetTrackingAsync(tracking, CancellationToken.None));
-
-    public Task<bool> GetParkedAsync() => RunAsync(s => s.State.ReadParkedAsync(CancellationToken.None));
-
-    public Task ParkAsync() => RunAsync(s => s.State.ParkAsync(CancellationToken.None));
-
-    public Task UnparkAsync() => RunAsync(s => s.State.UnparkAsync(CancellationToken.None));
-
-    public async Task<(double? FocalLengthMm, double? ApertureMm)> GetOpticsAsync()
-    {
-        var optics = await RunAsync(s => s.Info.ReadOpticsAsync(CancellationToken.None)).ConfigureAwait(false);
-        return (optics.FocalLengthMm, optics.ApertureMm);
-    }
-
-    public async Task<(double? RightAscensionHours, double? DeclinationDegrees)> GetCoordinatesAsync()
-    {
-        var coordinates = await RunAsync(s => s.Info.ReadCoordinatesAsync(CancellationToken.None)).ConfigureAwait(false);
-        return (coordinates.RightAscensionHours, coordinates.DeclinationDegrees);
-    }
-
-    private Selection GetSelection()
-    {
-        lock (sync) return selection ?? throw new InvalidOperationException("No telescope mount is selected.");
-    }
-
-    // A result is only returned while the selection is still the one the request started with.
-    private async Task<T> RunAsync<T>(Func<Selection, Task<T>> request)
-    {
-        var selected = GetSelection();
-        var result = await request(selected).ConfigureAwait(false);
-        lock (sync)
-        {
-            if (!ReferenceEquals(selection, selected)) throw new InvalidOperationException("The selected telescope mount changed during the request.");
-        }
-        return result;
-    }
-
-    private Task RunAsync(Func<Selection, Task> request) => RunAsync<bool>(async s =>
-    {
-        await request(s).ConfigureAwait(false);
-        return true;
-    });
 }
 
 // Sends each operation to the service of the provider that owns the selected mount.

@@ -34,10 +34,13 @@ public class TelescopeMotionCommandTests
         new DeviceFeatureRegistry<IMountMotionCommands>([new AlpacaMountMotionFeatureAdapter(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1))]),
         TimeSpan.FromMinutes(10));
 
+    private static StreamViewModel NewViewModel(ProviderTelescopeControlService client, HttpClient statusHttp, TestNotifications? notifications = null) =>
+        TestViewModel.Create(notifications ?? new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+
     [Fact]
     public void TelescopeSpeeds_AreSiderealMultiplesUpToMaximum()
     {
-        var viewModel = new StreamViewModel(new TestNotifications(), CreateClient(new HttpClient(new MotionHandler())), new AlpacaDeviceStatusService(new HttpClient(new PausedStatusHandler())));
+        var viewModel = NewViewModel(CreateClient(new HttpClient(new MotionHandler())), new HttpClient(new PausedStatusHandler()));
         Assert.Equal(1d, viewModel.TelescopeSpeeds.First());
         Assert.Equal(800d, viewModel.TelescopeSpeeds.Last());
         Assert.Contains(viewModel.SelectedTelescopeSpeed, viewModel.TelescopeSpeeds);
@@ -56,7 +59,7 @@ public class TelescopeMotionCommandTests
         var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
-        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -108,7 +111,7 @@ public class TelescopeMotionCommandTests
         var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
-        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -144,7 +147,7 @@ public class TelescopeMotionCommandTests
         var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
-        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -179,7 +182,7 @@ public class TelescopeMotionCommandTests
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var notifications = new TestNotifications();
-        var viewModel = new StreamViewModel(notifications, client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp, notifications);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -215,7 +218,7 @@ public class TelescopeMotionCommandTests
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var notifications = new TestNotifications();
-        var viewModel = new StreamViewModel(notifications, client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp, notifications);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -260,7 +263,7 @@ public class TelescopeMotionCommandTests
         var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
-        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -339,7 +342,7 @@ public class TelescopeMotionCommandTests
         var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
-        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -370,7 +373,7 @@ public class TelescopeMotionCommandTests
         var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
-        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -403,7 +406,7 @@ public class TelescopeMotionCommandTests
         var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
-        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -434,7 +437,7 @@ public class TelescopeMotionCommandTests
         var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
-        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -470,7 +473,7 @@ public class TelescopeMotionCommandTests
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
         var notifications = new TestNotifications();
-        var viewModel = new StreamViewModel(notifications, client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp, notifications);
         try
         {
             await SelectMountAsync(viewModel, mount);
@@ -512,7 +515,7 @@ public class TelescopeMotionCommandTests
         var client = CreateClient(http);
         var mount = Assert.Single(await client.DiscoverMountsAsync("localhost", 11111));
         mount.ConnectionStatus = true;
-        var viewModel = new StreamViewModel(new TestNotifications(), client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp);
         IPointer? capturedPointer = null;
         var button = new Button { Width = 100, Height = 60, DataContext = viewModel };
         button.AddHandler(InputElement.PointerPressedEvent, (_, args) => capturedPointer = args.Pointer, handledEventsToo: true);
@@ -566,7 +569,7 @@ public class TelescopeMotionCommandTests
         previous.ConnectionStatus = true;
         var target = new TelescopeMount { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, Name = "Second mount", DeviceNumber = 1, ConnectionStatus = false };
         var notifications = new TestNotifications();
-        var viewModel = new StreamViewModel(notifications, client, new AlpacaDeviceStatusService(statusHttp));
+        var viewModel = NewViewModel(client, statusHttp, notifications);
         try
         {
             await SelectMountAsync(viewModel, previous);

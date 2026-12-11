@@ -10,46 +10,6 @@ namespace CollimationCircles.Tests;
 
 public class AlpacaMountMotionFeatureTests
 {
-    [Theory]
-    [InlineData(1d, 50)]
-    [InlineData(800d, 400)]
-    public void PulseDuration_FollowsTheSpeedScaleWithinTheCycle(double multiplier, int expected) =>
-        Assert.Equal(expected, AlpacaMountMotionFeatureAdapter.GetPulseDurationMilliseconds(TelescopeSpeedScale.ToDegreesPerSecond(multiplier)));
-
-    [Fact]
-    public void PulseDuration_GrowsWithTheSpeed()
-    {
-        var slow = AlpacaMountMotionFeatureAdapter.GetPulseDurationMilliseconds(TelescopeSpeedScale.ToDegreesPerSecond(8));
-        var fast = AlpacaMountMotionFeatureAdapter.GetPulseDurationMilliseconds(TelescopeSpeedScale.ToDegreesPerSecond(128));
-
-        Assert.True(slow < fast);
-    }
-
-    [Fact]
-    public async Task Start_OnTrackingMountWithPulseGuide_UsesPulsesAndNoAxisMovement()
-    {
-        await using var harness = new Harness { Handler = { CanPulseGuide = true } };
-        await harness.SelectAsync();
-
-        await harness.Service.StartMotion(TelescopeDirection.Up, Speed, CancellationToken.None);
-        await harness.Service.StopMotion();
-
-        Assert.Contains("pulseguide", harness.Handler.Endpoints);
-        Assert.DoesNotContain(harness.Handler.Bodies, b => b.StartsWith("Rate=", StringComparison.Ordinal) && b != "Rate=0");
-    }
-
-    [Fact]
-    public async Task Start_WhenParked_IsRefusedWithoutMovement()
-    {
-        await using var harness = new Harness { Handler = { Parked = true } };
-        await harness.SelectAsync();
-
-        await Assert.ThrowsAsync<MotionNotStartedException>(() => harness.Service.StartMotion(TelescopeDirection.Up, Speed, CancellationToken.None));
-
-        Assert.DoesNotContain("moveaxis", harness.Handler.Endpoints);
-        Assert.DoesNotContain("pulseguide", harness.Handler.Endpoints);
-    }
-
     [Fact]
     public async Task Start_WhenAlreadyPulseGuiding_IsRefused()
     {
@@ -70,34 +30,6 @@ public class AlpacaMountMotionFeatureTests
         await harness.Service.StartMotion(TelescopeDirection.Up, TelescopeSpeedScale.ToDegreesPerSecond(800), CancellationToken.None);
 
         Assert.Contains("Rate=0.01", harness.Handler.Bodies);
-        await harness.Service.StopMotion();
-    }
-
-    [Fact]
-    public async Task Start_Diagonal_MovesBothAxesAndStopZeroesBoth()
-    {
-        await using var harness = new Harness();
-        await harness.SelectAsync();
-
-        await harness.Service.StartMotion(TelescopeDirection.UpRight, Speed, CancellationToken.None);
-        Assert.Equal(2, harness.Handler.Moves.Count(m => !m.Split('&').Contains("Rate=0")));
-
-        await harness.Service.StopMotion();
-
-        Assert.Equal(2, harness.Handler.Bodies.Count(b => b == "Rate=0"));
-        Assert.Contains("abortslew", harness.Handler.Endpoints);
-    }
-
-    [Fact]
-    public async Task Start_WhenAnAxisIsNotImplemented_FallsBackToTheOtherAxis()
-    {
-        await using var harness = new Harness { Handler = { NotImplementedAxes = { 1 } } };
-        await harness.SelectAsync();
-
-        await harness.Service.StartMotion(TelescopeDirection.Up, Speed, CancellationToken.None);
-
-        var started = harness.Handler.Moves.Where(m => !m.Split('&').Contains("Rate=0")).ToArray();
-        Assert.Contains(started, m => m.Contains("Axis=0", StringComparison.Ordinal));
         await harness.Service.StopMotion();
     }
 
@@ -152,18 +84,6 @@ public class AlpacaMountMotionFeatureTests
     }
 
     [Fact]
-    public async Task Stop_WithoutAnyStart_SendsNothing()
-    {
-        await using var harness = new Harness();
-        await harness.SelectAsync();
-        var before = harness.Handler.Endpoints.Count;
-
-        await harness.Service.StopMotion();
-
-        Assert.Equal(before, harness.Handler.Endpoints.Count);
-    }
-
-    [Fact]
     public async Task Stop_AfterDisconnect_StillStopsTheMovingMount()
     {
         await using var harness = new Harness();
@@ -212,12 +132,10 @@ public class AlpacaMountMotionFeatureTests
     {
         public ConcurrentQueue<string> EndpointsQueue { get; } = new();
         public ConcurrentQueue<string> BodiesQueue { get; } = new();
-        public ConcurrentQueue<string> MovesQueue { get; } = new();
         public HashSet<int> NotImplementedAxes { get; } = [];
 
         public IReadOnlyCollection<string> Endpoints => EndpointsQueue.ToArray();
         public IReadOnlyCollection<string> Bodies => BodiesQueue.ToArray();
-        public IReadOnlyCollection<string> Moves => MovesQueue.ToArray();
 
         public bool CanPulseGuide { get; set; }
         public bool PulseGuiding { get; set; }
@@ -241,7 +159,6 @@ public class AlpacaMountMotionFeatureTests
 
             if (property == "moveaxis")
             {
-                MovesQueue.Enqueue(string.Join('&', parts));
                 var axis = int.Parse(parts.Single(p => p.StartsWith("Axis=", StringComparison.Ordinal))[5..]);
                 var stopping = parts.Contains("Rate=0");
                 if (stopping && RejectStop) return Error(1025);

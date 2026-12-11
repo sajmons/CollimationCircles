@@ -23,9 +23,10 @@ public class RegisteredImageSourceTests
             .AddSingleton(typeof(IDeviceFeatureRegistry<>), typeof(DeviceFeatureRegistry<>))
             .AddImageSources()
             .AddAlpacaImageSource()
-            .AddSingleton<ICameraControlService, CameraControlService>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
-        Assert.IsType<CameraControlService>(services.GetRequiredService<ICameraControlService>());
+        var cameraService = services.GetRequiredService<ICameraService>();
+        Assert.IsType<CameraService>(cameraService);
+        Assert.Same(cameraService, services.GetRequiredService<IImageFrameSink>());
         var providers = services.GetServices<IImageSourceProvider>().ToArray();
         Assert.Single(providers, provider => provider is AlpacaImageSourceProvider);
         Assert.Equal(ScreenCaptureBackendFactory.IsSupported ? 1 : 0, providers.Count(provider => provider is ScreenCaptureImageSourceProvider));
@@ -38,14 +39,16 @@ public class RegisteredImageSourceTests
         var source = new FakeLocalSource();
         var provider = new ScreenCaptureImageSourceProvider(() => true, () => source);
         var registry = new ImageSourceProviderRegistry([provider]);
-        var adapter = new RegisteredScreenCaptureSource(registry);
+        var service = new CameraService(registry);
+        var camera = new Camera { ProviderId = Camera.ScreenCaptureProvider };
 
-        await adapter.Start(42);
-        Assert.Equal(42, source.Generation);
+        await service.Play(camera);
+        Assert.NotEqual(0, source.Generation);
         Assert.Equal(1, source.Starts);
-        await adapter.Stop();
+        Assert.True(service.IsPlaying);
+        await service.Stop(camera);
         Assert.Equal(1, source.Stops);
-        await adapter.Stop();
+        await service.Stop(camera);
         Assert.Equal(1, source.Stops);
     }
 
@@ -61,13 +64,14 @@ public class RegisteredImageSourceTests
             Assert.Equal(1, first.Stops);
             return second;
         })]);
-        var adapter = new RegisteredScreenCaptureSource(registry);
-        await adapter.Start(1);
-        await adapter.Start(2);
+        var service = new CameraService(registry);
+        var camera = new Camera { ProviderId = Camera.ScreenCaptureProvider };
+        await service.Play(camera);
+        await service.Play(camera);
         Assert.Equal(2, created);
         Assert.Equal(1, first.Stops);
-        Assert.Equal(2, second.Generation);
-        await adapter.Stop();
+        Assert.NotEqual(first.Generation, second.Generation);
+        await service.Stop(camera);
         Assert.Equal(1, second.Stops);
     }
 
@@ -78,9 +82,9 @@ public class RegisteredImageSourceTests
         int created = 0;
         var alpaca = new FakeAlpacaImageSource();
         var registry = new ImageSourceProviderRegistry([new ScreenCaptureImageSourceProvider(() => true, () => { created++; return source; }), alpaca]);
-        var service = new CameraService(new CameraControlService(registry, new RegisteredScreenCaptureSource(registry)));
-        var screen = new Camera { APIType = APIType.ScreenCapture };
-        var camera = new Camera { APIType = APIType.Alpaca, ServerAddress = "localhost", ServerPort = 11111 };
+        var service = new CameraService(registry);
+        var screen = new Camera { ProviderId = Camera.ScreenCaptureProvider };
+        var camera = new Camera { ServerAddress = "localhost", ServerPort = 11111 };
         try
         {
             await service.Play(screen);
@@ -112,29 +116,29 @@ public class RegisteredImageSourceTests
         var source = new FakeLocalSource();
         var alpaca = new FakeAlpacaImageSource();
         var registry = new ImageSourceProviderRegistry([new ScreenCaptureImageSourceProvider(() => true, () => source), alpaca]);
-        var service = new CameraService(new CameraControlService(registry, new RegisteredScreenCaptureSource(registry)));
-        var screen = new Camera { APIType = APIType.ScreenCapture };
-        var camera = new Camera { APIType = APIType.Alpaca, ServerAddress = "localhost", ServerPort = 11111 };
+        var service = new CameraService(registry);
+        var screen = new Camera { ProviderId = Camera.ScreenCaptureProvider };
+        var camera = new Camera { ServerAddress = "localhost", ServerPort = 11111 };
         try
         {
             await service.Play(screen);
             long first = source.Generation;
             using var image = new OpenCvSharp.Mat(1, 1, OpenCvSharp.MatType.CV_8UC1, OpenCvSharp.Scalar.All(17));
-            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Send(new CollimationCircles.Messages.MatMessage(image, first));
+            service.PublishFrame(first, image);
             using (var frame = service.GetLatestFrame()) Assert.Equal(17, frame!.At<byte>(0, 0));
 
             await service.Play(camera);
             long second = alpaca.Generation;
             Assert.NotEqual(first, second);
-            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Send(new CollimationCircles.Messages.MatMessage(image, first));
+            service.PublishFrame(first, image);
             Assert.Null(service.GetLatestFrame());
 
             await service.Play(screen);
             long third = source.Generation;
             Assert.NotEqual(second, third);
-            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Send(new CollimationCircles.Messages.MatMessage(image, second));
+            service.PublishFrame(second, image);
             Assert.Null(service.GetLatestFrame());
-            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Send(new CollimationCircles.Messages.MatMessage(image, third));
+            service.PublishFrame(third, image);
             using var latest = service.GetLatestFrame();
             Assert.Equal(17, latest!.At<byte>(0, 0));
         }
@@ -149,19 +153,22 @@ public class RegisteredImageSourceTests
     public async Task FailedStart_RetainsSessionUntilCleanupSucceeds()
     {
         var source = new FakeLocalSource { FailStart = true, FailStop = true };
-        var adapter = new RegisteredScreenCaptureSource(new ImageSourceProviderRegistry(
+        var service = new CameraService(new ImageSourceProviderRegistry(
             [new ScreenCaptureImageSourceProvider(() => true, () => source)]));
+        var camera = new Camera { ProviderId = Camera.ScreenCaptureProvider };
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => adapter.Start(1));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => adapter.Stop());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => adapter.Start(2));
+        await service.Play(camera);
+        Assert.False(service.IsPlaying);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.Stop(camera));
+        await service.Play(camera);
         Assert.Equal(1, source.Starts);
         source.FailStop = false;
-        await adapter.Stop();
+        await service.Stop(camera);
         source.FailStart = false;
-        await adapter.Start(3);
-        Assert.Equal(3, source.Generation);
-        await adapter.Stop();
+        await service.Play(camera);
+        Assert.True(service.IsPlaying);
+        Assert.Equal(2, source.Starts);
+        await service.Stop(camera);
     }
 
     [Fact]

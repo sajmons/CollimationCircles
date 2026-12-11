@@ -20,9 +20,7 @@ public class FocuserControlServiceTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var service = new FakeFocuserControl();
-            using var http = new HttpClient();
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(),
-                new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()), service);
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), focuser: service);
             var focuser = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, DeviceNumber = 4, ConnectionStatus = true };
             try
             {
@@ -68,8 +66,7 @@ public class FocuserControlServiceTests
         {
             var service = new FakeFocuserControl { FailHalt = true };
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var vm = new StreamViewModel(notifications, new UnselectedTelescopeControl(),
-                new BlockingStatusControl(), new CameraService(new FrameLifecycleTests.FakeControl()), service);
+            var vm = TestViewModel.Create(notifications, status: new BlockingStatusControl(), focuser: service);
             var focuser = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, ConnectionStatus = true };
             try
             {
@@ -122,8 +119,7 @@ public class FocuserControlServiceTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var service = new DelayedSelectionControl();
-            var vm = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(),
-                new BlockingStatusControl(), new CameraService(new FrameLifecycleTests.FakeControl()), service);
+            var vm = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), status: new BlockingStatusControl(), focuser: service);
             var first = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, DeviceNumber = 1, ConnectionStatus = true };
             var second = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, DeviceNumber = 2, ConnectionStatus = true };
             try
@@ -175,8 +171,7 @@ public class FocuserControlServiceTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var service = new FakeFocuserControl();
-            var vm = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(),
-                new BlockingStatusControl(), new CameraService(new FrameLifecycleTests.FakeControl()), service);
+            var vm = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), status: new BlockingStatusControl(), focuser: service);
             var focuser = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, DeviceNumber = 1, ConnectionStatus = true };
             try
             {
@@ -211,8 +206,7 @@ public class FocuserControlServiceTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var service = new FakeFocuserControl { FailClear = true };
-            var vm = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(),
-                new BlockingStatusControl(), new CameraService(new FrameLifecycleTests.FakeControl()), service);
+            var vm = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), status: new BlockingStatusControl(), focuser: service);
             var focuser = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, DeviceNumber = 1, ConnectionStatus = true };
             try
             {
@@ -245,8 +239,7 @@ public class FocuserControlServiceTests
             var haltBlock = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var service = new FakeFocuserControl { HaltBlock = haltBlock };
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var vm = new StreamViewModel(notifications, new UnselectedTelescopeControl(), new BlockingStatusControl(),
-                new CameraService(new FrameLifecycleTests.FakeControl()), service);
+            var vm = TestViewModel.Create(notifications, status: new BlockingStatusControl(), focuser: service);
             var focuser = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, DeviceNumber = 1, ConnectionStatus = true };
             try
             {
@@ -283,8 +276,7 @@ public class FocuserControlServiceTests
         {
             var service = new DelayedSelectionControl();
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var vm = new StreamViewModel(notifications, new UnselectedTelescopeControl(), new BlockingStatusControl(),
-                new CameraService(new FrameLifecycleTests.FakeControl()), service);
+            var vm = TestViewModel.Create(notifications, status: new BlockingStatusControl(), focuser: service);
             var focuser = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, DeviceNumber = 1, ConnectionStatus = true };
             var selectionFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             try
@@ -324,9 +316,7 @@ public class FocuserControlServiceTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var service = new FakeFocuserControl();
-            using var http = new HttpClient();
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(),
-                new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()), service);
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), focuser: service);
             var focuser = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, ConnectionStatus = true };
             try
             {
@@ -358,10 +348,8 @@ public class FocuserControlServiceTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var service = new FakeFocuserControl();
-            using var http = new HttpClient();
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(),
-                new AlpacaDeviceStatusService(http), new CameraService(new FrameLifecycleTests.FakeControl()), service);
+            var viewModel = TestViewModel.Create(notifications, focuser: service);
             var focuser = new Focuser { ServerAddress = AlpacaServerTestExtensions.TestServerAddress, ServerPort = AlpacaServerTestExtensions.TestServerPort, ConnectionStatus = true };
             try
             {

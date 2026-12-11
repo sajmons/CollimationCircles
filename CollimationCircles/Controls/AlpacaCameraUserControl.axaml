@@ -37,7 +37,10 @@
                                 Data="{StaticResource IconData.Play}" />
                         </Panel>
                     </Button>
-                    <TextBlock Text="{Binding SelectedCamera.Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SelectedCamera.Name}" VerticalAlignment="Center" TextWrapping="Wrap"
+                               IsVisible="{Binding SelectedCamera, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Text="{DynamicResource Text.DeviceNotAvailable}" VerticalAlignment="Center" TextWrapping="Wrap"
+                               IsVisible="{Binding SelectedCamera, Converter={x:Static ObjectConverters.IsNull}}" />
                 </DockPanel>
             </StackPanel>
 

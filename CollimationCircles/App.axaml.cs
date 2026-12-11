@@ -87,8 +87,6 @@ public partial class App : Application
             .AddSingleton<CollimationAnalysisViewModel>()
             .AddTransient<IDrawHelperService, DrawHelperService>()
             .AddSingleton<IKeyHandlingService, KeyHandlingService>()
-            .AddSingleton<ICameraControlService, CameraControlService>()
-            .AddSingleton<ICameraService, CameraService>()
             .AddSingleton<ProviderFocuserControlService>()
             .AddSingleton<IndiFocuserControlService>()
             .AddSingleton<IFocuserControlService>(sp => new RoutedFocuserControlService(

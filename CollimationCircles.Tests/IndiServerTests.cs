@@ -199,10 +199,7 @@ public sealed class IndiServerTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
             var notifications = new CameraCommandLifecycleTests.Notifications();
-            var viewModel = new StreamViewModel(notifications, new UnselectedTelescopeControl(),
-                new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()),
-                new CameraService(new FrameLifecycleTests.FakeControl()),
-                Ioc.Default.GetRequiredService<IFocuserControlService>(), null, CreateService());
+            var viewModel = TestViewModel.Create(notifications, indiServers: CreateService());
 
             viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
@@ -230,10 +227,7 @@ public sealed class IndiServerTests
         var port = new Uri(server.Identity.ConnectionId).Port;
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
         {
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(),
-                new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()),
-                new CameraService(new FrameLifecycleTests.FakeControl()),
-                Ioc.Default.GetRequiredService<IFocuserControlService>(), null, CreateService());
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), indiServers: CreateService());
             viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
@@ -241,7 +235,7 @@ public sealed class IndiServerTests
 
             await viewModel.ToggleServerConnectionCommand.ExecuteAsync(added);
 
-            var camera = Assert.Single(viewModel.CameraList, c => c.APIType == APIType.Indi);
+            var camera = Assert.Single(viewModel.CameraList, c => c.IsIndi);
             var focuser = Assert.Single(viewModel.Focusers);
             Assert.Equal("CCD Simulator", camera.Name);
             Assert.Equal("Focuser Simulator", focuser.Name);
@@ -265,7 +259,7 @@ public sealed class IndiServerTests
             await viewModel.ToggleServerConnectionCommand.ExecuteAsync(added);
             Assert.False(added.IsConnected);
             Assert.True(focuser.IsDisconnected);
-            Assert.DoesNotContain(viewModel.CameraList, c => c.APIType == APIType.Indi);
+            Assert.DoesNotContain(viewModel.CameraList, c => c.IsIndi);
             Assert.Empty(viewModel.Focusers);
             viewModel.RemoveServerCommand.Execute(added);
             return true;

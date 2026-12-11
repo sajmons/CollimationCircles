@@ -172,10 +172,7 @@ public sealed class IndiFocuserTests
         {
             var servers = CreateService();
             var focusers = new RoutedFocuserControlService(Ioc.Default.GetRequiredService<IFocuserControlService>(), CreateFocuserService(servers));
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(),
-                new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()),
-                new CameraService(new FrameLifecycleTests.FakeControl()),
-                focusers, null, servers);
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), focuser: focusers, indiServers: servers);
             viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
@@ -202,10 +199,7 @@ public sealed class IndiFocuserTests
         {
             var servers = CreateService();
             var focusers = new RoutedFocuserControlService(Ioc.Default.GetRequiredService<IFocuserControlService>(), CreateFocuserService(servers));
-            var viewModel = new StreamViewModel(new CameraCommandLifecycleTests.Notifications(), new UnselectedTelescopeControl(),
-                new CollimationCircles.Services.Alpaca.AlpacaDeviceStatusService(new HttpClient()),
-                new CameraService(new FrameLifecycleTests.FakeControl()),
-                focusers, null, servers);
+            var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), focuser: focusers, indiServers: servers);
             viewModel.AddServerCommand.Execute(AlpacaServerSetting.IndiProvider);
             var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";

@@ -12,7 +12,8 @@ internal sealed class ScreenCaptureImageSourceProvider : IImageSourceProvider
     private readonly Func<ILocalImageSource> createSource;
     private int activeSession;
 
-    public ScreenCaptureImageSourceProvider() : this(() => ScreenCaptureBackendFactory.IsSupported, () => new ScreenCaptureCameraClient()) { }
+    public ScreenCaptureImageSourceProvider(IImageFrameSink sink)
+        : this(() => ScreenCaptureBackendFactory.IsSupported, () => new ScreenCaptureCameraClient(sink)) { }
 
     internal ScreenCaptureImageSourceProvider(Func<bool> supported, Func<ILocalImageSource> createSource)
     {

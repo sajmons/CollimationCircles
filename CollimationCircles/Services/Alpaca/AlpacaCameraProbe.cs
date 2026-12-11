@@ -37,7 +37,6 @@ internal static class AlpacaCameraProbe
                     Name = string.IsNullOrWhiteSpace(cameraName)
                         ? Ioc.Default.GetRequiredService<IResourceService>().TryGetString("DefaultCameraName").F(deviceNumber)
                         : cameraName,
-                    APIType = APIType.Alpaca,
                     ServerAddress = address,
                     ServerPort = port,
                     DeviceNumber = deviceNumber

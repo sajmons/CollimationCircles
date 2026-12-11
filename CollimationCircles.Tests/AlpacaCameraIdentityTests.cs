@@ -83,7 +83,7 @@ public class AlpacaCameraIdentityTests
     public void ResolveDeviceNumber_RejectsMissingDuplicateOrUnverifiableUniqueIdentity()
     {
         var target = Target(Camera(1, "id-a", "Camera"));
-        var screen = new Camera { APIType = APIType.ScreenCapture, AlpacaUniqueId = "id-a" };
+        var screen = new Camera { ProviderId = Models.Camera.ScreenCaptureProvider, AlpacaUniqueId = "id-a" };
         Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.ResolveDeviceNumber(target, [Camera(1, "id-b", "Camera"), screen], null));
         Assert.Throws<InvalidOperationException>(() => AlpacaCameraIdentity.ResolveDeviceNumber(target, [Camera(2, "id-a", "Camera"), Camera(3, "id-a", "Camera")], null));
         var failure = new InvalidOperationException("Discovery failed");
@@ -124,13 +124,13 @@ public class AlpacaCameraIdentityTests
         var selected = Camera(1, "id-a", "Same name");
         selected.ConnectionStatus = true;
         var provider = new FakeAlpacaImageSource { DeviceNumber = 4, Capabilities = new CameraControlCapabilities(4, new CameraGainRange(10, 100, 30), new CameraExposureRange(0.5, 10)) };
-        await Service(provider).StartCamera(selected, 7);
+        await Service(provider).Play(selected);
 
         Assert.Equal(4, selected.DeviceNumber);
         Assert.Null(selected.ConnectionStatus);
         Assert.Equal("id-a", selected.AlpacaUniqueId);
         Assert.Equal(AlpacaCameraIdentity.ImageSource(Camera(1, "id-a", "Same name")), provider.OpenedIdentity);
-        Assert.Equal(7, provider.Generation);
+        Assert.NotEqual(0, provider.Generation);
         Assert.Equal([ControlType.Binning, ControlType.Gain, ControlType.ExposureTime], selected.Controls.Select(control => ((CameraControl)control).Name));
         var bin = (CameraControl)selected.Controls[0];
         Assert.Equal((1, 4, 2), (bin.Min, bin.Max, bin.Value));
@@ -147,7 +147,7 @@ public class AlpacaCameraIdentityTests
         var selected = Camera(1, "id-a", "Camera");
         selected.ConnectionStatus = true;
         var provider = new FakeAlpacaImageSource { DeviceNumber = 1, Capabilities = new CameraControlCapabilities(1, null, new CameraExposureRange(2, 5)) };
-        await Service(provider).StartCamera(selected, 1);
+        await Service(provider).Play(selected);
 
         Assert.True(selected.ConnectionStatus);
         Assert.Equal([ControlType.Binning, ControlType.ExposureTime], selected.Controls.Select(control => ((CameraControl)control).Name));
@@ -160,33 +160,58 @@ public class AlpacaCameraIdentityTests
     {
         var selected = Camera(1, "", "Camera");
         var provider = new FakeAlpacaImageSource { DeviceNumber = 2, Capabilities = new CameraControlCapabilities(1, null, new CameraExposureRange(0.001, 10)) };
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Service(provider).StartCamera(selected, 1));
+        var service = Service(provider);
+        await service.Play(selected);
+        Assert.False(service.IsPlaying);
         Assert.Equal(1, selected.DeviceNumber);
         Assert.Empty(selected.Controls);
     }
 
     [Fact]
-    public async Task ServerConnection_TracksDiscoveryOutcomeAndDisconnect()
+    public async Task ServerConnection_ReturnsTheDiscoveredCamerasAndPropagatesFailure()
     {
-        var service = Service(new FakeAlpacaImageSource(), new FakeCameraDiscovery([Camera(1, "id-a", "Camera")]));
-        Assert.False(service.IsServerConnected);
+        var service = new AlpacaServerService(new FakeCameraDiscovery([Camera(1, "id-a", "Camera")]));
+        Assert.Single(await service.ConnectAsync("localhost", 11111));
+        Assert.Single(await service.ConnectAsync("localhost", 11112));
+        await service.DisconnectAsync("localhost", 11111);
+        await service.DisconnectAsync("localhost", 11112);
 
-        Assert.Single(await service.ConnectServer("localhost", 11111));
-        Assert.True(service.IsServerConnected);
-        Assert.True(service.IsServerConnectedTo("localhost", 11111));
+        var failing = new AlpacaServerService(new FakeCameraDiscovery(null));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => failing.ConnectAsync("localhost", 11111));
+    }
 
-        Assert.Single(await service.ConnectServer("localhost", 11112));
-        await service.DisconnectServer("localhost", 11111);
-        Assert.True(service.IsServerConnected);
-        Assert.False(service.IsServerConnectedTo("localhost", 11111));
-        Assert.True(service.IsServerConnectedTo("localhost", 11112));
+    [Fact]
+    public async Task DisconnectAsync_CancelsOnlyTheDiscoveryOfThatServer()
+    {
+        var discovery = new WaitingDiscovery();
+        var service = new AlpacaServerService(discovery);
+        var first = service.ConnectAsync("localhost", 11111);
+        var second = service.ConnectAsync("localhost", 11112);
+        await discovery.Started(11111).WaitAsync(TimeSpan.FromSeconds(5));
+        await discovery.Started(11112).WaitAsync(TimeSpan.FromSeconds(5));
 
-        await service.DisconnectServer("localhost", 11112);
-        Assert.False(service.IsServerConnected);
+        await service.DisconnectAsync("localhost", 11111);
 
-        var failing = Service(new FakeAlpacaImageSource(), new FakeCameraDiscovery(null));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => failing.ConnectServer("localhost", 11111));
-        Assert.False(failing.IsServerConnected);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.False(second.IsCompleted);
+        await service.DisconnectAsync("localhost", 11112);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    private sealed class WaitingDiscovery : IAlpacaCameraDiscovery
+    {
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<int, TaskCompletionSource> started = new();
+
+        public Task Started(int port) => started.GetOrAdd(port, _ => new(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
+
+        public async Task<List<Camera>> DiscoverAsync(string address, int port, CancellationToken cancellationToken)
+        {
+            started.GetOrAdd(port, _ => new(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return [];
+        }
+
+        public Task<List<Camera>> ReadConfiguredAsync(string address, int port, CancellationToken cancellationToken) => DiscoverAsync(address, port, cancellationToken);
     }
 
     [Fact]
@@ -199,30 +224,12 @@ public class AlpacaCameraIdentityTests
         Assert.Equal("localhost", Target(Camera(1, "id-a", "Camera")).Host);
     }
 
-    [Fact]
-    public async Task DisconnectServer_StopsTheActiveSessionOnlyWhenItBelongsToThatServer()
-    {
-        _ = ProfileCompatibilityTests.ServicesConfigured.Value;
-        var selected = Camera(1, "id-a", "Camera");
-        var provider = new FakeAlpacaImageSource { DeviceNumber = 1, Capabilities = new CameraControlCapabilities(1, null, new CameraExposureRange(0.5, 10)) };
-        var service = Service(provider, new FakeCameraDiscovery([selected]));
-        await service.ConnectServer("localhost", 11111);
-        await service.ConnectServer("localhost", 11112);
-        await service.StartCamera(selected, 1);
-
-        await service.DisconnectServer("localhost", 11112);
-        Assert.Equal(0, provider.Stops);
-
-        await service.DisconnectServer("localhost", 11111);
-        Assert.Equal(1, provider.Stops);
-    }
-
-    private static CameraControlService Service(FakeAlpacaImageSource provider, IAlpacaCameraDiscovery? discovery = null) =>
-        new(new ImageSourceProviderRegistry([provider]), null, discovery);
+    private static CameraService Service(FakeAlpacaImageSource provider) =>
+        new(new ImageSourceProviderRegistry([provider]));
 
     private static async Task<IImageSourceSession> OpenSession(Camera camera, IAlpacaCameraDiscovery discovery, IAlpacaCameraControlsSource controls)
     {
-        var provider = new AlpacaImageSourceProvider(discovery, controls);
+        var provider = new AlpacaImageSourceProvider(discovery, controls, new RecordingFrameSink());
         return await provider.OpenAsync(AlpacaCameraIdentity.ImageSource(camera), CancellationToken.None);
     }
 
@@ -234,7 +241,6 @@ public class AlpacaCameraIdentityTests
 
     private static Camera Camera(int number, string id, string name) => new()
     {
-        APIType = APIType.Alpaca,
         ServerAddress = "localhost",
         ServerPort = 11111,
         DeviceNumber = number,

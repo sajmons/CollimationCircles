@@ -1,10 +1,8 @@
 ﻿using Avalonia.Media;
-using CollimationCircles.Messages;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CollimationCircles.ViewModels;
 using CommunityToolkit.Mvvm.DependencyInjection;
-using CommunityToolkit.Mvvm.Messaging;
 using OpenCvSharp;
 using System.Reflection;
 
@@ -272,7 +270,6 @@ public class AnalysisUiRegressionTests
                 source.SetStreaming(true);
                 Assert.True(analysis.IsStreaming);
                 analysis.IsLiveAnalysisActive = true;
-                WeakReferenceMessenger.Default.Send(new CameraStateMessage(CameraState.Stopped));
                 Assert.True(analysis.IsStreaming);
                 Assert.True(analysis.IsLiveAnalysisActive);
 
@@ -307,13 +304,14 @@ public class AnalysisUiRegressionTests
         _ = ProfileCompatibilityTests.ServicesConfigured.Value;
         await ProfileCompatibilityTests.Session.Dispatch(() =>
         {
-            var source = new CameraFrameSource(DispatchProxy.Create<ICameraService, FrameCameraProxy>(), () => null);
+            var camera = DispatchProxy.Create<ICameraService, FrameCameraProxy>();
+            var source = new CameraFrameSource(camera, () => null);
             var states = new List<bool>();
             source.StreamingChanged += states.Add;
-            foreach (var state in new[] { CameraState.Playing, CameraState.Paused, CameraState.Opening,
+            foreach (var state in new[] { CameraState.Playing, CameraState.Opening,
                          CameraState.Stopping, CameraState.StopFailed, CameraState.Stopped, CameraState.Playing })
             {
-                WeakReferenceMessenger.Default.Send(new CameraStateMessage(state));
+                ((FrameCameraProxy)camera).RaiseState(state);
             }
             Assert.Equal(new[] { true, false, false, false, false, true }, states);
         }, CancellationToken.None);
@@ -513,9 +511,22 @@ public class AnalysisUiRegressionTests
         private Mat? pending;
         public void SetFrame(Mat frame) { lock (gate) { pending?.Dispose(); pending = frame.Clone(); } }
         public void Clear() { lock (gate) { pending?.Dispose(); pending = null; } }
+        public void RaiseState(CameraState state, bool failed = false) => stateChanged?.Invoke(new CameraStateChange(state, failed));
+
+        private Action<CameraStateChange>? stateChanged;
 
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
+            switch (method?.Name)
+            {
+                case "add_StateChanged":
+                    stateChanged += (Action<CameraStateChange>)args![0]!;
+                    return null;
+                case "remove_StateChanged":
+                    stateChanged -= (Action<CameraStateChange>)args![0]!;
+                    return null;
+            }
+
             if (method?.Name == "GetLatestFrame")
             {
                 lock (gate)

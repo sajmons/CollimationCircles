@@ -3,12 +3,14 @@ using System.Collections.Generic;
 
 namespace CollimationCircles.Models
 {
-    public partial class Camera : DiscoveredDevice, ICamera
+    public partial class Camera : DiscoveredDevice
     {
+        public const string ScreenCaptureProvider = "screen-capture";
+
         public int Index { get; set; }
         public int SensorWidth { get; set; }
         public int SensorHeight { get; set; }
-        public APIType APIType { get; set; }
+        public bool IsScreenCapture => ProviderId == ScreenCaptureProvider;
         public string AlpacaUniqueId { get; set; } = string.Empty;
 
         [ObservableProperty]
