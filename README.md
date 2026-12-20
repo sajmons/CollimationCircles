@@ -10,7 +10,7 @@ This application was inspired by Mire De Collimation program written by Gilbert 
 
 Main purpose of this program is to help you with aligning optical elements of your telescope such as secondary mirror, primary mirror, focuser, etc.
 
-Collimation Circles is developed with .NET 10 and AvaloniaUI Framework using MVVM architecture pattern. Program was tested on Windows 10 and 11, Ubuntu Linux 22.04.1 LTS (Wayland), Raspberry PI OS Bullseye and Bookworm, and macOS arm64 (Apple Silicon).
+Collimation Circles is developed with .NET 11 and AvaloniaUI Framework using MVVM architecture pattern. Program was tested on Windows 10 and 11, Ubuntu Linux 22.04.1 LTS (Wayland), Raspberry PI OS Bullseye and Bookworm, and macOS arm64 (Apple Silicon).
 
 Feel free to report any issues. Suggestions and contributions are welcome!
 
@@ -31,6 +31,8 @@ https://saimons-astronomy.webador.com/software/collimation-circles
 - multiple platform support (Windows, Linux, macOS; x64 and arm64)
 - ASCOM Alpaca camera support: server discovery, live view with exposure, gain and binning controls, FITS frames with Bayer demosaicing
 - ASCOM Alpaca telescope mount control: tracking, park/unpark, slew speed and directional movement
+- ASCOM Alpaca focuser control: in/out movement with adjustable step size, halt, position display and direction inversion
+- direct INDI server support (default port 7624): camera live view, telescope mount and focuser control, with device connection status
 - collimation analysis of the live image: defocused star (Airy disc) analysis with inside/outside focus (detected automatically when moving a focuser, otherwise selected manually), optical tube analysis and guided screw calibration with per-screw adjustment instructions
 - background screen capture (e.g. a SharpCap preview) this can then be used as a source for Collimation analysis
 - automatic check for new versions, application log viewer and about dialog
