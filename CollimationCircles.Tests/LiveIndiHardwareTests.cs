@@ -3,7 +3,6 @@ using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CollimationCircles.Services.Indi;
 using OpenCvSharp;
-using Xunit.Abstractions;
 
 namespace CollimationCircles.Tests;
 
