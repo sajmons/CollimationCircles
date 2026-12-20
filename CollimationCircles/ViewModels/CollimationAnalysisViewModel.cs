@@ -219,9 +219,7 @@ namespace CollimationCircles.ViewModels
             double cx = data.CenterX, cy = data.CenterY;
             double imgW = data.ImageWidth, imgH = data.ImageHeight;
             overlaysAligned = true;
-            double viewW = settingsViewModel.DockInMainWindow
-                ? settingsViewModel.MainWindowWidth - settingsViewModel.SettingsWindowWidth / 2 + 9
-                : settingsViewModel.MainWindowWidth;
+            double viewW = settingsViewModel.VideoViewWidth;
             double viewH = settingsViewModel.MainWindowHeight;
             double uniform = Math.Min(viewW / imgW, viewH / imgH);
             int offX = (int)Math.Round((cx - imgW / 2) * uniform);

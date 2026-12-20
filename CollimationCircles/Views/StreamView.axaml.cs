@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -27,6 +28,8 @@ namespace CollimationCircles.Views
         private WriteableBitmap? bitmap;
         private PixelSize? frameSize;
         private bool closed;
+        private bool raising;
+        private Window? mainWindow;
         private readonly PendingFrameRenderQueue renderQueue = new();
 
         public StreamView()
@@ -41,8 +44,11 @@ namespace CollimationCircles.Views
             analysisOverlay = this.Get<Control>("AnalysisOverlay");
             frameGrid.SizeChanged += OnFrameGridSizeChanged;
 
+            Topmost = svm.AlwaysOnTop;
+
             WeakReferenceMessenger.Default.Register<SettingsChangedMessage>(this, (r, m) =>
             {
+                Topmost = m.Value.AlwaysOnTop;
                 UpdateWindowPosition();
             });
 
@@ -51,6 +57,34 @@ namespace CollimationCircles.Views
 
             Opened += WebCamStreamWindow_Opened;
             Closed += StreamView_Closed;
+            Activated += OnWindowActivated;
+        }
+
+        private Window? GetMainWindow() =>
+            (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+
+        private void OnWindowActivated(object? sender, EventArgs e) => RaiseWithMainWindow();
+
+        // Keeps both windows in the same z-order band with the main window (drawing overlay) above this one.
+        private void RaiseWithMainWindow()
+        {
+            if (raising || closed) return;
+
+            raising = true;
+            try
+            {
+                var topmost = svm.AlwaysOnTop;
+                foreach (var window in new Window?[] { this, GetMainWindow() })
+                {
+                    if (window is null) continue;
+                    window.Topmost = !topmost;
+                    window.Topmost = topmost;
+                }
+            }
+            finally
+            {
+                raising = false;
+            }
         }
 
         private void OnCameraStateChanged(CameraStateChange change)
@@ -79,6 +113,9 @@ namespace CollimationCircles.Views
         private void StreamView_Closed(object? sender, EventArgs e)
         {
             WeakReferenceMessenger.Default.UnregisterAll(this);
+            Activated -= OnWindowActivated;
+            if (mainWindow is not null) mainWindow.Activated -= OnWindowActivated;
+            mainWindow = null;
             cameraService.StateChanged -= OnCameraStateChanged;
             cameraService.FrameReceived -= OnFrameReceived;
             closed = true;
@@ -101,7 +138,12 @@ namespace CollimationCircles.Views
             {
                 if (frameGrid is not null) frameGrid.IsVisible = false;
 
+                Topmost = svm.AlwaysOnTop;
+                mainWindow = GetMainWindow();
+                if (mainWindow is not null) mainWindow.Activated += OnWindowActivated;
+
                 UpdateWindowPosition();
+                RaiseWithMainWindow();
             }
         }
 
@@ -254,15 +296,7 @@ namespace CollimationCircles.Views
                 svm.MainWindowPosition.Y
             );
 
-            if (svm.DockInMainWindow)
-            {
-                Width = svm.MainWindowWidth - svm.SettingsWindowWidth / 2 + 9;
-            }
-            else
-            {
-                Width = svm.MainWindowWidth;
-            }
-
+            Width = svm.VideoViewWidth;
             Height = svm.MainWindowHeight;
         }
     }

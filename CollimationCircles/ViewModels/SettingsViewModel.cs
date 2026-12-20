@@ -163,6 +163,9 @@ namespace CollimationCircles.ViewModels
         [ObservableProperty]
         private int settingsMinWidth = 280;
 
+        // Main window width without the docked settings panel (the area the video and overlays share).
+        public double VideoViewWidth => DockInMainWindow ? Math.Max(0, MainWindowWidth - SettingsMinWidth) : MainWindowWidth;
+
         [ObservableProperty]
         private int settingsWidth = 255;
 
