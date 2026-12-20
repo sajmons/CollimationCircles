@@ -36,7 +36,7 @@ on:
 
 env:
   PROJECT_PATH: CollimationCircles/CollimationCircles.csproj
-  FRAMEWORK: net10.0
+  FRAMEWORK: net11.0
   APP_NAME: CollimationCircles
   DOTNET_VERSION: "10.0.x"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
