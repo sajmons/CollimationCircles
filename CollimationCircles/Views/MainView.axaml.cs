@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using CollimationCircles.Messages;
@@ -54,6 +55,9 @@ namespace CollimationCircles.Views
             khs = Ioc.Default.GetRequiredService<IKeyHandlingService>();
 
             PositionChanged += MainView_PositionChanged;
+
+            // tunnel phase, so a focused control cannot swallow window movement keys
+            AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
 
             // react to system theme changes
             var platformSettings = Application.Current?.PlatformSettings;
@@ -173,6 +177,11 @@ namespace CollimationCircles.Views
             base.OnClosed(e);
         }
 
+        private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
+        {
+            khs.HandleMovement(this, vm, e);
+        }
+
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (FocusManager?.GetFocusedElement() is TextBox)
@@ -180,7 +189,6 @@ namespace CollimationCircles.Views
                 TopGrid.Focus();
             }
 
-            khs.HandleMovement(this, vm, e);
             khs.HandleGlobalScale(vm, e);
             khs.HandleHelperRadius(vm, e);
             khs.HandleGlobalRotation(vm, e);

@@ -40,9 +40,12 @@ namespace CollimationCircles.Services
                             break;
                     }
 
-                    window.Position = new PixelPoint(x, y);
+                    if (e.Handled)
+                    {
+                        window.Position = new PixelPoint(x, y);
 
-                    vm.MainWindowPosition = window.Position;
+                        vm.MainWindowPosition = window.Position;
+                    }
                 }
             }
         }

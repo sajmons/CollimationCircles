@@ -1,5 +1,3 @@
 ﻿- add ellipse pattern with custom offset for collimation RC (Ritchey‐Chrétien) telescopes see this: http://www.deepskyinstruments.com/truerc/docs/DSI_Collimation_Procedure_Ver_1.0.pdf
 - unfocus all controls when using keyboard
-- ad some basic analytics
 - add option to check for updates for beta versions
-- add AI integration for image analysis

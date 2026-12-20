@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using CollimationCircles.Messages;
 using CollimationCircles.Services;
 using CollimationCircles.ViewModels;
@@ -30,6 +31,9 @@ namespace CollimationCircles.Views
             });
 
             khs = Ioc.Default.GetRequiredService<IKeyHandlingService>();
+
+            // tunnel phase, so a focused control cannot swallow window movement keys
+            AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         }
 
         protected override void OnClosing(WindowClosingEventArgs e)
@@ -46,7 +50,7 @@ namespace CollimationCircles.Views
             }
         }
 
-        protected override void OnKeyDown(KeyEventArgs e)
+        private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
         {
             if (Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
@@ -55,7 +59,10 @@ namespace CollimationCircles.Views
                     khs.HandleMovement(desktop.MainWindow, vm, e);
                 }
             }
+        }
 
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
             khs.HandleGlobalScale(vm, e);
             khs.HandleHelperRadius(vm, e);
             khs.HandleGlobalRotation(vm, e);
