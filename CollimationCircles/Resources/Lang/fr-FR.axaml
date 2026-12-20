@@ -171,7 +171,7 @@
     <system:String x:Key="Text.OpticalTubeAnalysis">Analyse du tube optique</system:String>
     <system:String x:Key="Text.InsideFocus">Intrafocal</system:String>
     <system:String x:Key="Text.OutsideFocus">Extrafocal</system:String>
-    <system:String x:Key="Text.TipFocusSide">Indiquez si l'étoile défocalisée est intrafocale (porte-oculaire rentré) ou extrafocale (sorti). Les indications de direction sont inversées en intrafocal.</system:String>
+    <system:String x:Key="Text.TipFocusSide">Indiquez si l'étoile défocalisée est intrafocale (porte-oculaire rentré) ou extrafocale (sorti). Les indications de direction sont inversées en intrafocal. Avec un focuser, le côté est détecté automatiquement d'après la variation de taille de l'étoile.</system:String>
     <system:String x:Key="Text.TipOpticalTubeAnalysis">Basculer l'analyse du tube optique en temps réel</system:String>
     <system:String x:Key="Text.CompactThemeDensity">Aspect compact</system:String>
     <system:String x:Key="Text.Collimation">Collimation</system:String>

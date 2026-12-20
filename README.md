@@ -31,7 +31,7 @@ https://saimons-astronomy.webador.com/software/collimation-circles
 - multiple platform support (Windows, Linux, macOS; x64 and arm64)
 - ASCOM Alpaca camera support: server discovery, live view with exposure, gain and binning controls, FITS frames with Bayer demosaicing
 - ASCOM Alpaca telescope mount control: tracking, park/unpark, slew speed and directional movement
-- collimation analysis of the live image: defocused star (Airy disc) analysis with inside/outside focus, optical tube analysis and guided screw calibration with per-screw adjustment instructions
+- collimation analysis of the live image: defocused star (Airy disc) analysis with inside/outside focus (detected automatically when moving a focuser, otherwise selected manually), optical tube analysis and guided screw calibration with per-screw adjustment instructions
 - background screen capture (e.g. a SharpCap preview) this can then be used as a source for Collimation analysis
 - automatic check for new versions, application log viewer and about dialog
 - searchable telescope and camera catalogs that fill aperture, focal length and pixel size in the optics settings; the catalogs are refreshed from GitHub on startup when a newer version is published

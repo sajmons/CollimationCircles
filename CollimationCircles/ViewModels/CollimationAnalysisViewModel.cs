@@ -1,6 +1,7 @@
 ﻿using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using CollimationCircles.Devices;
 using CollimationCircles.Extensions;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
@@ -53,8 +54,27 @@ namespace CollimationCircles.ViewModels
 
         private long focusRevision;
 
+        // The disc radius must change by this fraction after a focuser move before the focus side is inferred from it.
+        private const double FocusSideMinRadiusChange = 0.05;
+        private static readonly TimeSpan FocusSideProbeLifetime = TimeSpan.FromSeconds(30);
+
+        private sealed class FocusSideProbe(FocuserDirection direction, double radius, int binning)
+        {
+            public FocuserDirection Direction { get; } = direction;
+            public double Radius { get; } = radius;
+            public int Binning { get; } = binning;
+            public DateTime Deadline { get; set; } = DateTime.MaxValue;
+        }
+
+        // Star radius of the latest frame captured while the focuser was at rest.
+        private (double Radius, int Binning)? lastStar;
+        private FocusSideProbe? focusProbe;
+        // Frames up to this sequence may have been exposed while the focuser was still moving.
+        private long settleSequence;
+
         partial void OnIsInsideFocusChanged(bool value)
         {
+            focusProbe = null;
             focusRevision++;
             settingsViewModel.IsInsideFocus = value;
             logger.Info("Focus side changed: {0}", value ? "inside focus" : "outside focus");
@@ -83,15 +103,21 @@ namespace CollimationCircles.ViewModels
         public CollimationAnalysisViewModel() : this(
             Ioc.Default.GetRequiredService<SettingsViewModel>(),
             Ioc.Default.GetRequiredService<IAnalysisFrameSource>(),
-            Ioc.Default.GetRequiredService<ScrewCalibrationViewModel>())
+            Ioc.Default.GetRequiredService<ScrewCalibrationViewModel>(),
+            Ioc.Default.GetService<IFocuserMoveSource>())
         {
         }
 
-        internal CollimationAnalysisViewModel(SettingsViewModel settingsViewModel, IAnalysisFrameSource frameSource, ScrewCalibrationViewModel calibration)
+        internal CollimationAnalysisViewModel(SettingsViewModel settingsViewModel, IAnalysisFrameSource frameSource, ScrewCalibrationViewModel calibration, IFocuserMoveSource? focuserMoves = null)
         {
             this.settingsViewModel = settingsViewModel;
             this.frameSource = frameSource;
             this.calibration = calibration;
+            if (focuserMoves is not null)
+            {
+                focuserMoves.MoveStarting += OnFocuserMoveStarting;
+                focuserMoves.MoveFinished += OnFocuserMoveFinished;
+            }
             isInsideFocus = settingsViewModel.IsInsideFocus;
             calibration.IsAnyLiveAnalysisActive = () => IsAnyLiveAnalysisActive;
             calibration.IsAdvancedAnalysisActive = () => IsLiveAnalysisActive;
@@ -209,6 +235,8 @@ namespace CollimationCircles.ViewModels
 
         private void HandleModeSwitch(bool anyActive)
         {
+            focusProbe = null;
+            lastStar = null;
             calibration.CancelForAnalysisChange();
             liveAnalysisCts?.Cancel();
             liveAnalysisCts = null;
@@ -231,6 +259,84 @@ namespace CollimationCircles.ViewModels
                 var cts = liveAnalysisCts = new CancellationTokenSource();
                 _ = Task.Run(() => LiveAnalysisLoop(cts));
             }
+        }
+
+        private void OnFocuserMoveStarting(FocuserDirection direction)
+        {
+            focusProbe = IsLiveAnalysisActive && !IsCalibrating && lastStar is { } star
+                ? new FocusSideProbe(direction, star.Radius, star.Binning)
+                : null;
+            lastStar = null;
+            settleSequence = long.MaxValue;
+        }
+
+        private void OnFocuserMoveFinished(FocuserDirection direction, bool completed)
+        {
+            long sequence = 0;
+            try
+            {
+                using var frame = frameSource.Capture();
+                sequence = frame?.Sequence ?? 0;
+            }
+            catch (Exception ex)
+            {
+                logger.Warn(ex, "Could not read the latest frame sequence after a focuser move.");
+            }
+
+            // The frame after the latest one may have been exposed before the move ended, so only later frames count.
+            settleSequence = sequence > 0 ? sequence + 2 : 0;
+            if (!completed || sequence <= 0)
+            {
+                focusProbe = null;
+            }
+            else if (focusProbe is not null)
+            {
+                focusProbe.Deadline = DateTime.UtcNow + FocusSideProbeLifetime;
+            }
+        }
+
+        // Moving the focuser out shrinks the disc when it is inside focus and grows it when outside focus; moving in does the opposite.
+        // Returns true when the focus side was changed.
+        private bool TrackFocusSide(CollimationAnalysisResult result)
+        {
+            if (result.Mode != CollimationAnalysisMode.Star || result.FrameSequence < settleSequence) return false;
+            if (result.StarRadiusPx is not { } radius)
+            {
+                lastStar = null;
+                return false;
+            }
+
+            lastStar = (radius, result.Binning);
+            var probe = focusProbe;
+            if (probe is null) return false;
+            if (DateTime.UtcNow > probe.Deadline || IsCalibrating)
+            {
+                focusProbe = null;
+                return false;
+            }
+
+            if (probe.Binning != result.Binning)
+            {
+                focusProbe = null;
+                return false;
+            }
+
+            double ratio = radius / probe.Radius;
+            if (ratio > 1 - FocusSideMinRadiusChange && ratio < 1 + FocusSideMinRadiusChange)
+            {
+                focusProbe = null;
+                logger.Info("Focus side not inferred: star radius changed by only {0:P1} after moving the focuser {1}.", ratio - 1, probe.Direction);
+                return false;
+            }
+
+            focusProbe = null;
+            bool shrank = ratio < 1;
+            bool inside = (probe.Direction == FocuserDirection.Outward) == shrank;
+            logger.Info("Focus side inferred: star radius {0:F1} -> {1:F1} px after moving the focuser {2}, so {3}.",
+                probe.Radius, radius, probe.Direction, inside ? "inside focus" : "outside focus");
+            if (inside == IsInsideFocus) return false;
+            IsInsideFocus = inside;
+            return true;
         }
 
         private void SetAnalysisPreview(Bitmap? preview)
@@ -337,6 +443,8 @@ namespace CollimationCircles.ViewModels
                         {
                             if (!ReferenceEquals(liveAnalysisCts, cts) || cts.IsCancellationRequested
                                 || (result.Mode == CollimationAnalysisMode.Star && result.FocusRevision != focusRevision)) return;
+                            // A changed focus side invalidates this frame's guidance; the next frame is analyzed with the new side.
+                            if (TrackFocusSide(result)) return;
                             AutoAlignOverlays(result.Alignment);
                             appliedFrameBinning = result.Binning;
                             PostScrewInstructions(result.Measurement);
@@ -451,7 +559,7 @@ namespace CollimationCircles.ViewModels
 
             var alignment = wavefront is null ? null : new OverlayAlignment(
                 wavefront.GeometricX, wavefront.GeometricY, image.Width, image.Height);
-            var result = new CollimationAnalysisResult(input, DescribeAdvancedResult(wavefront), wavefront?.Offset, alignment);
+            var result = new CollimationAnalysisResult(input, DescribeAdvancedResult(wavefront), wavefront?.Offset, alignment, wavefront?.Radius);
             return (result, drawImage);
         }
 

@@ -12,12 +12,15 @@ internal sealed record CollimationAnalysisResult
     public string Description { get; }
     public ScrewOffsetMeasurement? Measurement { get; }
     public OverlayAlignment? Alignment { get; }
+    // Outer radius of the defocused star disc in frame pixels; null when no star was measured.
+    public double? StarRadiusPx { get; }
 
     public CollimationAnalysisResult(
         CollimationAnalysisInput input,
         string description,
         ScrewOffsetMeasurement? measurement,
-        OverlayAlignment? alignment)
+        OverlayAlignment? alignment,
+        double? starRadiusPx = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(description);
@@ -29,5 +32,6 @@ internal sealed record CollimationAnalysisResult
         Description = description;
         Measurement = measurement;
         Alignment = alignment;
+        StarRadiusPx = starRadiusPx;
     }
 }

@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 
 namespace CollimationCircles.ViewModels
 {
-    public partial class StreamViewModel : BaseViewModel, IViewClosed
+    public partial class StreamViewModel : BaseViewModel, IViewClosed, IFocuserMoveSource
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly IAlpacaServerService alpacaServerService;

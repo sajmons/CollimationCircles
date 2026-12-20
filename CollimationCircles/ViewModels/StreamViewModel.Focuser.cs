@@ -1,3 +1,4 @@
+using CollimationCircles.Devices;
 using CollimationCircles.Models;
 using CollimationCircles.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -51,6 +52,21 @@ namespace CollimationCircles.ViewModels
         [NotifyPropertyChangedFor(nameof(CanMoveFocuser))]
         [NotifyPropertyChangedFor(nameof(CanHaltFocuser))]
         private bool isFocuserMoving;
+
+        private event Action<FocuserDirection>? focuserMoveStarting;
+        private event Action<FocuserDirection, bool>? focuserMoveFinished;
+
+        event Action<FocuserDirection>? IFocuserMoveSource.MoveStarting
+        {
+            add => focuserMoveStarting += value;
+            remove => focuserMoveStarting -= value;
+        }
+
+        event Action<FocuserDirection, bool>? IFocuserMoveSource.MoveFinished
+        {
+            add => focuserMoveFinished += value;
+            remove => focuserMoveFinished -= value;
+        }
 
         public string FocuserPositionText => FocuserPosition?.ToString() ?? "-";
 
@@ -168,11 +184,16 @@ namespace CollimationCircles.ViewModels
             focuserMoveCallInProgress = true;
             focuserHaltConfirmedWhileMoveInFlight = false;
             IsFocuserMoving = true;
+            // The button decides the physical direction; the invert option only corrects the sign the device expects.
+            var physicalDirection = direction < 0 ? FocuserDirection.Inward : FocuserDirection.Outward;
+            focuserMoveStarting?.Invoke(physicalDirection);
+            bool moveCompleted = false;
             try
             {
                 var position = await focuserControlService.MoveByAsync(steps);
                 if (motionVersion == focuserMotionVersion && ReferenceEquals(focuser, SelectedFocuser) && focuser.IsCurrentEndpoint(endpoint.Revision))
                     FocuserPosition = position;
+                moveCompleted = motionVersion == focuserMotionVersion;
             }
             catch (FocuserMotionUnconfirmedException ex)
             {
@@ -211,6 +232,7 @@ namespace CollimationCircles.ViewModels
                     focuserHaltConfirmedWhileMoveInFlight = false;
                     IsFocuserMoving = false;
                 }
+                focuserMoveFinished?.Invoke(physicalDirection, moveCompleted && !unconfirmed);
             }
         }
 

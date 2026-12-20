@@ -82,6 +82,7 @@ public partial class App : Application
             .AddSingleton(typeof(IDeviceFeatureRegistry<>), typeof(DeviceFeatureRegistry<>))
             .AddSingleton<SettingsViewModel>()
             .AddSingleton<StreamViewModel>()
+            .AddSingleton<IFocuserMoveSource>(sp => sp.GetRequiredService<StreamViewModel>())
             .AddSingleton<AppLogViewModel>()
             .AddSingleton<CameraControlsViewModel>()
             .AddSingleton<ProfileManagerViewModel>()
