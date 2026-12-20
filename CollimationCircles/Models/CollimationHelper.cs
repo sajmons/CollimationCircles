@@ -168,6 +168,9 @@ namespace CollimationCircles.Models
 
                         SettingsViewModel vm = Ioc.Default.GetRequiredService<SettingsViewModel>();
 
+                        if (e.PropertyName == nameof(IsVisible))
+                            vm.NotifyItemVisibilityChanged();
+
                         if (vm.SelectedItem?.Label is not null)
                         {
                             WeakReferenceMessenger.Default.Send(new SettingsChangedMessage(vm));

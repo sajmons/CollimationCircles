@@ -35,6 +35,7 @@
     <system:String x:Key="Text.Inner">Inner</system:String>
     <system:String x:Key="Text.ItemType">Shape type</system:String>
     <system:String x:Key="Text.ItemVisibility">Toggle visibility on or off</system:String>
+    <system:String x:Key="Text.ToggleAllVisibility">Show or hide all items</system:String>
     <system:String x:Key="Text.JSONDocuments">JSON Documents</system:String>
     <system:String x:Key="Text.Label">Label</system:String>
     <system:String x:Key="Text.LabelSize">Label size</system:String>
@@ -331,5 +332,4 @@
     <system:String x:Key="Text.TurnPlural">turns</system:String>
     <system:String x:Key="Text.ScreenCaptureHintTitle">Screen capture</system:String>
     <system:String x:Key="Text.ScreenCaptureHintMessage">First run an external program that shows the live video from your camera, then move this window above that video stream.</system:String>
-    <system:String x:Key="Text.ToggleAllVisibility">Hide / show all shapes</system:String>
 </ResourceDictionary>

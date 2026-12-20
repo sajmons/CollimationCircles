@@ -76,6 +76,26 @@
       Spacing="{DynamicResource ControlSpacing}">
       <Button
         Theme="{DynamicResource ToolbarButton}"
+        Command="{Binding ToggleAllVisibilityCommand}"
+        ToolTip.Tip="{DynamicResource Text.ToggleAllVisibility}">
+        <Panel>
+          <PathIcon
+            Width="{DynamicResource PathIconWidth}"
+            Height="{DynamicResource PathIconHeight}"
+            Foreground="{DynamicResource Color2}"
+            IsVisible="{Binding !AreAllItemsHidden}"
+            Data="{StaticResource IconData.Visible}" />
+          <PathIcon
+            Width="{DynamicResource PathIconWidth}"
+            Height="{DynamicResource PathIconHeight}"
+            Foreground="{DynamicResource Color2}"
+            IsVisible="{Binding AreAllItemsHidden}"
+            Data="{StaticResource IconData.Hidden}" />
+        </Panel>
+      </Button>
+
+      <Button
+        Theme="{DynamicResource ToolbarButton}"
         Command="{Binding ResetListCommand}"
         ToolTip.Tip="{DynamicResource Text.ResetItems}">
         <PathIcon

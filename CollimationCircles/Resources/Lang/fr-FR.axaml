@@ -35,6 +35,7 @@
     <system:String x:Key="Text.Inner">Intérieur</system:String>
     <system:String x:Key="Text.ItemType">Type de forme</system:String>
     <system:String x:Key="Text.ItemVisibility">Activer ou désactiver la visibilité</system:String>
+    <system:String x:Key="Text.ToggleAllVisibility">Afficher ou masquer tous les éléments</system:String>
     <system:String x:Key="Text.JSONDocuments">Documents JSON</system:String>
     <system:String x:Key="Text.Label">Label</system:String>
     <system:String x:Key="Text.LabelSize">Taille du Label</system:String>
@@ -331,5 +332,4 @@
     <system:String x:Key="Text.GlobalProperties">Propriétés globales</system:String>
     <system:String x:Key="Text.ScreenCaptureHintTitle">Capture d'écran</system:String>
     <system:String x:Key="Text.ScreenCaptureHintMessage">Lancez d'abord un programme externe qui affiche la vidéo en direct de votre caméra, puis déplacez cette fenêtre au-dessus de ce flux vidéo.</system:String>
-    <system:String x:Key="Text.ToggleAllVisibility">Masquer / afficher toutes les formes</system:String>
 </ResourceDictionary>

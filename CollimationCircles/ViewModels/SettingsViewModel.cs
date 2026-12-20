@@ -29,6 +29,33 @@ namespace CollimationCircles.ViewModels
     {
         private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
+        public SettingsViewModel()
+        {
+            Items.CollectionChanged += OnItemsCollectionChanged;
+        }
+
+        public bool AreAllItemsHidden => !Items.Any(item => item.IsVisible);
+
+        partial void OnItemsChanged(ObservableCollection<CollimationHelper>? oldValue, ObservableCollection<CollimationHelper> newValue)
+        {
+            if (oldValue is not null)
+                oldValue.CollectionChanged -= OnItemsCollectionChanged;
+
+            newValue.CollectionChanged += OnItemsCollectionChanged;
+
+            OnPropertyChanged(nameof(AreAllItemsHidden));
+        }
+
+        private void OnItemsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            OnPropertyChanged(nameof(AreAllItemsHidden));
+        }
+
+        internal void NotifyItemVisibilityChanged()
+        {
+            OnPropertyChanged(nameof(AreAllItemsHidden));
+        }
+
         [ObservableProperty]
         private INotifyPropertyChanged? settingsDialogViewModel;
 
@@ -485,6 +512,15 @@ namespace CollimationCircles.ViewModels
         }
 
         [RelayCommand]
+        internal void ToggleAllVisibility()
+        {
+            var visible = !Items.Any(item => item.IsVisible);
+
+            foreach (var item in Items)
+                item.IsVisible = visible;
+        }
+
+        [RelayCommand]
         internal void SelectItem(CollimationHelper item)
         {
             SelectedItem = item;
@@ -687,6 +723,7 @@ namespace CollimationCircles.ViewModels
                 case nameof(CameraPixelSizeUm):
                 case nameof(SelectedCatalogTelescope):
                 case nameof(SelectedCatalogCamera):
+                case nameof(AreAllItemsHidden):
                     base.OnPropertyChanged(e);
                     break;
                 case nameof(RotationAngle):

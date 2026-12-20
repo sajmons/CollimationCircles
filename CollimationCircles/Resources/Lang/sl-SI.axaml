@@ -35,6 +35,7 @@
     <system:String x:Key="Text.Inner">Notranji</system:String>
     <system:String x:Key="Text.ItemType">Tip oblike</system:String>
     <system:String x:Key="Text.ItemVisibility">Vklopi ali izklopi vidnost</system:String>
+    <system:String x:Key="Text.ToggleAllVisibility">Pokaži ali skrij vse elemente</system:String>
     <system:String x:Key="Text.JSONDocuments">JSON Dokumenti</system:String>
     <system:String x:Key="Text.Label">Opis</system:String>
     <system:String x:Key="Text.LabelSize">Velikost nazivov</system:String>
@@ -331,5 +332,4 @@
     <system:String x:Key="Text.GlobalProperties">Globalne lastnosti</system:String>
     <system:String x:Key="Text.ScreenCaptureHintTitle">Zajem zaslona</system:String>
     <system:String x:Key="Text.ScreenCaptureHintMessage">Najprej zaženite zunanji program, ki prikazuje video v živo iz vaše kamere, nato premaknite to okno nad ta video tok.</system:String>
-    <system:String x:Key="Text.ToggleAllVisibility">Skrij / pokaži vse oblike</system:String>
 </ResourceDictionary>

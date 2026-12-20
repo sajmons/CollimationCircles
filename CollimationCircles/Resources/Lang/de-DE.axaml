@@ -35,6 +35,7 @@
     <system:String x:Key="Text.Inner">Innere</system:String>
     <system:String x:Key="Text.ItemType">Formtyp</system:String>
     <system:String x:Key="Text.ItemVisibility">Sichtbarkeit ein- oder ausschalten</system:String>
+    <system:String x:Key="Text.ToggleAllVisibility">Alle Elemente ein- oder ausblenden</system:String>
     <system:String x:Key="Text.JSONDocuments">JSON-Dokumente</system:String>
     <system:String x:Key="Text.Label">Etikett</system:String>
     <system:String x:Key="Text.LabelSize">Textgröße</system:String>
@@ -331,5 +332,4 @@
     <system:String x:Key="Text.GlobalProperties">Globale Eigenschaften</system:String>
     <system:String x:Key="Text.ScreenCaptureHintTitle">Bildschirmaufnahme</system:String>
     <system:String x:Key="Text.ScreenCaptureHintMessage">Starten Sie zuerst ein externes Programm, das das Live-Video Ihrer Kamera anzeigt, und verschieben Sie dann dieses Fenster über den Videostream.</system:String>
-    <system:String x:Key="Text.ToggleAllVisibility">Alle Formen aus- / einblenden</system:String>
 </ResourceDictionary>
