@@ -196,8 +196,8 @@ public sealed class IndiServerTests
     [Fact]
     public void Item_SameEndpointOnDifferentProvidersIsNotADuplicate()
     {
-        var alpaca = new AlpacaServerItem("host", 7624);
-        var indi = new AlpacaServerItem("HOST", 7624, DeviceServerSetting.IndiProvider);
+        var alpaca = new DeviceServerItem("host", 7624);
+        var indi = new DeviceServerItem("HOST", 7624, DeviceServerSetting.IndiProvider);
 
         Assert.True(alpaca.IsAlpaca);
         Assert.True(indi.IsIndi);
@@ -218,9 +218,9 @@ public sealed class IndiServerTests
             var viewModel = TestViewModel.Create(notifications, indiServers: CreateService());
 
             viewModel.AddServerCommand.Execute(DeviceServerSetting.IndiProvider);
-            var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
+            var added = viewModel.DeviceServers.Single(item => item.IsIndi);
             Assert.Equal(DeviceServerSetting.DefaultIndiPort, added.Port);
-            Assert.Contains(viewModel.SettingsViewModel.GetAlpacaServers(), s => s.Provider == DeviceServerSetting.IndiProvider);
+            Assert.Contains(viewModel.SettingsViewModel.GetDeviceServers(), s => s.Provider == DeviceServerSetting.IndiProvider);
 
             added.Address = "127.0.0.1";
             added.Port = port;
@@ -245,7 +245,7 @@ public sealed class IndiServerTests
         {
             var viewModel = TestViewModel.Create(new CameraCommandLifecycleTests.Notifications(), indiServers: CreateService());
             viewModel.AddServerCommand.Execute(DeviceServerSetting.IndiProvider);
-            var added = viewModel.AlpacaServers.Single(item => item.IsIndi);
+            var added = viewModel.DeviceServers.Single(item => item.IsIndi);
             added.Address = "127.0.0.1";
             added.Port = port;
 

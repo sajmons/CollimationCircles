@@ -31,12 +31,18 @@ public partial class App : Application
         {
             SettingsViewModel vm = Ioc.Default.GetRequiredService<SettingsViewModel>();
 
-            vm.LoadState();
+            bool stateLoaded = vm.LoadState();
 
             desktop.MainWindow = new MainView
             {
                 Topmost = vm.AlwaysOnTop
-            };            
+            };
+
+            // MainView initializes INotificationService, so the settings window must be created after it
+            if (stateLoaded && !vm.DockInMainWindow)
+            {
+                vm.ShowSettingsCommand.Execute(null);
+            }
         }
 
         base.OnFrameworkInitializationCompleted();

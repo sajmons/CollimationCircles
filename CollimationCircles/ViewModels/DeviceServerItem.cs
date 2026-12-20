@@ -5,14 +5,14 @@ using System.Threading;
 namespace CollimationCircles.ViewModels
 {
     // One entry of the Alpaca server list: its endpoint and connection state.
-    public partial class AlpacaServerItem : ObservableObject
+    public partial class DeviceServerItem : ObservableObject
     {
-        public AlpacaServerItem()
+        public DeviceServerItem()
             : this(DeviceServerSetting.DefaultAddress, DeviceServerSetting.DefaultPort)
         {
         }
 
-        public AlpacaServerItem(string address, int port, string provider = DeviceServerSetting.AlpacaProvider)
+        public DeviceServerItem(string address, int port, string provider = DeviceServerSetting.AlpacaProvider)
         {
             this.address = address;
             this.port = port;

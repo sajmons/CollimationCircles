@@ -14,6 +14,8 @@ namespace CollimationCircles.Services
 
     public class NotificationService : INotificationService
     {
+        private static readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
+
         private WindowNotificationManager? _manager;
 
         public void Initialize(WindowNotificationManager manager)
@@ -22,19 +24,27 @@ namespace CollimationCircles.Services
             _manager = manager;
         }
 
-        private WindowNotificationManager Manager => _manager
-            ?? throw new InvalidOperationException("NotificationService has not been initialized with a window notification manager.");
-
         public void ShowInfo(string title, string message) =>
-            Manager.Show(new Notification(title, message, NotificationType.Information));
+            Show(title, message, NotificationType.Information);
 
         public void ShowSuccess(string title, string message) =>
-            Manager.Show(new Notification(title, message, NotificationType.Success));
+            Show(title, message, NotificationType.Success);
 
         public void ShowWarning(string title, string message) =>
-            Manager.Show(new Notification(title, message, NotificationType.Warning));
+            Show(title, message, NotificationType.Warning);
 
         public void ShowError(string title, string message) =>
-            Manager.Show(new Notification(title, message, NotificationType.Error));
+            Show(title, message, NotificationType.Error);
+
+        private void Show(string title, string message, NotificationType type)
+        {
+            if (_manager is null)
+            {
+                logger.Warn($"Notification dropped before initialization: {title} - {message}");
+                return;
+            }
+
+            _manager.Show(new Notification(title, message, type));
+        }
     }
 }

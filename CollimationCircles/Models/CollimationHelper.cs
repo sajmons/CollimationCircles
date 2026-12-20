@@ -162,7 +162,7 @@ namespace CollimationCircles.Models
                 case nameof(IsVisible):
                 case nameof(Opacity):
                 case nameof(IsLabelVisible):
-                    if (!HasErrors)
+                    if (!HasErrors || e.PropertyName == nameof(IsVisible))
                     {
                         base.OnPropertyChanged(e);
 
@@ -171,13 +171,13 @@ namespace CollimationCircles.Models
                         if (e.PropertyName == nameof(IsVisible))
                             vm.NotifyItemVisibilityChanged();
 
-                        if (vm.SelectedItem?.Label is not null)
+                        if (e.PropertyName == nameof(IsVisible) || vm.SelectedItem?.Label is not null)
                         {
                             WeakReferenceMessenger.Default.Send(new SettingsChangedMessage(vm));
 
                             var pVal = Property.GetPropValue(this, e.PropertyName);
 
-                            logger.Debug($"Shape '{vm.SelectedItem.Label}' property '{e.PropertyName}' changed to '{pVal}'");
+                            logger.Debug($"Shape '{Label}' property '{e.PropertyName}' changed to '{pVal}'");
                         }
                     }
                     break;

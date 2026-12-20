@@ -206,19 +206,19 @@ namespace CollimationCircles.ViewModels
         [ObservableProperty]
         private string lastSelectedCamera = string.Empty;
 
-        // Kept for settings written before the server list existed; the list is migrated from them when it is missing.
+        // Used when the server list is missing from the settings.
         [JsonProperty]
         [ObservableProperty]
-        private string alpacaServerAddress = "127.0.0.1";
+        private string deviceServerAddress = "127.0.0.1";
 
         [JsonProperty]
         [ObservableProperty]
-        private int alpacaServerPort = 11111;
+        private int deviceServerPort = 11111;
 
         // Null means the settings predate the list.
         [JsonProperty]
         [ObservableProperty]
-        private List<DeviceServerSetting>? alpacaServers;
+        private List<DeviceServerSetting>? deviceServers;
 
         [JsonProperty]
         [ObservableProperty]
@@ -614,17 +614,17 @@ namespace CollimationCircles.ViewModels
         }
 
         // Settings written before the server list existed carry a single address and port.
-        public IReadOnlyList<DeviceServerSetting> GetAlpacaServers() =>
-            AlpacaServers ?? [new DeviceServerSetting(AlpacaServerAddress, AlpacaServerPort)];
+        public IReadOnlyList<DeviceServerSetting> GetDeviceServers() =>
+            DeviceServers ?? [new DeviceServerSetting(DeviceServerAddress, DeviceServerPort)];
 
-        public void SetAlpacaServers(IEnumerable<DeviceServerSetting> servers)
+        public void SetDeviceServers(IEnumerable<DeviceServerSetting> servers)
         {
             var list = servers.ToList();
-            AlpacaServers = list;
+            DeviceServers = list;
             if (list.FirstOrDefault(server => server.Provider == DeviceServerSetting.AlpacaProvider) is { } first)
             {
-                AlpacaServerAddress = first.Address;
-                AlpacaServerPort = first.Port;
+                DeviceServerAddress = first.Address;
+                DeviceServerPort = first.Port;
             }
         }
 
@@ -679,15 +679,10 @@ namespace CollimationCircles.ViewModels
                     LastSelectedCamera = vm.LastSelectedCamera;
                     LastSelectedCatalogTelescope = vm.LastSelectedCatalogTelescope ?? string.Empty;
                     LastSelectedCatalogCamera = vm.LastSelectedCatalogCamera ?? string.Empty;
-                    AlpacaServerAddress = vm.AlpacaServerAddress;
-                    AlpacaServerPort = vm.AlpacaServerPort;
-                    AlpacaServers = vm.AlpacaServers;
+                    DeviceServerAddress = vm.DeviceServerAddress;
+                    DeviceServerPort = vm.DeviceServerPort;
+                    DeviceServers = vm.DeviceServers;
                     Profiles = vm.Profiles;
-
-                    if (!DockInMainWindow)
-                    {
-                        ShowSettings();
-                    }
                 }
                 else
                 {

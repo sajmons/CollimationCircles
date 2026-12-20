@@ -40,7 +40,7 @@ public class MultiServerTests
             {
                 await harness.ConnectBothAsync();
 
-                Assert.Equal(2, harness.Vm.AlpacaCameras.Count());
+                Assert.Equal(2, harness.Vm.DeviceCameras.Count());
                 Assert.Equal(2, harness.Vm.TelescopeMounts.Count);
                 Assert.Equal(2, harness.Vm.Focusers.Count);
                 Assert.NotSame(harness.CameraA, harness.CameraB);
@@ -170,7 +170,7 @@ public class MultiServerTests
                 Assert.Null(harness.ServerA.MonitorCancellation);
                 Assert.Same(monitorB, harness.ServerB.MonitorCancellation);
                 Assert.False(monitorB.IsCancellationRequested);
-                Assert.Same(harness.CameraB, Assert.Single(harness.Vm.AlpacaCameras));
+                Assert.Same(harness.CameraB, Assert.Single(harness.Vm.DeviceCameras));
                 Assert.Same(harness.MountB, Assert.Single(harness.Vm.TelescopeMounts));
                 Assert.Same(harness.FocuserB, Assert.Single(harness.Vm.Focusers));
                 Assert.Null(harness.Vm.SelectedCamera);
@@ -295,7 +295,7 @@ public class MultiServerTests
                 Assert.Equal([0, 1], harness.Servers.StopsSeenAtDisconnect.ToArray());
                 Assert.Contains(harness.Status.Sets, set => set.Address == AddressA && set.Kind == DeviceStatusKind.Camera && !set.Value);
                 Assert.Null(harness.Vm.SelectedCamera);
-                Assert.Empty(harness.Vm.AlpacaCameras);
+                Assert.Empty(harness.Vm.DeviceCameras);
                 Assert.False(harness.ServerA.IsConnected);
             }
             finally
@@ -307,7 +307,7 @@ public class MultiServerTests
     }
 
     [Fact]
-    public async Task MixedSources_ScreenCaptureAndAlpacaCamerasOfTwoServers_DoNotMixIdentityOrSelection()
+    public async Task MixedSources_ScreenCaptureAndDeviceCamerasOfTwoServers_DoNotMixIdentityOrSelection()
     {
         _ = ProfileCompatibilityTests.ServicesConfigured.Value;
         await ProfileCompatibilityTests.Session.Dispatch<bool>(async () =>
@@ -350,6 +350,32 @@ public class MultiServerTests
     }
 
     [Fact]
+    public async Task EditingAServerAddressOrPort_UpdatesTheSettingsServerList()
+    {
+        _ = ProfileCompatibilityTests.ServicesConfigured.Value;
+        await ProfileCompatibilityTests.Session.Dispatch<bool>(() =>
+        {
+            var settings = Ioc.Default.GetRequiredService<SettingsViewModel>();
+            var saved = (settings.DeviceServers, settings.DeviceServerAddress, settings.DeviceServerPort);
+            var harness = new Harness();
+            try
+            {
+                harness.ServerA.Address = "edited.test";
+                harness.ServerA.Port = 5555;
+                harness.ServerB.Address = "edited-b.test";
+
+                Assert.Equal([("edited.test", 5555), ("edited-b.test", PortB)], settings.GetDeviceServers().Select(server => (server.Address, server.Port)).ToArray());
+            }
+            finally
+            {
+                harness.Dispose();
+                (settings.DeviceServers, settings.DeviceServerAddress, settings.DeviceServerPort) = saved;
+            }
+            return Task.FromResult(true);
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task ServerList_RejectsDuplicatesCaseInsensitivelyAndKeepsConnectedServersFromBeingRemoved()
     {
         _ = ProfileCompatibilityTests.ServicesConfigured.Value;
@@ -360,13 +386,13 @@ public class MultiServerTests
             {
                 Assert.False(harness.Vm.TryAddServer("A.TEST", PortA));
                 Assert.Contains("DuplicateServer", harness.Notifications.Errors);
-                Assert.Equal(2, harness.Vm.AlpacaServers.Count);
+                Assert.Equal(2, harness.Vm.DeviceServers.Count);
                 Assert.True(harness.Vm.TryAddServer("a.test", PortA + 1));
-                Assert.Equal(3, harness.Vm.AlpacaServers.Count);
+                Assert.Equal(3, harness.Vm.DeviceServers.Count);
 
                 harness.Vm.AddServerCommand.Execute(null);
                 harness.Vm.AddServerCommand.Execute(null);
-                Assert.Equal(["127.0.0.1:11111", "127.0.0.1:11112"], harness.Vm.AlpacaServers.Skip(3).Select(server => $"{server.Address}:{server.Port}").ToArray());
+                Assert.Equal(["127.0.0.1:11111", "127.0.0.1:11112"], harness.Vm.DeviceServers.Skip(3).Select(server => $"{server.Address}:{server.Port}").ToArray());
 
                 harness.ServerB.Address = "A.test";
                 harness.ServerB.Port = PortA;
@@ -379,12 +405,12 @@ public class MultiServerTests
                 harness.ServerB.Port = PortB;
 
                 await harness.Vm.ToggleServerConnectionCommand.ExecuteAsync(harness.ServerA);
-                var count = harness.Vm.AlpacaServers.Count;
+                var count = harness.Vm.DeviceServers.Count;
                 harness.Vm.RemoveServerCommand.Execute(harness.ServerA);
-                Assert.Equal(count, harness.Vm.AlpacaServers.Count);
+                Assert.Equal(count, harness.Vm.DeviceServers.Count);
                 harness.Vm.RemoveServerCommand.Execute(harness.ServerB);
-                Assert.Equal(count - 1, harness.Vm.AlpacaServers.Count);
-                Assert.DoesNotContain(harness.ServerB, harness.Vm.AlpacaServers);
+                Assert.Equal(count - 1, harness.Vm.DeviceServers.Count);
+                Assert.DoesNotContain(harness.ServerB, harness.Vm.DeviceServers);
             }
             finally
             {
@@ -401,25 +427,25 @@ public class MultiServerTests
         await ProfileCompatibilityTests.Session.Dispatch<bool>(() =>
         {
             var settings = Ioc.Default.GetRequiredService<SettingsViewModel>();
-            var saved = (settings.AlpacaServers, settings.AlpacaServerAddress, settings.AlpacaServerPort);
+            var saved = (settings.DeviceServers, settings.DeviceServerAddress, settings.DeviceServerPort);
             StreamViewModel? single = null;
             StreamViewModel? list = null;
             try
             {
-                settings.AlpacaServers = null;
-                settings.AlpacaServerAddress = "legacy.test";
-                settings.AlpacaServerPort = 4321;
+                settings.DeviceServers = null;
+                settings.DeviceServerAddress = "legacy.test";
+                settings.DeviceServerPort = 4321;
                 single = new StreamViewModel(new CameraCommandLifecycleTests.Notifications());
-                var migrated = Assert.Single(single.AlpacaServers);
+                var migrated = Assert.Single(single.DeviceServers);
                 Assert.Equal(("legacy.test", 4321), (migrated.Address, migrated.Port));
 
-                settings.SetAlpacaServers([new DeviceServerSetting(AddressA, PortA), new DeviceServerSetting("A.TEST", PortA), new DeviceServerSetting(AddressB, PortB)]);
+                settings.SetDeviceServers([new DeviceServerSetting(AddressA, PortA), new DeviceServerSetting("A.TEST", PortA), new DeviceServerSetting(AddressB, PortB)]);
                 list = new StreamViewModel(new CameraCommandLifecycleTests.Notifications());
-                Assert.Equal([(AddressA, PortA), (AddressB, PortB)], list.AlpacaServers.Select(server => (server.Address, server.Port)).ToArray());
+                Assert.Equal([(AddressA, PortA), (AddressB, PortB)], list.DeviceServers.Select(server => (server.Address, server.Port)).ToArray());
             }
             finally
             {
-                (settings.AlpacaServers, settings.AlpacaServerAddress, settings.AlpacaServerPort) = saved;
+                (settings.DeviceServers, settings.DeviceServerAddress, settings.DeviceServerPort) = saved;
                 if (single is not null) WeakReferenceMessenger.Default.UnregisterAll(single);
                 if (list is not null) WeakReferenceMessenger.Default.UnregisterAll(list);
             }
@@ -433,32 +459,32 @@ public class MultiServerTests
         _ = ProfileCompatibilityTests.ServicesConfigured.Value;
         await ProfileCompatibilityTests.Session.Dispatch(() =>
         {
-            var legacy = Assert.IsType<SettingsViewModel>(AppService.Deserialize<SettingsViewModel>("""{"alpacaServerAddress":"legacy.test","alpacaServerPort":4321}"""));
-            var server = Assert.Single(legacy.GetAlpacaServers());
+            var legacy = Assert.IsType<SettingsViewModel>(AppService.Deserialize<SettingsViewModel>("""{"deviceServerAddress":"legacy.test","deviceServerPort":4321}"""));
+            var server = Assert.Single(legacy.GetDeviceServers());
             Assert.Equal(("legacy.test", 4321), (server.Address, server.Port));
 
             var listed = Assert.IsType<SettingsViewModel>(AppService.Deserialize<SettingsViewModel>(
-                """{"alpacaServerAddress":"legacy.test","alpacaServerPort":4321,"alpacaServers":[{"Address":"a.test","Port":1111},{"Address":"b.test","Port":2222}]}"""));
-            Assert.Equal([("a.test", 1111), ("b.test", 2222)], listed.GetAlpacaServers().Select(item => (item.Address, item.Port)).ToArray());
+                """{"deviceServerAddress":"legacy.test","deviceServerPort":4321,"deviceServers":[{"Address":"a.test","Port":1111},{"Address":"b.test","Port":2222}]}"""));
+            Assert.Equal([("a.test", 1111), ("b.test", 2222)], listed.GetDeviceServers().Select(item => (item.Address, item.Port)).ToArray());
 
-            var empty = Assert.IsType<SettingsViewModel>(AppService.Deserialize<SettingsViewModel>("""{"alpacaServers":[]}"""));
-            Assert.Empty(empty.GetAlpacaServers());
+            var empty = Assert.IsType<SettingsViewModel>(AppService.Deserialize<SettingsViewModel>("""{"deviceServers":[]}"""));
+            Assert.Empty(empty.GetDeviceServers());
         }, CancellationToken.None);
     }
 
     [Fact]
-    public async Task SettingsServerList_RoundTripsAndMirrorsTheFirstServerForOlderVersions()
+    public async Task SettingsServerList_RoundTripsAndMirrorsTheFirstServerAddress()
     {
         _ = ProfileCompatibilityTests.ServicesConfigured.Value;
         await ProfileCompatibilityTests.Session.Dispatch(() =>
         {
             var settings = new SettingsViewModel();
-            settings.SetAlpacaServers([new DeviceServerSetting(AddressB, PortB), new DeviceServerSetting(AddressA, PortA)]);
+            settings.SetDeviceServers([new DeviceServerSetting(AddressB, PortB), new DeviceServerSetting(AddressA, PortA)]);
 
             var restored = Assert.IsType<SettingsViewModel>(AppService.Deserialize<SettingsViewModel>(AppService.Serialize(settings)));
 
-            Assert.Equal([(AddressB, PortB), (AddressA, PortA)], restored.GetAlpacaServers().Select(item => (item.Address, item.Port)).ToArray());
-            Assert.Equal((AddressB, PortB), (restored.AlpacaServerAddress, restored.AlpacaServerPort));
+            Assert.Equal([(AddressB, PortB), (AddressA, PortA)], restored.GetDeviceServers().Select(item => (item.Address, item.Port)).ToArray());
+            Assert.Equal((AddressB, PortB), (restored.DeviceServerAddress, restored.DeviceServerPort));
         }, CancellationToken.None);
     }
 
@@ -479,20 +505,20 @@ public class MultiServerTests
 
         public Harness()
         {
-            savedSettings = (settings.AlpacaServers, settings.AlpacaServerAddress, settings.AlpacaServerPort);
+            savedSettings = (settings.DeviceServers, settings.DeviceServerAddress, settings.DeviceServerPort);
             CameraControl = new FrameLifecycleTests.FakeControl();
             CameraService = new CameraService(CameraControl);
             Servers = new MultiCameraControl(CameraControl);
             Vm = TestViewModel.Create(Notifications, Telescopes, Status, CameraService, Focusers, Servers);
-            Vm.AlpacaServers.Clear();
+            Vm.DeviceServers.Clear();
             foreach (var camera in Vm.CameraList.Where(camera => camera.IsScreenCapture).ToArray())
             {
                 Vm.CameraList.Remove(camera);
             }
-            ServerA = new AlpacaServerItem(AddressA, PortA);
-            ServerB = new AlpacaServerItem(AddressB, PortB);
-            Vm.AlpacaServers.Add(ServerA);
-            Vm.AlpacaServers.Add(ServerB);
+            ServerA = new DeviceServerItem(AddressA, PortA);
+            ServerB = new DeviceServerItem(AddressB, PortB);
+            Vm.DeviceServers.Add(ServerA);
+            Vm.DeviceServers.Add(ServerB);
 
             CameraA = Servers.Add(AddressA, PortA, NewCamera(AddressA, PortA));
             CameraB = Servers.Add(AddressB, PortB, NewCamera(AddressB, PortB));
@@ -510,8 +536,8 @@ public class MultiServerTests
         public CameraService CameraService { get; }
         public MultiCameraControl Servers { get; }
         public StreamViewModel Vm { get; }
-        public AlpacaServerItem ServerA { get; }
-        public AlpacaServerItem ServerB { get; }
+        public DeviceServerItem ServerA { get; }
+        public DeviceServerItem ServerB { get; }
         public Camera CameraA { get; }
         public Camera CameraB { get; }
         public TelescopeMount MountA { get; }
@@ -533,7 +559,7 @@ public class MultiServerTests
             ServerB.IsConnected = false;
             WeakReferenceMessenger.Default.UnregisterAll(Vm);
             WeakReferenceMessenger.Default.UnregisterAll(CameraService);
-            (settings.AlpacaServers, settings.AlpacaServerAddress, settings.AlpacaServerPort) = savedSettings;
+            (settings.DeviceServers, settings.DeviceServerAddress, settings.DeviceServerPort) = savedSettings;
         }
 
         private static Camera NewCamera(string address, int port) =>

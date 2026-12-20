@@ -8,13 +8,13 @@ internal static class AlpacaServerTestExtensions
     public const string TestServerAddress = "localhost";
     public const int TestServerPort = 11111;
 
-    public static AlpacaServerItem FirstServer(this StreamViewModel viewModel)
+    public static DeviceServerItem FirstServer(this StreamViewModel viewModel)
     {
-        if (viewModel.AlpacaServers.Count == 0)
+        if (viewModel.DeviceServers.Count == 0)
         {
-            viewModel.AlpacaServers.Add(new AlpacaServerItem(TestServerAddress, TestServerPort));
+            viewModel.DeviceServers.Add(new DeviceServerItem(TestServerAddress, TestServerPort));
         }
-        var server = viewModel.AlpacaServers[0];
+        var server = viewModel.DeviceServers[0];
         if (!server.IsConnected && !server.IsBusy)
         {
             server.Address = TestServerAddress;

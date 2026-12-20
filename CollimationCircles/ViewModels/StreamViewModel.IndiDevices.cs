@@ -11,10 +11,10 @@ namespace CollimationCircles.ViewModels
 {
     public partial class StreamViewModel
     {
-        private AlpacaServerItem? IndiServerOf(DiscoveredDevice device) =>
-            AlpacaServers.FirstOrDefault(server => server.IsIndi && device.IsOnIndiServer(server.TrimmedAddress, server.Port));
+        private DeviceServerItem? IndiServerOf(DiscoveredDevice device) =>
+            DeviceServers.FirstOrDefault(server => server.IsIndi && device.IsOnIndiServer(server.TrimmedAddress, server.Port));
 
-        private void OnIndiDevicesChanged(AlpacaServerItem server, IReadOnlyList<IndiDeviceInfo> devices)
+        private void OnIndiDevicesChanged(DeviceServerItem server, IReadOnlyList<IndiDeviceInfo> devices)
         {
             // Updates queued before a disconnect must not bring the devices back.
             if (server.IsConnected || server.IsBusy)

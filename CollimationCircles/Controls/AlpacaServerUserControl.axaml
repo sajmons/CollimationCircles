@@ -42,9 +42,9 @@
         <GroupBox
             Header="{DynamicResource Text.DeviceServers}" >
             <StackPanel Spacing="{DynamicResource ControlSpacing}">
-                <ItemsControl Classes="serverList" ItemsSource="{Binding AlpacaServers}">
+                <ItemsControl Classes="serverList" ItemsSource="{Binding DeviceServers}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:AlpacaServerItem">
+                        <DataTemplate x:DataType="vm:DeviceServerItem">
                             <Grid
                                 RowDefinitions="Auto,Auto,Auto"
                                 RowSpacing="{DynamicResource ControlSpacing}"

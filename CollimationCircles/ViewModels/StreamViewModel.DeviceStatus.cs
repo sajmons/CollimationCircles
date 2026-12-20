@@ -204,7 +204,7 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        private void UpdateServerMonitoring(AlpacaServerItem server, bool connected)
+        private void UpdateServerMonitoring(DeviceServerItem server, bool connected)
         {
             server.MonitorCancellation?.Cancel();
             server.MonitorCancellation?.Dispose();
@@ -238,7 +238,7 @@ namespace CollimationCircles.ViewModels
                     try
                     {
                         var devices = TelescopeMounts.Where(device => device.IsOnServer(address, port)).Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Telescope))
-                            .Concat(AlpacaCameras.Where(device => device.IsOnServer(address, port)).Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Camera)))
+                            .Concat(DeviceCameras.Where(device => device.IsOnServer(address, port)).Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Camera)))
                             .Concat(Focusers.Where(device => device.IsOnServer(address, port)).Select(device => (Device: (DiscoveredDevice)device, Type: DeviceStatusKind.Focuser)))
                             .ToArray();
                         var pending = Task.WhenAll(devices.Select(device => RefreshDeviceStatusAsync(device.Device, device.Type, address, port, concurrency, token)));
