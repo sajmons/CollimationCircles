@@ -236,6 +236,17 @@ namespace CollimationCircles.ViewModels
         [ObservableProperty]
         private CameraCatalogEntry? selectedCatalogCamera;
 
+        // The catalog is loaded after the state, so the selection is remembered by name.
+        [JsonProperty]
+        [ObservableProperty]
+        private string lastSelectedCatalogTelescope = string.Empty;
+
+        [JsonProperty]
+        [ObservableProperty]
+        private string lastSelectedCatalogCamera = string.Empty;
+
+        private bool isRestoringCatalogSelection;
+
         public Avalonia.Controls.AutoCompleteFilterPredicate<object?> CatalogItemFilter => MatchesCatalogSearch;
 
         // The text of an already selected entry lists everything, so the dropdown stays useful after a selection.
@@ -247,6 +258,13 @@ namespace CollimationCircles.ViewModels
         // Catalog values are only applied when the entry provides them, so unknown values never erase the current ones.
         partial void OnSelectedCatalogTelescopeChanged(TelescopeCatalogEntry? value)
         {
+            if (isRestoringCatalogSelection)
+            {
+                return;
+            }
+
+            LastSelectedCatalogTelescope = value?.DisplayName ?? string.Empty;
+
             if (value is null)
             {
                 return;
@@ -265,6 +283,13 @@ namespace CollimationCircles.ViewModels
 
         partial void OnSelectedCatalogCameraChanged(CameraCatalogEntry? value)
         {
+            if (isRestoringCatalogSelection)
+            {
+                return;
+            }
+
+            LastSelectedCatalogCamera = value?.DisplayName ?? string.Empty;
+
             if (value is { PixelSizeUm: > 0 })
             {
                 CameraPixelSizeUm = value.PixelSizeUm;
@@ -308,17 +333,26 @@ namespace CollimationCircles.ViewModels
         {
             var (telescopes, cameras) = await Task.Run(() => (catalogs.LoadTelescopes(), catalogs.LoadCameras()));
 
-            var telescopeName = SelectedCatalogTelescope?.DisplayName;
-            var cameraName = SelectedCatalogCamera?.DisplayName;
+            var telescopeName = LastSelectedCatalogTelescope;
+            var cameraName = LastSelectedCatalogCamera;
 
-            TelescopeCatalog.Clear();
-            TelescopeCatalog.AddRange(telescopes);
-            CameraCatalog.Clear();
-            CameraCatalog.AddRange(cameras);
+            // Clearing the lists resets the bound selection, which must not forget the remembered entries.
+            isRestoringCatalogSelection = true;
+            try
+            {
+                TelescopeCatalog.Clear();
+                TelescopeCatalog.AddRange(telescopes);
+                CameraCatalog.Clear();
+                CameraCatalog.AddRange(cameras);
 
-            logger.Info($"Loaded equipment catalogs: {telescopes.Count} telescopes, {cameras.Count} cameras");
-            SelectedCatalogTelescope = telescopes.FirstOrDefault(t => t.DisplayName == telescopeName);
-            SelectedCatalogCamera = cameras.FirstOrDefault(c => c.DisplayName == cameraName);
+                logger.Info($"Loaded equipment catalogs: {telescopes.Count} telescopes, {cameras.Count} cameras");
+                SelectedCatalogTelescope = telescopes.FirstOrDefault(t => t.DisplayName == telescopeName);
+                SelectedCatalogCamera = cameras.FirstOrDefault(c => c.DisplayName == cameraName);
+            }
+            finally
+            {
+                isRestoringCatalogSelection = false;
+            }
         }
 
         protected override void Initialize()
@@ -640,6 +674,8 @@ namespace CollimationCircles.ViewModels
                     ShowApplicationLog = vm.ShowApplicationLog;
                     CompactThemeDensity = vm.CompactThemeDensity;
                     LastSelectedCamera = vm.LastSelectedCamera;
+                    LastSelectedCatalogTelescope = vm.LastSelectedCatalogTelescope ?? string.Empty;
+                    LastSelectedCatalogCamera = vm.LastSelectedCatalogCamera ?? string.Empty;
                     AlpacaServerAddress = vm.AlpacaServerAddress;
                     AlpacaServerPort = vm.AlpacaServerPort;
                     AlpacaServers = vm.AlpacaServers;

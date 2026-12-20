@@ -25,9 +25,11 @@
                 <ToggleButton
                     Grid.Column="1"
                     VerticalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
                     Focusable="False"
                     IsChecked="{Binding #TelescopeBox.IsDropDownOpen, Mode=TwoWay}">
-                    <Path Data="M0,0 L4,4 L8,0" Stroke="{Binding $parent[ToggleButton].Foreground}" StrokeThickness="1.5" Stretch="None" />
+                    <Path Data="M0,0 L4,4 L8,0" Width="10" Height="6" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{Binding $parent[ToggleButton].Foreground}" StrokeThickness="1.5" Stretch="Uniform" />
                 </ToggleButton>
             </Grid>
             <TextBlock Text="{DynamicResource Text.ApertureMm}" />
@@ -47,9 +49,11 @@
                 <ToggleButton
                     Grid.Column="1"
                     VerticalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
                     Focusable="False"
                     IsChecked="{Binding #CameraBox.IsDropDownOpen, Mode=TwoWay}">
-                    <Path Data="M0,0 L4,4 L8,0" Stroke="{Binding $parent[ToggleButton].Foreground}" StrokeThickness="1.5" Stretch="None" />
+                    <Path Data="M0,0 L4,4 L8,0" Width="10" Height="6" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{Binding $parent[ToggleButton].Foreground}" StrokeThickness="1.5" Stretch="Uniform" />
                 </ToggleButton>
             </Grid>
             <TextBlock Text="{DynamicResource Text.PixelSizeUm}" />
