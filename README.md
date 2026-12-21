@@ -2,7 +2,8 @@
 
 | Defocused star analysis | Optical tube analysis |
 |----------|--------------|
-| <img width="1185" height="942" alt="image" src="https://github.com/user-attachments/assets/59cbc543-7c64-40ae-b296-3892544af612" /> | <img width="1185" height="942" alt="image" src="https://github.com/user-attachments/assets/0181f266-2ab2-46c2-beb4-58214d3b1f77" /> |
+| <img width="500" alt="Posnetek zaslona 2026-12-21 173740" src="https://github.com/user-attachments/assets/72d4eb72-0075-4f2d-8dea-1d9ed54ed625" />
+ | <img width="500" alt="image" src="https://github.com/user-attachments/assets/0181f266-2ab2-46c2-beb4-58214d3b1f77" /> |
 | Main interface |  |
 | <img src="https://github.com/sajmons/CollimationCircles/assets/7437280/1424b10e-b81e-483d-bd1b-cf2ce30869a5" width="500"> | <img src="https://github.com/sajmons/CollimationCircles/assets/7437280/2495c622-4683-4d8e-b39d-667203580c19" width="500"> |
 
