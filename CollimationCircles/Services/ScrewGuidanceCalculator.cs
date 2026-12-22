@@ -46,6 +46,9 @@ internal static class ScrewGuidanceCalculator
 {
     private const double MaxGuidedStepTurns = 0.125;
 
+    // The pixel dead zone is derived from a focal-plane tolerance and can exceed a defocused disc's size, so it must never hide a large relative offset.
+    private const double MaxMinimalRelativeOffset = 0.05;
+
     public static List<ScrewAdjustment> Calculate(ScrewGuidanceInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -71,7 +74,7 @@ internal static class ScrewGuidanceCalculator
             ? a
             : new ScrewAdjustment { Id = a.Id, Direction = a.Direction, Magnitude = a.Magnitude * factor, Turns = a.Turns * factor }).ToList();
 
-        if (input.OffsetPx is double offset && offset < context.DeadZonePx)
+        if (input.OffsetPx is double offset && offset < context.DeadZonePx && input.ComaMagnitude < MaxMinimalRelativeOffset)
         {
             adjustments = adjustments.Select(a => new ScrewAdjustment { Id = a.Id, Direction = "Fixed", Magnitude = 0, Turns = 0 }).ToList();
         }
