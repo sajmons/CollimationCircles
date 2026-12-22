@@ -102,7 +102,7 @@
     <system:String x:Key="Text.PinCameraWindowToMainWindow">Épingler à la fenêtre principale</system:String>
     <system:String x:Key="Text.CameraStreamWindowTitle">Flux vidéo de la caméra</system:String>
     <system:String x:Key="Text.Fans">Ventilateurs</system:String>
-    <system:String x:Key="Text.PatreonDesc">Le développement et la maintenance de cette application demandent beaucoup de temps, d'efforts et de dévouement. Si vous la trouvez utile et souhaitez soutenir son développement, vous pouvez acheter une licence à l'aide du bouton « Demander une licence » ou devenir mécène en choisissant l'un des niveaux d'adhésion sur ma page Patreon. Une licence n'est pas nécessaire pour utiliser l'application. Merci pour votre soutien !</system:String>
+    <system:String x:Key="Text.PatreonDesc">Le développement et la maintenance de cette application demandent beaucoup de temps, d'efforts et de dévouement. Si vous la trouvez utile et souhaitez soutenir son développement, vous pouvez acheter une licence à l'aide du bouton « Débloquer l'édition Supporter » ou devenir mécène en choisissant l'un des niveaux d'adhésion sur ma page Patreon. Une licence n'est pas nécessaire pour utiliser l'application. Merci pour votre soutien !</system:String>
     <system:String x:Key="Text.PatreonWebSite">Visitez le site Patreon</system:String>
     <system:String x:Key="Text.Patreon">Patreon</system:String>
     <system:String x:Key="Text.AppLog">Journal des applications</system:String>
@@ -150,13 +150,14 @@
     <system:String x:Key="Text.UpgradeLicenseMessage">Souhaitez-vous mettre à niveau votre licence ou demander une licence d'essai ?</system:String>
     <system:String x:Key="Text.ExpiredLicenseMessage">Cette licence a expiré à {0}</system:String>
     <system:String x:Key="Text.ValidUntil">Valable jusqu'au:</system:String>
-    <system:String x:Key="Text.RequestLicense">Demander une licence</system:String>
+    <system:String x:Key="Text.RequestLicense">Débloquer l'édition Supporter</system:String>
     <system:String x:Key="Text.BuyLicense">Achetez une licence</system:String>
     <system:String x:Key="Text.BuyLicenseInstructions">Copiez et collez l'ID client dans le champ « ID client » du formulaire d'achat de licence.</system:String>
     <system:String x:Key="Text.LicenseData">Client ID:</system:String>
     <system:String x:Key="Text.RemoveProfileDialogText">Voulez-vous supprimer le profil '{0}'?</system:String>
     <system:String x:Key="Text.RemoveProfileDialogTitle">Supprimer le profil</system:String>
-    <system:String x:Key="Text.UnlicensedVersion">Version sans licence</system:String>
+    <system:String x:Key="Text.UnlicensedVersion">Édition Community</system:String>
+    <system:String x:Key="Text.SupporterEdition">Édition Supporter</system:String>
     <system:String x:Key="Text.Apply">Utiliser</system:String>
     <system:String x:Key="Text.DetectionThreshold">Seuil de cercle</system:String>
     <system:String x:Key="Text.DetectionThresholdTip">Une valeur plus élevée signifie que moins de cercles seront détectés (min : 0.1, max : 2.0)</system:String>

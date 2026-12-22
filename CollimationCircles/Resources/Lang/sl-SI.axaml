@@ -102,7 +102,7 @@
     <system:String x:Key="Text.PinCameraWindowToMainWindow">Pripni na glavno okno</system:String>
     <system:String x:Key="Text.CameraStreamWindowTitle">Video iz kamere</system:String>
     <system:String x:Key="Text.Fans">Oboževalci</system:String>
-    <system:String x:Key="Text.PatreonDesc">Razvoj in vzdrževanje te aplikacije zahtevata veliko časa, truda in predanosti. Če se vam zdi uporabna in želite podpreti njen nadaljnji razvoj, lahko kupite licenco z gumbom Zahtevaj licenco ali postanete podpornik z izbiro ene od ravni članstva na moji strani Patreon. Za uporabo aplikacije licenca ni potrebna. Hvala za vašo podporo!</system:String>
+    <system:String x:Key="Text.PatreonDesc">Razvoj in vzdrževanje te aplikacije zahtevata veliko časa, truda in predanosti. Če se vam zdi uporabna in želite podpreti njen nadaljnji razvoj, lahko kupite licenco z gumbom Odkleni podporniško izdajo ali postanete podpornik z izbiro ene od ravni članstva na moji strani Patreon. Za uporabo aplikacije licenca ni potrebna. Hvala za vašo podporo!</system:String>
     <system:String x:Key="Text.PatreonWebSite">Obiščite Patreon spletno stran</system:String>
     <system:String x:Key="Text.Patreon">Patreon</system:String>
     <system:String x:Key="Text.AppLog">Dnevnik aplikacije</system:String>
@@ -150,13 +150,14 @@
     <system:String x:Key="Text.UpgradeLicenseMessage">Bi želeli nadgraditi vašo licenco ali zahteveti preizkusno licenco?</system:String>
     <system:String x:Key="Text.ExpiredLicenseMessage">Ta licenca je potekla {0}</system:String>
     <system:String x:Key="Text.ValidUntil">Velja do:</system:String>
-    <system:String x:Key="Text.RequestLicense">Zahtevaj licenco</system:String>
+    <system:String x:Key="Text.RequestLicense">Odkleni podporniško izdajo</system:String>
     <system:String x:Key="Text.BuyLicense">Kupite licenco</system:String>
     <system:String x:Key="Text.BuyLicenseInstructions">Kopirajte in prilepite Client ID v polje za Client ID na obrazcu za nakup licence.</system:String>
     <system:String x:Key="Text.LicenseData">Client ID:</system:String>
     <system:String x:Key="Text.RemoveProfileDialogText">Želite odstraniti profil '{0}'?</system:String>
     <system:String x:Key="Text.RemoveProfileDialogTitle">Odstrani profil</system:String>
-    <system:String x:Key="Text.UnlicensedVersion">Nelicencirana različica</system:String>
+    <system:String x:Key="Text.UnlicensedVersion">Community izdaja</system:String>
+    <system:String x:Key="Text.SupporterEdition">Podporniška izdaja</system:String>
     <system:String x:Key="Text.Apply">Uporabi</system:String>
     <system:String x:Key="Text.DetectionThreshold">Prag zaznave</system:String>
     <system:String x:Key="Text.DetectionThresholdTip">Višja vrednost pomeni, da bo zaznanih manj krogov (min: 0.1, max: 2.0)</system:String>

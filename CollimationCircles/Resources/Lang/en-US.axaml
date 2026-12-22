@@ -102,7 +102,7 @@
     <system:String x:Key="Text.PinCameraWindowToMainWindow">Pin to main window</system:String>
     <system:String x:Key="Text.CameraStreamWindowTitle">Camera video stream</system:String>
     <system:String x:Key="Text.Fans">Fans</system:String>
-    <system:String x:Key="Text.PatreonDesc">Developing and maintaining this application demands considerable time, effort, and dedication. If you find it valuable and would like to support its continued development, you can purchase a license using the Request License button or become a supporter through one of the membership tiers on my Patreon page. Please note that a license is not required to use the application. Thank you for your support!</system:String>
+    <system:String x:Key="Text.PatreonDesc">Developing and maintaining this application demands considerable time, effort, and dedication. If you find it valuable and would like to support its continued development, you can purchase a license using the Unlock Supporter Edition button or become a supporter through one of the membership tiers on my Patreon page. Please note that a license is not required to use the application. Thank you for your support!</system:String>
     <system:String x:Key="Text.PatreonWebSite">Visit Patreon website</system:String>
     <system:String x:Key="Text.Patreon">Patreon</system:String>
     <system:String x:Key="Text.AppLog">Application Log</system:String>
@@ -150,13 +150,14 @@
     <system:String x:Key="Text.UpgradeLicenseMessage">Would you like to upgrade your license or request trial license?</system:String>
     <system:String x:Key="Text.ExpiredLicenseMessage">This license has expired at {0}</system:String>
     <system:String x:Key="Text.ValidUntil">Valid until:</system:String>
-    <system:String x:Key="Text.RequestLicense">Request licence</system:String>
+    <system:String x:Key="Text.RequestLicense">Unlock Supporter Edition</system:String>
     <system:String x:Key="Text.BuyLicense">Buy licence</system:String>
     <system:String x:Key="Text.BuyLicenseInstructions">Copy and paste Client ID to the Client ID field on the buy license form.</system:String>
     <system:String x:Key="Text.LicenseData">Client ID:</system:String>
     <system:String x:Key="Text.RemoveProfileDialogText">Do you want to remove profile '{0}'?</system:String>
     <system:String x:Key="Text.RemoveProfileDialogTitle">Remove profile</system:String>
-    <system:String x:Key="Text.UnlicensedVersion">Unlicensed version</system:String>
+    <system:String x:Key="Text.UnlicensedVersion">Community Edition</system:String>
+    <system:String x:Key="Text.SupporterEdition">Supporter Edition</system:String>
     <system:String x:Key="Text.ShapeList">Shapes</system:String>
     <system:String x:Key="Text.ShapeProperties">Shape properties</system:String>
     <system:String x:Key="Text.AiryDiskAnalysisCam">Star Airy Disk analysis from camera</system:String>

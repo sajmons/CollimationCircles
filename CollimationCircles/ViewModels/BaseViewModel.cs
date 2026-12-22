@@ -73,7 +73,8 @@ namespace CollimationCircles.ViewModels
         protected virtual void Initialize()
         {
             License = $"{LicenseService}";
-            Title = $"{ResSvc.TryGetString("CollimationCircles")} - {ResSvc.TryGetString("Version")} {AppService.GetAppVersionTitle()} {LicenseService}";
+            string edition = LicenseService.IsValid ? ResSvc.TryGetString("SupporterEdition") : $"{LicenseService}";
+            Title = $"{ResSvc.TryGetString("CollimationCircles")} - {ResSvc.TryGetString("Version")} {AppService.GetAppVersionTitle()} {edition}";
         }
 
         [RelayCommand]
