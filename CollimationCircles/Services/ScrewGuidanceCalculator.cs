@@ -47,7 +47,7 @@ internal static class ScrewGuidanceCalculator
     private const double MaxGuidedStepTurns = 0.125;
 
     // The pixel dead zone is derived from a focal-plane tolerance and can exceed a defocused disc's size, so it must never hide a large relative offset.
-    private const double MaxMinimalRelativeOffset = 0.05;
+    private const double MaxMinimalRelativeOffset = 0.02;
 
     public static List<ScrewAdjustment> Calculate(ScrewGuidanceInput input)
     {
