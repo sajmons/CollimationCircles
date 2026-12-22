@@ -116,15 +116,8 @@ namespace CollimationCircles.Views
 
                     dhs.DrawText(context, shortcutsString, new Point(8, 2), Brushes.Yellow, vm.LabelSize);
                 }
-
-                if (vm.LicenseService.IsValid)
-                {
-                    dhs.DrawText(context, vm.ResSvc.TryGetString("SupporterEdition"), new Point(8, vm.MainWindowHeight - 30), Brushes.Gray, vm.LabelSize);
-                }
-                else
-                {
-                    dhs.DrawText(context, vm.ResSvc.TryGetString("UnlicensedVersion"), new Point(8, vm.MainWindowHeight - 30), Brushes.Gray, vm.LabelSize);
-                }
+                
+                dhs.DrawText(context, vm.LicenseService.Type, new Point(8, vm.MainWindowHeight - 30), Brushes.Gray, vm.LabelSize);                
 
                 if (items is not null)
                 {

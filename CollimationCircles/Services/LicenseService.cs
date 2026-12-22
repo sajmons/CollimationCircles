@@ -172,12 +172,14 @@ namespace CollimationCircles.Services
             return false;
         }
 
+        public string Type => license?.Type == LicenseType.Standard ? $"{resourceService.TryGetString("SupporterEdition")}" : $"{resourceService.TryGetString("CommunityEdition")}";
+
         public override string ToString()
         {
             if (IsValid)
             {
                 string validUntil = IsTrial ? $"{resourceService.TryGetString("ValidUntil")} {Expiration}" : string.Empty;
-                return $"{license?.Type}, {license?.Customer.Name}, {license?.Customer.Email} {validUntil}";
+                return $"{Type}, {license?.Customer.Name}, {license?.Customer.Email} {validUntil}";
             }
             else if (HasLicense && IsExpired)
             {
@@ -185,7 +187,7 @@ namespace CollimationCircles.Services
             }
             else
             {
-                return $"{resourceService.TryGetString("UnlicensedVersion")}";
+                return $"{resourceService.TryGetString("CommunityEdition")}";
             }
         }
     }

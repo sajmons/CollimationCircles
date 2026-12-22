@@ -156,7 +156,7 @@
     <system:String x:Key="Text.LicenseData">Client ID:</system:String>
     <system:String x:Key="Text.RemoveProfileDialogText">Želite odstraniti profil '{0}'?</system:String>
     <system:String x:Key="Text.RemoveProfileDialogTitle">Odstrani profil</system:String>
-    <system:String x:Key="Text.UnlicensedVersion">Community izdaja</system:String>
+    <system:String x:Key="Text.CommunityEdition">Community izdaja</system:String>
     <system:String x:Key="Text.SupporterEdition">Podporniška izdaja</system:String>
     <system:String x:Key="Text.Apply">Uporabi</system:String>
     <system:String x:Key="Text.DetectionThreshold">Prag zaznave</system:String>

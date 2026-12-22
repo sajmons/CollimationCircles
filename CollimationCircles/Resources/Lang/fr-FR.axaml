@@ -156,7 +156,7 @@
     <system:String x:Key="Text.LicenseData">Client ID:</system:String>
     <system:String x:Key="Text.RemoveProfileDialogText">Voulez-vous supprimer le profil '{0}'?</system:String>
     <system:String x:Key="Text.RemoveProfileDialogTitle">Supprimer le profil</system:String>
-    <system:String x:Key="Text.UnlicensedVersion">Édition Community</system:String>
+    <system:String x:Key="Text.CommunityEdition">Édition Community</system:String>
     <system:String x:Key="Text.SupporterEdition">Édition Supporter</system:String>
     <system:String x:Key="Text.Apply">Utiliser</system:String>
     <system:String x:Key="Text.DetectionThreshold">Seuil de cercle</system:String>

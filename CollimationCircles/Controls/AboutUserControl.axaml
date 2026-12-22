@@ -27,10 +27,12 @@
                 VerticalAlignment="Center"
                 Text="{DynamicResource Text.PatreonDesc}" />
 
-            <StackPanel>
-                <WrapPanel IsVisible="{Binding ValidLicense}">
-                    <TextBlock
-                        Text="{DynamicResource Text.License}"/>                    
+            <StackPanel Spacing="{DynamicResource ControlSpacing}">
+                <Separator Height="10" Background="Transparent" />
+                
+                <WrapPanel IsVisible="{Binding ValidLicense}" ItemSpacing="{DynamicResource ControlSpacing}">
+                    <TextBlock                        
+                        Text="{DynamicResource Text.License}"/>
                     <TextBlock
                         TextWrapping="WrapWithOverflow"
                         Text="{ReflectionBinding License}"/>
