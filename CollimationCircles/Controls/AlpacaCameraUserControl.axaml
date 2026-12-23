@@ -61,9 +61,6 @@
             </Grid>
 
             <local:DynamicCameraControlsUserControl />
-            <CheckBox
-                Content="{DynamicResource Text.PinCameraWindowToMainWindow}"
-                IsChecked="{Binding PinVideoWindowToMainWindow}" />
         </StackPanel>
     </GroupBox>
 

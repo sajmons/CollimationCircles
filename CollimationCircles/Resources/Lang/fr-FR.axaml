@@ -99,7 +99,7 @@
     <system:String x:Key="Text.WebCamStream">Contrôle de la caméra</system:String>
     <system:String x:Key="Text.Start">Commencer</system:String>
     <system:String x:Key="Text.Stop">Arrêt</system:String>
-    <system:String x:Key="Text.PinCameraWindowToMainWindow">Épingler à la fenêtre principale</system:String>
+    <system:String x:Key="Text.PinImageToMainWindow">Épingler l'image à la fenêtre principale</system:String>
     <system:String x:Key="Text.CameraStreamWindowTitle">Flux vidéo de la caméra</system:String>
     <system:String x:Key="Text.Fans">Ventilateurs</system:String>
     <system:String x:Key="Text.PatreonDesc">Le développement et la maintenance de cette application demandent beaucoup de temps, d'efforts et de dévouement. Si vous la trouvez utile et souhaitez soutenir son développement, vous pouvez acheter une licence à l'aide du bouton « Débloquer l'édition Supporter » ou devenir mécène en choisissant l'un des niveaux d'adhésion sur ma page Patreon. Une licence n'est pas nécessaire pour utiliser l'application. Merci pour votre soutien !</system:String>

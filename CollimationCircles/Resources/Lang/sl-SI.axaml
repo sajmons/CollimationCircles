@@ -99,7 +99,7 @@
     <system:String x:Key="Text.WebCamStream">Nadzor kamere</system:String>
     <system:String x:Key="Text.Start">Začni</system:String>
     <system:String x:Key="Text.Stop">Ustavi</system:String>
-    <system:String x:Key="Text.PinCameraWindowToMainWindow">Pripni na glavno okno</system:String>
+    <system:String x:Key="Text.PinImageToMainWindow">Pripni sliko na glavno okno</system:String>
     <system:String x:Key="Text.CameraStreamWindowTitle">Video iz kamere</system:String>
     <system:String x:Key="Text.Fans">Oboževalci</system:String>
     <system:String x:Key="Text.PatreonDesc">Razvoj in vzdrževanje te aplikacije zahtevata veliko časa, truda in predanosti. Če se vam zdi uporabna in želite podpreti njen nadaljnji razvoj, lahko kupite licenco z gumbom Odkleni podporniško izdajo ali postanete podpornik z izbiro ene od ravni članstva na moji strani Patreon. Za uporabo aplikacije licenca ni potrebna. Hvala za vašo podporo!</system:String>

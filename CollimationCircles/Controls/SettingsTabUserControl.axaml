@@ -59,6 +59,9 @@
                 Content="{DynamicResource Text.StayOnTop}"
                 IsChecked="{Binding AlwaysOnTop}" />
             <CheckBox
+                Content="{DynamicResource Text.PinImageToMainWindow}"
+                IsChecked="{Binding PinVideoWindowToMainWindow}" />
+            <CheckBox
                 Content="{DynamicResource Text.ShowMarkAtSelectedItem}"
                 IsChecked="{Binding ShowMarkAtSelectedItem}" />
             <CheckBox
