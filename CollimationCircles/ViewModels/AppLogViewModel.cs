@@ -56,7 +56,7 @@ namespace CollimationCircles.ViewModels
         [RelayCommand]
         internal static async Task ShowLogFileLocation()
         {
-            string logPath = AppDomain.CurrentDomain.BaseDirectory + "logs";
+            string logPath = System.IO.Path.Combine(AppService.StateDirectory, "logs");
 
             logger.Info($"Open log file path in file browser '{logPath}'");
 
