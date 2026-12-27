@@ -5,6 +5,8 @@
         public ControlType Name { get; set; }
         public int Min { get; set; }
         public int Max { get; set; }
+        public int SliderMax { get; }
+        public int SliderValue { get; set; }
         public double Step { get; set; }
         public int Default { get; set; }
         public int Value { get; set; }
