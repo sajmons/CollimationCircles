@@ -1,6 +1,7 @@
 ﻿using CollimationCircles.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.DependencyInjection;
+using System;
 
 namespace CollimationCircles.Models
 {
@@ -15,7 +16,22 @@ namespace CollimationCircles.Models
         public ControlValueType ValueType { get; set; }
         public bool AutoSupported { get; set; }
 
+        // Keep short ZWO exposures easy to adjust without limiting typed values.
+        private const int ZwoSliderMaxMicroseconds = 100_000;
+
+        public int SliderMax =>
+            _camera?.APIType == APIType.Zwo && Name == ControlType.ExposureTime && Min < ZwoSliderMaxMicroseconds
+                ? Math.Min(Max, ZwoSliderMaxMicroseconds)
+                : Max;
+
+        public int SliderValue
+        {
+            get => Math.Min(Value, SliderMax);
+            set => Value = value;
+        }
+
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(SliderValue))]
         private int value;
 
         [ObservableProperty]

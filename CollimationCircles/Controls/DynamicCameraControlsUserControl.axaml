@@ -44,9 +44,9 @@
             <Slider
               Grid.RowSpan="3"
               Grid.ColumnSpan="2"
-              Value="{Binding Value}"
               Minimum="{Binding Min}"
-              Maximum="{Binding Max}"
+              Maximum="{Binding SliderMax}"
+              Value="{Binding SliderValue}"
               IsEnabled="{Binding !IsAuto}" />
             <TextBox
               Grid.Row="1"
