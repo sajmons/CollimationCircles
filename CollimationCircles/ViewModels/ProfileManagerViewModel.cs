@@ -37,7 +37,6 @@ namespace CollimationCircles.ViewModels
         private Profile? selectedProfile;
 
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(AddCurrentProfileCommand))]
         private string profileName;
 
         public ObservableCollection<Profile> Profiles
@@ -48,17 +47,19 @@ namespace CollimationCircles.ViewModels
             }
         }
 
-        public bool CanExecuteAddCurrentProfile
+        [RelayCommand]
+        internal void AddProfile()
         {
-            get => !string.IsNullOrWhiteSpace(ProfileName);
-        }
+            string baseName = ResSvc.TryGetString("DefaultProfileName");
+            int number = 1;
+            while (settingsViewModel.Profiles.Any(p => string.Equals(p.Name, $"{baseName} {number}", StringComparison.Ordinal)))
+            {
+                number++;
+            }
 
-        [RelayCommand(CanExecute = nameof(CanExecuteAddCurrentProfile))]
-        internal void AddCurrentProfile()
-        {
-            var shapes = AppService.Deserialize<ObservableCollection<CollimationHelper>>(AppService.Serialize(settingsViewModel.Items))
-                ?? throw new JsonSerializationException("Unable to copy profile shapes.");
-            settingsViewModel.Profiles.Add(new Profile(ProfileName, shapes));
+            var profile = new Profile($"{baseName} {number}", []);
+            settingsViewModel.Profiles.Add(profile);
+            SelectedProfile = profile;
         }
 
         [RelayCommand]

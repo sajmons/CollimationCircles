@@ -35,7 +35,7 @@
                 <Button
                   Grid.Column="1"
                   Theme="{DynamicResource ToolbarButton}"
-                  Command="{ReflectionBinding AddCurrentProfileCommand}"
+                  Command="{ReflectionBinding AddProfileCommand}"
                   ToolTip.Tip="{DynamicResource Text.AddCurrentProfile}">
                   <PathIcon
                     Width="{DynamicResource PathIconWidth}"
